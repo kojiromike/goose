@@ -2543,11 +2543,17 @@
   "modelsBottomBar.backendNextSession": {
     "defaultMessage": "Backend này được áp dụng khi agent khởi động, nên sẽ có hiệu lực ở cuộc trò chuyện mới."
   },
+  "modelsBottomBar.backendPending": {
+    "defaultMessage": "cuộc trò chuyện tiếp theo"
+  },
   "modelsBottomBar.backendSaved": {
     "defaultMessage": "Đã lưu"
   },
   "modelsBottomBar.backendSignIn": {
     "defaultMessage": "đăng nhập"
+  },
+  "modelsBottomBar.backendStale": {
+    "defaultMessage": "Cuộc trò chuyện này vẫn dùng {active} vì nó bắt đầu trước khi {selected} được chọn. Hãy mở cuộc trò chuyện mới để dùng {selected}."
   },
   "modelsBottomBar.backendSwitchFailed": {
     "defaultMessage": "Không thể chuyển backend: {reason}"
@@ -2692,6 +2698,12 @@
   },
   "navigationPanel.rename": {
     "defaultMessage": "Đổi tên"
+  },
+  "navigationPanel.retitle": {
+    "defaultMessage": "Tạo lại tiêu đề"
+  },
+  "navigationPanel.retitleFailed": {
+    "defaultMessage": "Không thể tạo lại tiêu đề phiên: {error}"
   },
   "navigationPanel.sessionActions": {
     "defaultMessage": "Tác vụ phiên"
@@ -4112,6 +4124,12 @@
   "sessionActionsHeader.renamed": {
     "defaultMessage": "Đã đổi tên phiên"
   },
+  "sessionActionsHeader.retitleFailed": {
+    "defaultMessage": "Không thể tạo lại tiêu đề phiên: {error}"
+  },
+  "sessionActionsHeader.retitleSession": {
+    "defaultMessage": "Tạo lại tiêu đề phiên"
+  },
   "sessionActionsHeader.save": {
     "defaultMessage": "Lưu"
   },
@@ -4711,6 +4729,9 @@
   },
   "snoozeChoices.oneHour": {
     "defaultMessage": "Trong 1 giờ ({time})"
+  },
+  "snoozeChoices.suggested": {
+    "defaultMessage": "Đến {time} (giờ kiểm tra lại của phiên)"
   },
   "snoozeChoices.tenMinutes": {
     "defaultMessage": "Trong 10 phút ({time})"

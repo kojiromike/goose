@@ -2543,11 +2543,17 @@
   "modelsBottomBar.backendNextSession": {
     "defaultMessage": "Dieses Backend wird beim Start des Agenten angewendet und gilt daher ab einem neuen Chat."
   },
+  "modelsBottomBar.backendPending": {
+    "defaultMessage": "nächster Chat"
+  },
   "modelsBottomBar.backendSaved": {
     "defaultMessage": "Gespeichert"
   },
   "modelsBottomBar.backendSignIn": {
     "defaultMessage": "anmelden"
+  },
+  "modelsBottomBar.backendStale": {
+    "defaultMessage": "Dieser Chat läuft noch auf {active}, weil er gestartet wurde, bevor {selected} gewählt war. Öffne einen neuen Chat, um {selected} zu verwenden."
   },
   "modelsBottomBar.backendSwitchFailed": {
     "defaultMessage": "Backend konnte nicht gewechselt werden: {reason}"
@@ -2692,6 +2698,12 @@
   },
   "navigationPanel.rename": {
     "defaultMessage": "Umbenennen"
+  },
+  "navigationPanel.retitle": {
+    "defaultMessage": "Titel neu erstellen"
+  },
+  "navigationPanel.retitleFailed": {
+    "defaultMessage": "Sitzungstitel konnte nicht neu erstellt werden: {error}"
   },
   "navigationPanel.sessionActions": {
     "defaultMessage": "Sitzungsaktionen"
@@ -4112,6 +4124,12 @@
   "sessionActionsHeader.renamed": {
     "defaultMessage": "Sitzung umbenannt"
   },
+  "sessionActionsHeader.retitleFailed": {
+    "defaultMessage": "Sitzungstitel konnte nicht neu erstellt werden: {error}"
+  },
+  "sessionActionsHeader.retitleSession": {
+    "defaultMessage": "Sitzungstitel neu erstellen"
+  },
   "sessionActionsHeader.save": {
     "defaultMessage": "Speichern"
   },
@@ -4711,6 +4729,9 @@
   },
   "snoozeChoices.oneHour": {
     "defaultMessage": "1 Stunde ({time})"
+  },
+  "snoozeChoices.suggested": {
+    "defaultMessage": "Bis {time} (Rückmeldezeit der Sitzung)"
   },
   "snoozeChoices.tenMinutes": {
     "defaultMessage": "10 Minuten ({time})"

@@ -137,11 +137,29 @@
   "backButton.back": {
     "defaultMessage": "Terug"
   },
+  "baseChat.archivedNotice": {
+    "defaultMessage": "Deze chat is gearchiveerd en verborgen in je recente chats."
+  },
+  "baseChat.archivedRestore": {
+    "defaultMessage": "Herstellen"
+  },
+  "baseChat.archivedRestoreFailed": {
+    "defaultMessage": "Sessie herstellen mislukt: {error}"
+  },
+  "baseChat.archivedRestored": {
+    "defaultMessage": "Sessie hersteld"
+  },
   "baseChat.failedToLoadSession": {
     "defaultMessage": "Sessie laden mislukt"
   },
   "baseChat.goHome": {
     "defaultMessage": "Naar start"
+  },
+  "baseChat.jumpToLatest": {
+    "defaultMessage": "Naar het nieuwste"
+  },
+  "baseChat.launchedAt": {
+    "defaultMessage": "Deze goose is gestart om {time}"
   },
   "baseChat.reconnecting": {
     "defaultMessage": "Verbinding verbroken. Opnieuw verbinden…"
@@ -1034,6 +1052,12 @@
   "elicitationRequest.waitingForResponse": {
     "defaultMessage": "Wachten op je antwoord (nog {timeRemaining})"
   },
+  "enterInsertsNewlineToggle.description": {
+    "defaultMessage": "Met Enter begin je een nieuwe regel in plaats van te verzenden. Verzend met Shift+Enter of {sendShortcut}."
+  },
+  "enterInsertsNewlineToggle.title": {
+    "defaultMessage": "Enter voegt een nieuwe regel in"
+  },
   "envVarsSection.add": {
     "defaultMessage": "Toevoegen"
   },
@@ -1322,6 +1346,45 @@
   "fileDrop.remoteAttachmentUnsupported": {
     "defaultMessage": "Bij een verbinding met een externe backend kunnen alleen afbeeldingen worden bijgevoegd"
   },
+  "filePreview.binary": {
+    "defaultMessage": "Dit bestand is geen tekst en kan daarom niet worden bekeken."
+  },
+  "filePreview.close": {
+    "defaultMessage": "Bestandsvoorbeeld sluiten"
+  },
+  "filePreview.collapse": {
+    "defaultMessage": "Bestandsvoorbeeld inklappen"
+  },
+  "filePreview.copyPath": {
+    "defaultMessage": "Pad kopiëren"
+  },
+  "filePreview.error": {
+    "defaultMessage": "Dit bestand kon niet worden gelezen."
+  },
+  "filePreview.expand": {
+    "defaultMessage": "Bestandsvoorbeeld tonen"
+  },
+  "filePreview.loading": {
+    "defaultMessage": "Bezig met laden…"
+  },
+  "filePreview.missing": {
+    "defaultMessage": "Dit bestand bestaat niet meer."
+  },
+  "filePreview.notFile": {
+    "defaultMessage": "Dit pad is geen gewoon bestand."
+  },
+  "filePreview.openInEditor": {
+    "defaultMessage": "Openen in teksteditor"
+  },
+  "filePreview.reload": {
+    "defaultMessage": "Bestand opnieuw laden"
+  },
+  "filePreview.reveal": {
+    "defaultMessage": "Tonen in map"
+  },
+  "filePreview.tooLarge": {
+    "defaultMessage": "Dit bestand is te groot om te bekijken."
+  },
   "finalOutputLine.notCollected": {
     "defaultMessage": "Gestructureerd resultaat is niet opgehaald"
   },
@@ -1474,6 +1537,9 @@
   },
   "hub.goodMorning": {
     "defaultMessage": "Goedemorgen"
+  },
+  "hub.resumeProviderSession": {
+    "defaultMessage": "Een Claude Code-sessie hervatten"
   },
   "huggingFaceModelSearch.download": {
     "defaultMessage": "Downloaden"
@@ -1679,6 +1745,12 @@
   "keyboardShortcuts.alwaysOnTopLabel": {
     "defaultMessage": "Altijd bovenop"
   },
+  "keyboardShortcuts.archiveSessionDescription": {
+    "defaultMessage": "De huidige chat beëindigen en archiveren, en daarna de volgende openen"
+  },
+  "keyboardShortcuts.archiveSessionLabel": {
+    "defaultMessage": "Chat archiveren"
+  },
   "keyboardShortcuts.cancel": {
     "defaultMessage": "Annuleren"
   },
@@ -1714,6 +1786,12 @@
   },
   "keyboardShortcuts.dismiss": {
     "defaultMessage": "Sluiten"
+  },
+  "keyboardShortcuts.endSessionDescription": {
+    "defaultMessage": "De agent van de huidige chat stoppen; de chat blijft in de zijbalk staan"
+  },
+  "keyboardShortcuts.endSessionLabel": {
+    "defaultMessage": "Sessie beëindigen"
   },
   "keyboardShortcuts.findDescription": {
     "defaultMessage": "Zoeken openen in het gesprek"
@@ -1754,11 +1832,23 @@
   "keyboardShortcuts.newChatWindowLabel": {
     "defaultMessage": "Nieuw chatvenster"
   },
+  "keyboardShortcuts.nextSessionDescription": {
+    "defaultMessage": "De chat onder de huidige in de zijbalk openen"
+  },
+  "keyboardShortcuts.nextSessionLabel": {
+    "defaultMessage": "Volgende chat"
+  },
   "keyboardShortcuts.openDirectoryDescription": {
     "defaultMessage": "Venster openen om een map te kiezen"
   },
   "keyboardShortcuts.openDirectoryLabel": {
     "defaultMessage": "Map openen"
+  },
+  "keyboardShortcuts.previousSessionDescription": {
+    "defaultMessage": "De chat boven de huidige in de zijbalk openen"
+  },
+  "keyboardShortcuts.previousSessionLabel": {
+    "defaultMessage": "Vorige chat"
   },
   "keyboardShortcuts.quickLauncherDescription": {
     "defaultMessage": "De snelstarter openen"
@@ -1793,6 +1883,12 @@
   "keyboardShortcuts.restartRequired": {
     "defaultMessage": "Herstart nodig"
   },
+  "keyboardShortcuts.sessionSwitcherDescription": {
+    "defaultMessage": "Naar een chat springen, met de chats die op jou wachten bovenaan"
+  },
+  "keyboardShortcuts.sessionSwitcherLabel": {
+    "defaultMessage": "Van chat wisselen"
+  },
   "keyboardShortcuts.settingsDescription": {
     "defaultMessage": "Instellingen openen"
   },
@@ -1810,6 +1906,12 @@
   },
   "keyboardShortcuts.shortcutConflictToggleMessage": {
     "defaultMessage": "De sneltoets {shortcut} is al in gebruik voor \"{conflictLabel}\"."
+  },
+  "keyboardShortcuts.snoozeSuggestedDescription": {
+    "defaultMessage": "De huidige chat uitstellen tot de terugkomtijd die de agent heeft opgegeven"
+  },
+  "keyboardShortcuts.snoozeSuggestedLabel": {
+    "defaultMessage": "Uitstellen tot terugkomtijd"
   },
   "keyboardShortcuts.toggleNavigationDescription": {
     "defaultMessage": "Het navigatiemenu tonen of verbergen"
@@ -2024,6 +2126,9 @@
   "markdownContent.noApplicationFound": {
     "defaultMessage": "Er is geen app om deze link mee te openen."
   },
+  "markdownContent.previewFile": {
+    "defaultMessage": "Voorbeeld van {path}"
+  },
   "mcpAppRenderer.appFallbackTitle": {
     "defaultMessage": "App"
   },
@@ -2074,6 +2179,15 @@
   },
   "mentionPopover.scanningFiles": {
     "defaultMessage": "Bezig met doorzoeken van bestanden..."
+  },
+  "mermaidDiagram.renderFailed": {
+    "defaultMessage": "Diagram kon niet worden weergegeven: {error}"
+  },
+  "mermaidDiagram.showCode": {
+    "defaultMessage": "Code tonen"
+  },
+  "mermaidDiagram.showDiagram": {
+    "defaultMessage": "Diagram tonen"
   },
   "messageCopyLink.copied": {
     "defaultMessage": "Gekopieerd!"
@@ -2423,8 +2537,32 @@
   "modelSettingsPanel.topP": {
     "defaultMessage": "Top P"
   },
+  "modelsBottomBar.backend": {
+    "defaultMessage": "Backend"
+  },
+  "modelsBottomBar.backendNextSession": {
+    "defaultMessage": "Deze backend wordt toegepast wanneer de agent start, dus hij geldt vanaf een nieuwe chat."
+  },
+  "modelsBottomBar.backendPending": {
+    "defaultMessage": "volgende chat"
+  },
+  "modelsBottomBar.backendSaved": {
+    "defaultMessage": "Opgeslagen"
+  },
+  "modelsBottomBar.backendSignIn": {
+    "defaultMessage": "inloggen"
+  },
+  "modelsBottomBar.backendStale": {
+    "defaultMessage": "Deze chat gebruikt nog {active}, omdat hij is gestart voordat {selected} werd gekozen. Open een nieuwe chat om {selected} te gebruiken."
+  },
+  "modelsBottomBar.backendSwitchFailed": {
+    "defaultMessage": "Backend wisselen mislukt: {reason}"
+  },
   "modelsBottomBar.changeModel": {
     "defaultMessage": "Model wijzigen"
+  },
+  "modelsBottomBar.configureVertex": {
+    "defaultMessage": "Vertex AI-instellingen"
   },
   "modelsBottomBar.currentModel": {
     "defaultMessage": "Huidig model"
@@ -2477,8 +2615,50 @@
   "navigation.itemSkills": {
     "defaultMessage": "Vaardigheden"
   },
+  "navigationPanel.archive": {
+    "defaultMessage": "Archiveren"
+  },
+  "navigationPanel.archiveFailed": {
+    "defaultMessage": "Sessie archiveren mislukt: {error}"
+  },
+  "navigationPanel.archiveSuccess": {
+    "defaultMessage": "“{name}” gearchiveerd"
+  },
+  "navigationPanel.archivedMarker": {
+    "defaultMessage": "Gearchiveerd, maar de agent draait nog"
+  },
   "navigationPanel.chats": {
     "defaultMessage": "Chats"
+  },
+  "navigationPanel.delete": {
+    "defaultMessage": "Verwijderen"
+  },
+  "navigationPanel.deleteCancel": {
+    "defaultMessage": "Annuleren"
+  },
+  "navigationPanel.deleteConfirm": {
+    "defaultMessage": "Verwijderen"
+  },
+  "navigationPanel.deleteFailed": {
+    "defaultMessage": "Sessie verwijderen mislukt: {error}"
+  },
+  "navigationPanel.deleteMessage": {
+    "defaultMessage": "Weet je zeker dat je “{name}” wilt verwijderen? Dit kun je niet terugdraaien."
+  },
+  "navigationPanel.deleteSuccess": {
+    "defaultMessage": "Chat verwijderd"
+  },
+  "navigationPanel.deleteTitle": {
+    "defaultMessage": "Chat verwijderen"
+  },
+  "navigationPanel.endFailed": {
+    "defaultMessage": "Sessie beëindigen mislukt: {error}"
+  },
+  "navigationPanel.endSession": {
+    "defaultMessage": "Sessie beëindigen"
+  },
+  "navigationPanel.endSuccess": {
+    "defaultMessage": "“{name}” beëindigd"
   },
   "navigationPanel.loadingChats": {
     "defaultMessage": "Bezig met laden van chats…"
@@ -2501,17 +2681,53 @@
   "navigationPanel.noChats": {
     "defaultMessage": "Geen recente chats"
   },
-  "navigationPanel.statusError": {
-    "defaultMessage": "Fout"
+  "navigationPanel.noCheckBack": {
+    "defaultMessage": "“{name}” heeft geen terugkomtijd opgegeven om tot uit te stellen"
   },
-  "navigationPanel.statusIdle": {
-    "defaultMessage": "Niets te doen"
+  "navigationPanel.notLive": {
+    "defaultMessage": "“{name}” heeft geen draaiende agent om te beëindigen"
   },
-  "navigationPanel.statusStreaming": {
-    "defaultMessage": "Bezig"
+  "navigationPanel.projectActions": {
+    "defaultMessage": "Acties voor {project}"
   },
-  "navigationPanel.statusUnread": {
-    "defaultMessage": "Ongelezen activiteit"
+  "navigationPanel.projectNewChat": {
+    "defaultMessage": "Nieuwe chat in dit project"
+  },
+  "navigationPanel.projectNewChatWindow": {
+    "defaultMessage": "Nieuwe chat in dit project (nieuw venster)"
+  },
+  "navigationPanel.rename": {
+    "defaultMessage": "Naam wijzigen"
+  },
+  "navigationPanel.retitle": {
+    "defaultMessage": "Titel opnieuw maken"
+  },
+  "navigationPanel.retitleFailed": {
+    "defaultMessage": "Sessietitel opnieuw maken mislukt: {error}"
+  },
+  "navigationPanel.sessionActions": {
+    "defaultMessage": "Sessieacties"
+  },
+  "navigationPanel.snooze": {
+    "defaultMessage": "Uitstellen"
+  },
+  "navigationPanel.snoozedUntilCheckBack": {
+    "defaultMessage": "“{name}” uitgesteld tot {time}"
+  },
+  "navigationPanel.stillBusy": {
+    "defaultMessage": "“{name}” is nog bezig; stop die eerst"
+  },
+  "navigationPanel.unarchive": {
+    "defaultMessage": "Uit archief halen"
+  },
+  "navigationPanel.unarchiveFailed": {
+    "defaultMessage": "Sessie uit archief halen mislukt: {error}"
+  },
+  "navigationPanel.unarchiveSuccess": {
+    "defaultMessage": "“{name}” uit archief gehaald"
+  },
+  "navigationPanel.unsnooze": {
+    "defaultMessage": "Niet meer uitstellen"
   },
   "navigationPanel.untitledSession": {
     "defaultMessage": "Sessie zonder titel"
@@ -3410,6 +3626,24 @@
   "responseStyle.detailedLabel": {
     "defaultMessage": "Uitgebreid"
   },
+  "resumeProviderSession.cancel": {
+    "defaultMessage": "Annuleren"
+  },
+  "resumeProviderSession.description": {
+    "defaultMessage": "Zet een gesprek uit Claude Code voort in goose. Alleen sessies uit de huidige map worden getoond."
+  },
+  "resumeProviderSession.empty": {
+    "defaultMessage": "Geen Claude Code-sessies gevonden voor deze map."
+  },
+  "resumeProviderSession.loading": {
+    "defaultMessage": "Bezig met laden van sessies…"
+  },
+  "resumeProviderSession.title": {
+    "defaultMessage": "Een Claude Code-sessie hervatten"
+  },
+  "resumeProviderSession.untitled": {
+    "defaultMessage": "Sessie zonder titel"
+  },
   "scheduleDetailView.actions": {
     "defaultMessage": "Acties"
   },
@@ -3890,6 +4124,12 @@
   "sessionActionsHeader.renamed": {
     "defaultMessage": "Sessie hernoemd"
   },
+  "sessionActionsHeader.retitleFailed": {
+    "defaultMessage": "Sessietitel opnieuw maken mislukt: {error}"
+  },
+  "sessionActionsHeader.retitleSession": {
+    "defaultMessage": "Sessietitel opnieuw maken"
+  },
   "sessionActionsHeader.save": {
     "defaultMessage": "Opslaan"
   },
@@ -3902,17 +4142,83 @@
   "sessionActionsHeader.viewModelInteractions": {
     "defaultMessage": "Recente modelaanroepen bekijken"
   },
-  "sessionIndicators.error": {
-    "defaultMessage": "Er ging iets fout in deze sessie"
+  "sessionIndicators.exited": {
+    "defaultMessage": "Vastgelopen: het agentproces is gestopt"
   },
-  "sessionIndicators.newActivity": {
-    "defaultMessage": "Heeft nieuwe activiteit"
+  "sessionIndicators.failed": {
+    "defaultMessage": "Laatste beurt mislukt"
   },
-  "sessionIndicators.streaming": {
+  "sessionIndicators.failing": {
+    "defaultMessage": "Vastgelopen: {count} beurten op rij mislukt"
+  },
+  "sessionIndicators.idle": {
+    "defaultMessage": "Niets te doen"
+  },
+  "sessionIndicators.needsApproval": {
+    "defaultMessage": "Wacht op je goedkeuring"
+  },
+  "sessionIndicators.snoozed": {
+    "defaultMessage": "Uitgesteld tot er nieuwe activiteit is"
+  },
+  "sessionIndicators.snoozedUntil": {
+    "defaultMessage": "Uitgesteld tot {time} of nieuwe activiteit"
+  },
+  "sessionIndicators.stalled": {
+    "defaultMessage": "{minutes,plural,one{Vastgelopen: al # minuut geen voortgang} other{Vastgelopen: al # minuten geen voortgang}}"
+  },
+  "sessionIndicators.waitingForYou": {
+    "defaultMessage": "Wacht op jou"
+  },
+  "sessionIndicators.waitingForYouUnread": {
+    "defaultMessage": "Wacht op jou (nieuw antwoord)"
+  },
+  "sessionIndicators.watching": {
+    "defaultMessage": "{more,plural,other{Wacht: {what} (+# meer)} =0{Wacht: {what}}}"
+  },
+  "sessionIndicators.watchingUnlabeled": {
+    "defaultMessage": "{count,plural,one{Wacht op een controle op de achtergrond} other{Wacht op # controles op de achtergrond}}"
+  },
+  "sessionIndicators.withError": {
+    "defaultMessage": "{label}: {error}"
+  },
+  "sessionIndicators.working": {
     "defaultMessage": "Bezig"
+  },
+  "sessionIndicators.workingInBackground": {
+    "defaultMessage": "{count,plural,one{Bezig op de achtergrond (# opdracht op de achtergrond)} other{Bezig op de achtergrond (# opdrachten op de achtergrond)} =0{Bezig op de achtergrond}}"
+  },
+  "sessionSwitcher.actionsHint": {
+    "defaultMessage": "{archiveKey} om te archiveren · {endKey} om te beëindigen"
+  },
+  "sessionSwitcher.checkBackHint": {
+    "defaultMessage": "{key} om uit te stellen tot de terugkomtijd"
+  },
+  "sessionSwitcher.hint": {
+    "defaultMessage": "↑↓ om te bewegen · ↵ om te openen · {snoozeKey} om uit te stellen ({snoozeUntilKey} voor een tijd) · esc om te sluiten"
+  },
+  "sessionSwitcher.noMatches": {
+    "defaultMessage": "Geen overeenkomende chats"
+  },
+  "sessionSwitcher.placeholder": {
+    "defaultMessage": "Naar een chat springen…"
+  },
+  "sessionSwitcher.snoozeHint": {
+    "defaultMessage": "↑↓ om te bewegen · ↵ om uit te stellen · esc om terug te gaan"
+  },
+  "sessionSwitcher.snoozeTitle": {
+    "defaultMessage": "“{name}” uitstellen"
+  },
+  "sessionSwitcher.title": {
+    "defaultMessage": "Van chat wisselen"
+  },
+  "sessionSwitcher.untitledSession": {
+    "defaultMessage": "Sessie zonder titel"
   },
   "sessions.acpBadge": {
     "defaultMessage": "ACP"
+  },
+  "sessions.action.archive": {
+    "defaultMessage": "Sessie archiveren"
   },
   "sessions.action.delete": {
     "defaultMessage": "Sessie verwijderen"
@@ -3934,6 +4240,9 @@
   },
   "sessions.action.openNewWindow": {
     "defaultMessage": "In een nieuw venster openen"
+  },
+  "sessions.action.unarchive": {
+    "defaultMessage": "Uit archief herstellen"
   },
   "sessions.cancel": {
     "defaultMessage": "Annuleren"
@@ -3980,6 +4289,15 @@
   "sessions.loadingMore": {
     "defaultMessage": "Bezig met laden van meer sessies..."
   },
+  "sessions.noArchived": {
+    "defaultMessage": "Geen gearchiveerde sessies"
+  },
+  "sessions.noArchivedDesc": {
+    "defaultMessage": "Sessies die je archiveert, komen hier te staan."
+  },
+  "sessions.refreshing": {
+    "defaultMessage": "Bezig met vernieuwen van sessies..."
+  },
   "sessions.save": {
     "defaultMessage": "Opslaan"
   },
@@ -4000,6 +4318,21 @@
   },
   "sessions.searchPlaceholder": {
     "defaultMessage": "Zoek in de geschiedenis..."
+  },
+  "sessions.searching": {
+    "defaultMessage": "Bezig met zoeken in sessies..."
+  },
+  "sessions.tab.active": {
+    "defaultMessage": "Actief"
+  },
+  "sessions.tab.archived": {
+    "defaultMessage": "Gearchiveerd"
+  },
+  "sessions.toast.archiveFailed": {
+    "defaultMessage": "Sessie archiveren mislukt: {error}"
+  },
+  "sessions.toast.archived": {
+    "defaultMessage": "Sessie gearchiveerd"
   },
   "sessions.toast.copied": {
     "defaultMessage": "Naar het klembord gekopieerd"
@@ -4027,6 +4360,12 @@
   },
   "sessions.toast.imported": {
     "defaultMessage": "Sessie geïmporteerd"
+  },
+  "sessions.toast.unarchiveFailed": {
+    "defaultMessage": "Sessie herstellen mislukt: {error}"
+  },
+  "sessions.toast.unarchived": {
+    "defaultMessage": "Sessie hersteld"
   },
   "sessions.toast.updateFailed": {
     "defaultMessage": "Omschrijving van de sessie bijwerken mislukt: {error}"
@@ -4384,6 +4723,30 @@
   },
   "skillsView.tryAgain": {
     "defaultMessage": "Opnieuw proberen"
+  },
+  "snoozeChoices.monday": {
+    "defaultMessage": "Tot maandag ({time})"
+  },
+  "snoozeChoices.oneHour": {
+    "defaultMessage": "1 uur ({time})"
+  },
+  "snoozeChoices.suggested": {
+    "defaultMessage": "Tot {time} (terugkomtijd van de sessie)"
+  },
+  "snoozeChoices.tenMinutes": {
+    "defaultMessage": "10 minuten ({time})"
+  },
+  "snoozeChoices.thirtyMinutes": {
+    "defaultMessage": "30 minuten ({time})"
+  },
+  "snoozeChoices.threeHours": {
+    "defaultMessage": "3 uur ({time})"
+  },
+  "snoozeChoices.tomorrow": {
+    "defaultMessage": "Tot morgen ({time})"
+  },
+  "snoozeChoices.untilActivity": {
+    "defaultMessage": "Tot er nieuwe activiteit is"
   },
   "spellcheckToggle.description": {
     "defaultMessage": "Controleer de spelling in het chatveld. Werkt pas na een herstart."
@@ -4846,5 +5209,29 @@
   },
   "userMessage.removeImageFromEdit": {
     "defaultMessage": "Afbeelding uit het bericht halen"
+  },
+  "vertexBackendModal.cancel": {
+    "defaultMessage": "Annuleren"
+  },
+  "vertexBackendModal.description": {
+    "defaultMessage": "Stuur Claude Code via je eigen Google Cloud-project. Inloggen bij Google Cloud gebeurt wanneer je deze backend kiest."
+  },
+  "vertexBackendModal.model": {
+    "defaultMessage": "Model"
+  },
+  "vertexBackendModal.modelHelp": {
+    "defaultMessage": "Een Vertex-project zet modellen één voor één aan, dus het heeft een eigen model-id nodig. Houd het achtervoegsel [1m] aan voor het contextvenster van 1M."
+  },
+  "vertexBackendModal.project": {
+    "defaultMessage": "Project-ID"
+  },
+  "vertexBackendModal.region": {
+    "defaultMessage": "Regio"
+  },
+  "vertexBackendModal.save": {
+    "defaultMessage": "Opslaan"
+  },
+  "vertexBackendModal.title": {
+    "defaultMessage": "Vertex AI"
   }
 }
