@@ -28,7 +28,7 @@ export interface AcpChatSessionSnapshot {
   pendingCancelPromptAttemptId: string | null;
 }
 
-type SnapshotListener = (snapshot: AcpChatSessionSnapshot) => void;
+type SnapshotListener = (snapshot: AcpChatSessionSnapshot | undefined) => void;
 
 interface StoreEntry extends AcpChatSessionSnapshot {
   adapter: AcpSessionNotificationAdapter;
@@ -120,7 +120,7 @@ export interface AcpChatSessionActions {
 }
 
 interface AcpChatSessionStoreInternal extends AcpChatSessionStore, AcpChatSessionActions {
-  subscribe(sessionId: string, listener: (snapshot: AcpChatSessionSnapshot) => void): () => void;
+  subscribe(sessionId: string, listener: SnapshotListener): () => void;
 }
 
 function createAcpChatSessionStoreInternal(): AcpChatSessionStoreInternal {
@@ -165,8 +165,15 @@ function createAcpChatSessionStoreInternal(): AcpChatSessionStoreInternal {
     };
   };
 
+  // A chat still mounted when its entry goes must see that, or its stale snapshot
+  // feeds the next write, which recreates the entry without the session.
   const deleteSnapshot: AcpChatSessionActions['deleteSnapshot'] = (sessionId) => {
-    sessionsById.delete(sessionId);
+    if (!sessionsById.delete(sessionId)) {
+      return;
+    }
+    for (const listener of listenersBySessionId.get(sessionId) ?? []) {
+      listener(undefined);
+    }
   };
 
   const getOrCreateEntry = (sessionId: string): StoreEntry => {
@@ -407,7 +414,7 @@ function createAcpChatSessionStoreInternal(): AcpChatSessionStoreInternal {
 
     return new Promise((resolve) => {
       const unsubscribe = subscribe(sessionId, (snapshot) => {
-        if (snapshot.pendingCancelPromptAttemptId !== promptAttemptId) {
+        if (snapshot?.pendingCancelPromptAttemptId !== promptAttemptId) {
           unsubscribe();
           resolve();
         }
@@ -598,7 +605,7 @@ interface AcpChatSessionSnapshotState {
 
 export function subscribeToAcpChatSession(
   sessionId: string,
-  listener: (snapshot: AcpChatSessionSnapshot) => void
+  listener: SnapshotListener
 ): () => void {
   return acpChatSessionStoreInternal.subscribe(sessionId, listener);
 }
