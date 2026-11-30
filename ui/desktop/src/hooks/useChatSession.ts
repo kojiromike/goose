@@ -164,6 +164,26 @@ export function useChatSession({
     void retrySessionLoad();
   }, [retrySessionLoad]);
 
+  // Archiving drops the cached session while the chat can still be on screen, and
+  // without a session every later submit is ignored. Reload it once the chat is idle.
+  const hadSessionRef = useRef(false);
+  const activePromptAttemptId = acpSnapshot?.activePromptAttemptId;
+  const storedChatState = acpSnapshot?.chatState;
+  useEffect(() => {
+    if (session) {
+      hadSessionRef.current = true;
+      return;
+    }
+    const idle =
+      !activePromptAttemptId &&
+      storedChatState !== ChatState.LoadingConversation &&
+      !sessionLoadError;
+    if (hadSessionRef.current && idle) {
+      hadSessionRef.current = false;
+      void refreshSession();
+    }
+  }, [session, activePromptAttemptId, storedChatState, sessionLoadError, refreshSession]);
+
   const handleSubmit = useCallback(
     async (input: UserInput) => {
       if (isAcpRecovering()) {

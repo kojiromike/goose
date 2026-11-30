@@ -69,7 +69,7 @@ export function endSessionStatusReporting(sessionId: string): void {
   }
 
   const unsubscribe = subscribeToAcpChatSession(sessionId, (next) => {
-    const nextStreamState = sessionStreamStateFor(next.chatState, next.sessionLoadError);
+    const nextStreamState = sessionStreamStateFor(next?.chatState, next?.sessionLoadError);
     reportSessionStatusLocally(sessionId, nextStreamState);
     if (!BUSY_STREAM_STATES.has(nextStreamState)) {
       stopWatching(sessionId);
