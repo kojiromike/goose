@@ -2714,6 +2714,9 @@
   "navigationPanel.snoozedUntilCheckBack": {
     "defaultMessage": "“{name}” en veille jusqu’à {time}"
   },
+  "navigationPanel.snoozedUntilWaitEnds": {
+    "defaultMessage": "“{name}” en veille jusqu’à la fin de l’attente"
+  },
   "navigationPanel.stillBusy": {
     "defaultMessage": "“{name}” est toujours en cours ; arrêtez-la d’abord"
   },

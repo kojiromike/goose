@@ -2714,6 +2714,9 @@
   "navigationPanel.snoozedUntilCheckBack": {
     "defaultMessage": "“{name}” adiada até {time}"
   },
+  "navigationPanel.snoozedUntilWaitEnds": {
+    "defaultMessage": "“{name}” adiada até a espera terminar"
+  },
   "navigationPanel.stillBusy": {
     "defaultMessage": "“{name}” ainda está trabalhando; pare-a primeiro"
   },

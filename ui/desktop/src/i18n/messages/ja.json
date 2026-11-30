@@ -2714,6 +2714,9 @@
   "navigationPanel.snoozedUntilCheckBack": {
     "defaultMessage": "「{name}」を {time} までスヌーズしました"
   },
+  "navigationPanel.snoozedUntilWaitEnds": {
+    "defaultMessage": "「{name}」を待機が終わるまでスヌーズしました"
+  },
   "navigationPanel.stillBusy": {
     "defaultMessage": "「{name}」はまだ作業中です。先に停止してください"
   },

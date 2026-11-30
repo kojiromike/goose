@@ -10,20 +10,24 @@ export interface SwitcherEntry {
 }
 
 const WORKING_TIER = 4;
-const SNOOZED_TIER = 5;
+const WATCHING_TIER = 5;
+const SNOOZED_TIER = 6;
 
 /**
  * How urgently a session wants the user, lowest first: an open permission
  * request blocks the agent outright, a stuck session needs a decision, an
  * unread one has news, and an idle one is waiting on the user's next prompt.
  * A session that is still working needs nothing yet, however much unread
- * output it has, and one the user snoozed is waiting on something else.
+ * output it has. One whose only activity is a background wait needs nothing
+ * until the wait ends and the agent speaks again, so it ranks after the
+ * working ones. One the user snoozed is waiting on something else.
  */
 function attentionTier({ activity, snooze }: SwitcherEntry): number {
   if (activity.reason === 'approval') return 0;
   if (snooze) return SNOOZED_TIER;
   if (activity.state === 'stuck') return 1;
   if (activity.state === 'working') return WORKING_TIER;
+  if (activity.reason === 'watching') return WATCHING_TIER;
   if (activity.unread) return 2;
   return 3;
 }
@@ -37,7 +41,8 @@ function activityAt(session: SessionListItem): number {
  * Order sessions for the switcher so that its first row is the best place to
  * go next: the session that most needs the user. Working sessions come after
  * every session that needs the user, the ones the user was in most recently
- * first, and snoozed sessions come last. `recentlyOpened` lists session
+ * first, then sessions waiting on a background task, and snoozed sessions
+ * come last. `recentlyOpened` lists session
  * ids most recent first.
  */
 export function rankSwitcherEntries(

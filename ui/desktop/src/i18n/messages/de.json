@@ -2714,6 +2714,9 @@
   "navigationPanel.snoozedUntilCheckBack": {
     "defaultMessage": "„{name}“ schlummert bis {time}"
   },
+  "navigationPanel.snoozedUntilWaitEnds": {
+    "defaultMessage": "„{name}“ schlummert, bis das Warten endet"
+  },
   "navigationPanel.stillBusy": {
     "defaultMessage": "„{name}“ arbeitet noch; zuerst stoppen"
   },

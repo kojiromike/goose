@@ -2714,6 +2714,9 @@
   "navigationPanel.snoozedUntilCheckBack": {
     "defaultMessage": "“{name}” {time} saatine kadar ertelendi"
   },
+  "navigationPanel.snoozedUntilWaitEnds": {
+    "defaultMessage": "“{name}” bekleme bitene kadar ertelendi"
+  },
   "navigationPanel.stillBusy": {
     "defaultMessage": "“{name}” hâlâ çalışıyor; önce durdurun"
   },

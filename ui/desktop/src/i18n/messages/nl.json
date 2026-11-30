@@ -2714,6 +2714,9 @@
   "navigationPanel.snoozedUntilCheckBack": {
     "defaultMessage": "“{name}” uitgesteld tot {time}"
   },
+  "navigationPanel.snoozedUntilWaitEnds": {
+    "defaultMessage": "“{name}” uitgesteld tot het wachten voorbij is"
+  },
   "navigationPanel.stillBusy": {
     "defaultMessage": "“{name}” is nog bezig; stop die eerst"
   },

@@ -2714,6 +2714,9 @@
   "navigationPanel.snoozedUntilCheckBack": {
     "defaultMessage": "Snoozed “{name}” until {time}"
   },
+  "navigationPanel.snoozedUntilWaitEnds": {
+    "defaultMessage": "Snoozed “{name}” until its wait ends"
+  },
   "navigationPanel.stillBusy": {
     "defaultMessage": "“{name}” is still working; stop it first"
   },

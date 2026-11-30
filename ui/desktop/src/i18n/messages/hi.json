@@ -2714,6 +2714,9 @@
   "navigationPanel.snoozedUntilCheckBack": {
     "defaultMessage": "“{name}” को {time} तक स्नूज़ किया गया"
   },
+  "navigationPanel.snoozedUntilWaitEnds": {
+    "defaultMessage": "“{name}” को प्रतीक्षा खत्म होने तक स्नूज़ किया गया"
+  },
   "navigationPanel.stillBusy": {
     "defaultMessage": "“{name}” अभी भी काम कर रहा है; पहले उसे रोकें"
   },

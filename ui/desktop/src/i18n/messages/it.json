@@ -2714,6 +2714,9 @@
   "navigationPanel.snoozedUntilCheckBack": {
     "defaultMessage": "“{name}” posticipata fino alle {time}"
   },
+  "navigationPanel.snoozedUntilWaitEnds": {
+    "defaultMessage": "“{name}” posticipata fino alla fine dell’attesa"
+  },
   "navigationPanel.stillBusy": {
     "defaultMessage": "“{name}” è ancora al lavoro; interrompila prima"
   },

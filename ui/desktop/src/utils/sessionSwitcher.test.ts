@@ -104,6 +104,24 @@ describe('rankSwitcherEntries', () => {
     ]);
   });
 
+  it('ranks a session waiting on a background task below working ones, read or not', () => {
+    const entries = [
+      entry('watching', 0, { state: 'waiting', reason: 'watching', unread: true }),
+      entry('working', 10, { state: 'working', reason: 'turn' }),
+      entry('read', 30, { state: 'waiting', reason: 'turnEnded' }),
+      {
+        ...entry('snoozed', 0, { state: 'waiting', reason: 'turnEnded', unread: true }),
+        snooze: { at: 0 },
+      },
+    ];
+    expect(ids(rankSwitcherEntries(entries, undefined, []))).toEqual([
+      'read',
+      'working',
+      'watching',
+      'snoozed',
+    ]);
+  });
+
   it('leaves out the active session', () => {
     const entries = [entry('a', 0, { unread: true }), entry('b', 10)];
     expect(ids(rankSwitcherEntries(entries, 'a', []))).toEqual(['b']);

@@ -248,6 +248,10 @@ const i18n = defineMessages({
     id: 'navigationPanel.snoozedUntilCheckBack',
     defaultMessage: 'Snoozed “{name}” until {time}',
   },
+  snoozedUntilWaitEnds: {
+    id: 'navigationPanel.snoozedUntilWaitEnds',
+    defaultMessage: 'Snoozed “{name}” until its wait ends',
+  },
   noCheckBack: {
     id: 'navigationPanel.noCheckBack',
     defaultMessage: '“{name}” gave no check-back time to snooze to',
@@ -868,7 +872,9 @@ export const Navigation: React.FC<{
 
   // Snooze to the time the agent's closing STATUS line asked to be checked on.
   // The sidebar row already offers it as the first snooze choice; this is the
-  // one-key version, so it reads the same list the row menu does.
+  // one-key version, so it reads the same list the row menu does. A session
+  // parked on a background wait rarely names a time, because the agent speaks
+  // again when the wait ends; that new message is what wakes a plain snooze.
   const snoozeToCheckBack = useCallback(
     (sessionId: string | undefined): boolean => {
       const session = recentSessions.find(({ id }) => id === sessionId);
@@ -877,6 +883,17 @@ export const Navigation: React.FC<{
       const now = Date.now();
       const until = suggestedWakeTime(session.lastStatusLine, session.lastMessageAt, now);
       if (until === undefined) {
+        const activity = deriveSessionActivity({
+          live: liveSessions.get(session.id),
+          localStreamState: sessionStatuses.get(session.id)?.streamState,
+          hasUnread: false,
+          now,
+        });
+        if (activity.reason === 'watching') {
+          snooze(session.id);
+          toast.success(intl.formatMessage(i18n.snoozedUntilWaitEnds, { name }));
+          return true;
+        }
         toast.info(intl.formatMessage(i18n.noCheckBack, { name }));
         return false;
       }
@@ -889,7 +906,7 @@ export const Navigation: React.FC<{
       );
       return true;
     },
-    [recentSessions, intl, snooze]
+    [recentSessions, intl, snooze, liveSessions, sessionStatuses]
   );
 
   const toggleSnooze = useCallback(

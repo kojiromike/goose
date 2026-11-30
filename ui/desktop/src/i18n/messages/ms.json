@@ -2714,6 +2714,9 @@
   "navigationPanel.snoozedUntilCheckBack": {
     "defaultMessage": "“{name}” ditunda hingga {time}"
   },
+  "navigationPanel.snoozedUntilWaitEnds": {
+    "defaultMessage": "“{name}” ditunda hingga penantiannya tamat"
+  },
   "navigationPanel.stillBusy": {
     "defaultMessage": "“{name}” masih berjalan; hentikannya dahulu"
   },

@@ -2714,6 +2714,9 @@
   "navigationPanel.snoozedUntilCheckBack": {
     "defaultMessage": "“{name}” pospuesta hasta las {time}"
   },
+  "navigationPanel.snoozedUntilWaitEnds": {
+    "defaultMessage": "“{name}” pospuesta hasta que termine la espera"
+  },
   "navigationPanel.stillBusy": {
     "defaultMessage": "“{name}” sigue trabajando; deténgala primero"
   },

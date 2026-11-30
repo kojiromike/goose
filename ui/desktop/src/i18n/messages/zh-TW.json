@@ -2714,6 +2714,9 @@
   "navigationPanel.snoozedUntilCheckBack": {
     "defaultMessage": "已將「{name}」暫停提醒至 {time}"
   },
+  "navigationPanel.snoozedUntilWaitEnds": {
+    "defaultMessage": "已將「{name}」暫停提醒至等待結束"
+  },
   "navigationPanel.stillBusy": {
     "defaultMessage": "「{name}」仍在執行；請先停止"
   },

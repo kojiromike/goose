@@ -2714,6 +2714,9 @@
   "navigationPanel.snoozedUntilCheckBack": {
     "defaultMessage": "Đã tạm ẩn “{name}” đến {time}"
   },
+  "navigationPanel.snoozedUntilWaitEnds": {
+    "defaultMessage": "Đã tạm ẩn “{name}” đến khi chờ xong"
+  },
   "navigationPanel.stillBusy": {
     "defaultMessage": "“{name}” vẫn đang hoạt động; hãy dừng trước"
   },
