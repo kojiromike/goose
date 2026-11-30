@@ -35,7 +35,7 @@ use std::sync::{Arc, Mutex};
 use agent_client_protocol::schema::v1::{
     Content, ContentBlock, SessionUpdate, ToolCallContent, ToolCallStatus, ToolCallUpdate,
 };
-use goose_providers::base::{BackgroundWait, ProviderActivity};
+use oi_kit_providers::base::{BackgroundWait, ProviderActivity};
 
 const BACKGROUND_COMMAND_MARKER: &str = "Command running in background with ID: ";
 const MONITOR_MARKER: &str = "Monitor started (task ";

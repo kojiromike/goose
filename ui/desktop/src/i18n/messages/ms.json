@@ -1343,6 +1343,9 @@
   "externalBackendSection.workingDirPlaceholder": {
     "defaultMessage": "/home/goose/workspace"
   },
+  "fileDrop.remoteAttachmentUnsupported": {
+    "defaultMessage": "Hanya imej boleh dilampirkan apabila disambungkan ke backend luaran"
+  },
   "filePreview.binary": {
     "defaultMessage": "Fail ini bukan teks, jadi ia tidak boleh dipratonton."
   },

@@ -104,7 +104,7 @@ pub async fn bridge_platform_extensions(
                     TOOL_TIMEOUT_SECS,
                 );
                 if let ExtensionConfig::External(
-                    goose_agent::extension::ExtensionConfig::StreamableHttp { headers, .. },
+                    oi_kit_agent::extension::ExtensionConfig::StreamableHttp { headers, .. },
                 ) = &mut bridged
                 {
                     headers.insert(SECRET_HEADER.to_string(), token.clone());
@@ -466,7 +466,7 @@ mod tests {
         assert!(matches!(
             bridged_config(&configs, "orchestrator"),
             ExtensionConfig::External(
-                goose_agent::extension::ExtensionConfig::StreamableHttp { .. }
+                oi_kit_agent::extension::ExtensionConfig::StreamableHttp { .. }
             )
         ));
         assert!(matches!(
@@ -531,7 +531,7 @@ mod tests {
             &manager,
         )
         .await;
-        let ExtensionConfig::External(goose_agent::extension::ExtensionConfig::StreamableHttp {
+        let ExtensionConfig::External(oi_kit_agent::extension::ExtensionConfig::StreamableHttp {
             uri,
             headers,
             ..

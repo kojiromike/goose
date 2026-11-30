@@ -4,10 +4,11 @@ use serde_json::Value;
 
 use super::calculator_extension::{value, ADD};
 use super::pipeline::{test_pipeline, MessageKind::Agent, MessageKind::ToolResponse, MAX_TURNS};
-use crate::agents::final_output_tool::{FINAL_OUTPUT_NOT_ALONE_MESSAGE, FINAL_OUTPUT_TOOL_NAME};
 use crate::config::permission::PermissionLevel;
 use crate::config::GooseMode;
 use crate::conversation::message::{Message, MessageContent, SystemNotificationType};
+use oi_kit_agent::final_output::FINAL_OUTPUT_NOT_ALONE_MESSAGE;
+use oi_kit_agent::final_output::FINAL_OUTPUT_TOOL_NAME;
 
 pub(in crate::agents::state_machine) struct HookTestEnv {
     _temp_dir: tempfile::TempDir,
@@ -615,19 +616,19 @@ async fn pre_tool_use_result_reports_unevaluated_when_the_only_hook_exits_withou
 }
 
 /// Builds a recipe whose structured response forces the model through
-/// `recipe__final_output`, which `FinalOutputOperation` executes itself rather than
-/// handing to `ToolExecutionOperation`.
+/// `final_output`, which `FinalOutputOperation` executes itself rather than
+/// handing to `ExtensionOperation`.
 fn final_output_recipe() -> crate::recipe::Recipe {
     crate::recipe::Recipe::builder()
         .title("Hook parity recipe")
         .description("Exercises the final-output hook lifecycle")
         .instructions("Return a structured answer")
         .response(crate::recipe::Response {
-            json_schema: Some(serde_json::json!({
+            json_schema: serde_json::json!({
                 "type": "object",
                 "properties": { "answer": { "type": "string" } },
                 "required": ["answer"]
-            })),
+            }),
         })
         .build()
         .expect("valid recipe")
@@ -696,6 +697,10 @@ async fn final_output_beside_another_call_is_rejected_until_called_alone() -> Re
         .payloads("pre.log")
         .iter()
         .all(|payload| payload["tool_name"] != FINAL_OUTPUT_TOOL_NAME));
+    let posts = env.payloads("post.log");
+    assert_eq!(posts.len(), 1);
+    assert_eq!(posts[0]["tool_call_id"], "side-effect");
+    assert!(env.payloads("postfail.log").is_empty());
     Ok(())
 }
 
@@ -747,7 +752,7 @@ async fn rejected_final_output_after_a_stop_hook_block_does_not_reshow_the_block
 
 /// Writes a skill `SkillOperation` can load, and returns the tool arguments that
 /// load it. `load_skill` is executed by `SkillOperation`, which is registered
-/// ahead of `ToolExecutionOperation`, so it never reaches the hook wrapper.
+/// ahead of `ExtensionOperation`, so it never reaches the hook wrapper.
 fn install_skill(working_dir: &std::path::Path) -> serde_json::Value {
     let skill_dir = working_dir.join(".agents/skills/review");
     std::fs::create_dir_all(&skill_dir).expect("skill dir");

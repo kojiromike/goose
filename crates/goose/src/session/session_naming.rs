@@ -4,8 +4,8 @@ use std::sync::{Arc, LazyLock};
 use std::time::Duration;
 
 use anyhow::Result;
-use goose_providers::conversation::{message::Message, Conversation};
-use goose_providers::model::ModelConfig;
+use oi_kit_providers::conversation::{message::Message, Conversation};
+use oi_kit_providers::model::ModelConfig;
 use regex::Regex;
 use serde_json::Value;
 

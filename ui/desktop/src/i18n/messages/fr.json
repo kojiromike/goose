@@ -1343,6 +1343,9 @@
   "externalBackendSection.workingDirPlaceholder": {
     "defaultMessage": "/home/goose/workspace"
   },
+  "fileDrop.remoteAttachmentUnsupported": {
+    "defaultMessage": "Seules les images peuvent être jointes lorsque vous êtes connecté à un backend externe"
+  },
   "filePreview.binary": {
     "defaultMessage": "Ce fichier n'est pas du texte et ne peut donc pas être prévisualisé."
   },

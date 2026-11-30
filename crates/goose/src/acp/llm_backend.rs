@@ -23,7 +23,7 @@ use std::collections::HashMap;
 
 use crate::config::{Config, ConfigError};
 
-pub use goose_providers::llm_backend::{
+pub use oi_kit_providers::llm_backend::{
     LlmBackend, LlmBackendKind, LlmBackendState, VertexRouting,
 };
 

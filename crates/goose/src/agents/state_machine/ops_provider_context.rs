@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use anyhow::{anyhow, Result};
 use async_trait::async_trait;
-use goose_providers::base::Provider;
+use oi_kit_providers::base::Provider;
 
 use crate::agents::execute_commands::{
     is_passthrough_command, stale_provider_context_message, PASSTHROUGH_COMMAND,
@@ -97,10 +97,7 @@ impl ProviderContextOperation {
         );
         if reset.is_ok() {
             return yielded_with([
-                GooseEffect::CompactConversation {
-                    conversation: Conversation::default(),
-                    usage: None,
-                },
+                GooseEffect::CompactConversation(Conversation::default()),
                 command.into(),
                 response.into(),
             ]);

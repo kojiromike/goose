@@ -5,7 +5,7 @@ import {
   type LoadSessionResponse,
   type NewSessionRequest,
   type SessionInfo,
-} from '@agentclientprotocol/sdk';
+} from '@agentclientprotocol/sdk/unstable';
 import type {
   GooseExtension,
   ProviderSessionEntry,

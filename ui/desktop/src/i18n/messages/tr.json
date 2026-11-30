@@ -1343,6 +1343,9 @@
   "externalBackendSection.workingDirPlaceholder": {
     "defaultMessage": "/home/goose/workspace"
   },
+  "fileDrop.remoteAttachmentUnsupported": {
+    "defaultMessage": "Harici bir arka uca bağlıyken yalnızca görseller eklenebilir"
+  },
   "filePreview.binary": {
     "defaultMessage": "Bu dosya metin olmadığı için önizlenemiyor."
   },

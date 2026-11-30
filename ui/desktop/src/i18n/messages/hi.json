@@ -1343,6 +1343,9 @@
   "externalBackendSection.workingDirPlaceholder": {
     "defaultMessage": "/home/goose/workspace"
   },
+  "fileDrop.remoteAttachmentUnsupported": {
+    "defaultMessage": "बाहरी बैकएंड से कनेक्ट होने पर केवल चित्र संलग्न किए जा सकते हैं"
+  },
   "filePreview.binary": {
     "defaultMessage": "यह फ़ाइल टेक्स्ट नहीं है, इसलिए इसका पूर्वावलोकन नहीं किया जा सकता।"
   },

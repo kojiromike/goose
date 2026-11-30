@@ -1,5 +1,4 @@
 use crate::agents::extension::PlatformExtensionContext;
-use crate::agents::mcp_client::Error;
 use crate::agents::platform_extensions::PlatformExtension;
 use crate::agents::platform_extensions::SessionDriver;
 use crate::agents::tool_execution::ToolCallContext;
@@ -13,6 +12,7 @@ use crate::session::session_manager::{Session, SessionType};
 use crate::session::{ExtensionState, StagedPromptState};
 use anyhow::Result;
 use async_trait::async_trait;
+use oi_kit_agent::mcp::client::Error;
 use rmcp::model::{
     CallToolResult, ContentBlock, Implementation, InitializeResult, JsonObject, ServerCapabilities,
     Tool,
@@ -122,7 +122,7 @@ impl OrchestratorClient {
     async fn parent_model_config(
         &self,
         session_id: &str,
-    ) -> Result<goose_providers::model::ModelConfig, String> {
+    ) -> Result<oi_kit_providers::model::ModelConfig, String> {
         self.context.model_config_for_session(session_id).await
     }
 

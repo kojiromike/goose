@@ -1343,6 +1343,9 @@
   "externalBackendSection.workingDirPlaceholder": {
     "defaultMessage": "/home/goose/workspace"
   },
+  "fileDrop.remoteAttachmentUnsupported": {
+    "defaultMessage": "连接到外部后端时只能附加图片"
+  },
   "filePreview.binary": {
     "defaultMessage": "此文件不是文本，无法预览。"
   },
