@@ -2534,11 +2534,17 @@
   "modelsBottomBar.backendNextSession": {
     "defaultMessage": "Backend ini digunakan semasa ejen bermula, jadi ia berkuat kuasa dalam sembang baharu."
   },
+  "modelsBottomBar.backendPending": {
+    "defaultMessage": "sembang seterusnya"
+  },
   "modelsBottomBar.backendSaved": {
     "defaultMessage": "Disimpan"
   },
   "modelsBottomBar.backendSignIn": {
     "defaultMessage": "log masuk"
+  },
+  "modelsBottomBar.backendStale": {
+    "defaultMessage": "Sembang ini masih menggunakan {active} kerana ia bermula sebelum {selected} dipilih. Buka sembang baharu untuk menggunakan {selected}."
   },
   "modelsBottomBar.backendSwitchFailed": {
     "defaultMessage": "Tidak dapat menukar backend: {reason}"
@@ -2677,6 +2683,12 @@
   },
   "navigationPanel.rename": {
     "defaultMessage": "Namakan semula"
+  },
+  "navigationPanel.retitle": {
+    "defaultMessage": "Jana semula tajuk"
+  },
+  "navigationPanel.retitleFailed": {
+    "defaultMessage": "Gagal menjana semula tajuk sesi: {error}"
   },
   "navigationPanel.sessionActions": {
     "defaultMessage": "Tindakan sesi"
@@ -4084,6 +4096,12 @@
   },
   "sessionActionsHeader.renamed": {
     "defaultMessage": "Sesi dinamakan semula"
+  },
+  "sessionActionsHeader.retitleFailed": {
+    "defaultMessage": "Gagal menjana semula tajuk sesi: {error}"
+  },
+  "sessionActionsHeader.retitleSession": {
+    "defaultMessage": "Jana semula tajuk sesi"
   },
   "sessionActionsHeader.save": {
     "defaultMessage": "Simpan"

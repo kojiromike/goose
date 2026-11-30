@@ -2534,11 +2534,17 @@
   "modelsBottomBar.backendNextSession": {
     "defaultMessage": "Ce backend est appliqué au démarrage de l'agent : il prendra effet dans une nouvelle conversation."
   },
+  "modelsBottomBar.backendPending": {
+    "defaultMessage": "prochaine conversation"
+  },
   "modelsBottomBar.backendSaved": {
     "defaultMessage": "Enregistré"
   },
   "modelsBottomBar.backendSignIn": {
     "defaultMessage": "se connecter"
+  },
+  "modelsBottomBar.backendStale": {
+    "defaultMessage": "Cette conversation utilise encore {active}, car elle a commencé avant le choix de {selected}. Ouvrez une nouvelle conversation pour utiliser {selected}."
   },
   "modelsBottomBar.backendSwitchFailed": {
     "defaultMessage": "Impossible de changer de backend : {reason}"
@@ -2677,6 +2683,12 @@
   },
   "navigationPanel.rename": {
     "defaultMessage": "Renommer"
+  },
+  "navigationPanel.retitle": {
+    "defaultMessage": "Régénérer le titre"
+  },
+  "navigationPanel.retitleFailed": {
+    "defaultMessage": "Échec de la régénération du titre de la session : {error}"
   },
   "navigationPanel.sessionActions": {
     "defaultMessage": "Actions de session"
@@ -4084,6 +4096,12 @@
   },
   "sessionActionsHeader.renamed": {
     "defaultMessage": "Session renommée"
+  },
+  "sessionActionsHeader.retitleFailed": {
+    "defaultMessage": "Échec de la régénération du titre de la session : {error}"
+  },
+  "sessionActionsHeader.retitleSession": {
+    "defaultMessage": "Régénérer le titre de la session"
   },
   "sessionActionsHeader.save": {
     "defaultMessage": "Enregistrer"

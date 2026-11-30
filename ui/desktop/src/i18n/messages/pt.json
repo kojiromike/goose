@@ -2534,11 +2534,17 @@
   "modelsBottomBar.backendNextSession": {
     "defaultMessage": "Este backend é aplicado quando o agente inicia, então passa a valer em um novo chat."
   },
+  "modelsBottomBar.backendPending": {
+    "defaultMessage": "próximo chat"
+  },
   "modelsBottomBar.backendSaved": {
     "defaultMessage": "Salvo"
   },
   "modelsBottomBar.backendSignIn": {
     "defaultMessage": "entrar"
+  },
+  "modelsBottomBar.backendStale": {
+    "defaultMessage": "Este chat ainda está em {active} porque começou antes de {selected} ser escolhido. Abra um novo chat para usar {selected}."
   },
   "modelsBottomBar.backendSwitchFailed": {
     "defaultMessage": "Não foi possível alternar o backend: {reason}"
@@ -2677,6 +2683,12 @@
   },
   "navigationPanel.rename": {
     "defaultMessage": "Mudar o nome"
+  },
+  "navigationPanel.retitle": {
+    "defaultMessage": "Gerar título novamente"
+  },
+  "navigationPanel.retitleFailed": {
+    "defaultMessage": "Falha ao gerar novamente o título da sessão: {error}"
   },
   "navigationPanel.sessionActions": {
     "defaultMessage": "Ações da sessão"
@@ -4084,6 +4096,12 @@
   },
   "sessionActionsHeader.renamed": {
     "defaultMessage": "Sessão renomeada"
+  },
+  "sessionActionsHeader.retitleFailed": {
+    "defaultMessage": "Falha ao gerar novamente o título da sessão: {error}"
+  },
+  "sessionActionsHeader.retitleSession": {
+    "defaultMessage": "Gerar título da sessão novamente"
   },
   "sessionActionsHeader.save": {
     "defaultMessage": "Guardar"

@@ -2534,11 +2534,17 @@
   "modelsBottomBar.backendNextSession": {
     "defaultMessage": "該後端在 agent 啟動時套用，因此將在新對話中生效。"
   },
+  "modelsBottomBar.backendPending": {
+    "defaultMessage": "下一個對話"
+  },
   "modelsBottomBar.backendSaved": {
     "defaultMessage": "已儲存"
   },
   "modelsBottomBar.backendSignIn": {
     "defaultMessage": "登入"
+  },
+  "modelsBottomBar.backendStale": {
+    "defaultMessage": "此對話仍在使用 {active}，因為它在選擇 {selected} 之前就已開始。請開啟新對話以使用 {selected}。"
   },
   "modelsBottomBar.backendSwitchFailed": {
     "defaultMessage": "無法切換後端：{reason}"
@@ -2677,6 +2683,12 @@
   },
   "navigationPanel.rename": {
     "defaultMessage": "重新命名"
+  },
+  "navigationPanel.retitle": {
+    "defaultMessage": "重新產生標題"
+  },
+  "navigationPanel.retitleFailed": {
+    "defaultMessage": "重新產生工作階段標題失敗：{error}"
   },
   "navigationPanel.sessionActions": {
     "defaultMessage": "工作階段動作"
@@ -4084,6 +4096,12 @@
   },
   "sessionActionsHeader.renamed": {
     "defaultMessage": "工作階段已重新命名"
+  },
+  "sessionActionsHeader.retitleFailed": {
+    "defaultMessage": "重新產生工作階段標題失敗：{error}"
+  },
+  "sessionActionsHeader.retitleSession": {
+    "defaultMessage": "重新產生工作階段標題"
   },
   "sessionActionsHeader.save": {
     "defaultMessage": "儲存"

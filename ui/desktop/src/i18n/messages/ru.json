@@ -2534,11 +2534,17 @@
   "modelsBottomBar.backendNextSession": {
     "defaultMessage": "Этот бэкенд применяется при запуске агента, поэтому вступит в силу в новом чате."
   },
+  "modelsBottomBar.backendPending": {
+    "defaultMessage": "следующий чат"
+  },
   "modelsBottomBar.backendSaved": {
     "defaultMessage": "Сохранено"
   },
   "modelsBottomBar.backendSignIn": {
     "defaultMessage": "войти"
+  },
+  "modelsBottomBar.backendStale": {
+    "defaultMessage": "Этот чат всё ещё работает на {active}, потому что начался до выбора {selected}. Откройте новый чат, чтобы использовать {selected}."
   },
   "modelsBottomBar.backendSwitchFailed": {
     "defaultMessage": "Не удалось переключить бэкенд: {reason}"
@@ -2677,6 +2683,12 @@
   },
   "navigationPanel.rename": {
     "defaultMessage": "Переименовать"
+  },
+  "navigationPanel.retitle": {
+    "defaultMessage": "Создать заголовок заново"
+  },
+  "navigationPanel.retitleFailed": {
+    "defaultMessage": "Не удалось создать заголовок сеанса заново: {error}"
   },
   "navigationPanel.sessionActions": {
     "defaultMessage": "Действия с сеансом"
@@ -4084,6 +4096,12 @@
   },
   "sessionActionsHeader.renamed": {
     "defaultMessage": "Сеанс переименован"
+  },
+  "sessionActionsHeader.retitleFailed": {
+    "defaultMessage": "Не удалось создать заголовок сеанса заново: {error}"
+  },
+  "sessionActionsHeader.retitleSession": {
+    "defaultMessage": "Создать заголовок сеанса заново"
   },
   "sessionActionsHeader.save": {
     "defaultMessage": "Сохранить"

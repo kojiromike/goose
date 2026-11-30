@@ -2534,11 +2534,17 @@
   "modelsBottomBar.backendNextSession": {
     "defaultMessage": "यह बैकएंड एजेंट के शुरू होने पर लागू होता है, इसलिए यह नई चैट में प्रभावी होगा।"
   },
+  "modelsBottomBar.backendPending": {
+    "defaultMessage": "अगली चैट"
+  },
   "modelsBottomBar.backendSaved": {
     "defaultMessage": "सहेजा गया"
   },
   "modelsBottomBar.backendSignIn": {
     "defaultMessage": "साइन इन करें"
+  },
+  "modelsBottomBar.backendStale": {
+    "defaultMessage": "यह चैट अभी भी {active} पर है, क्योंकि यह {selected} चुने जाने से पहले शुरू हुई थी। {selected} का उपयोग करने के लिए नई चैट खोलें।"
   },
   "modelsBottomBar.backendSwitchFailed": {
     "defaultMessage": "बैकएंड स्विच नहीं किया जा सका: {reason}"
@@ -2677,6 +2683,12 @@
   },
   "navigationPanel.rename": {
     "defaultMessage": "नाम बदलें"
+  },
+  "navigationPanel.retitle": {
+    "defaultMessage": "शीर्षक फिर से बनाएँ"
+  },
+  "navigationPanel.retitleFailed": {
+    "defaultMessage": "सत्र का शीर्षक फिर से नहीं बनाया जा सका: {error}"
   },
   "navigationPanel.sessionActions": {
     "defaultMessage": "सत्र क्रियाएँ"
@@ -4084,6 +4096,12 @@
   },
   "sessionActionsHeader.renamed": {
     "defaultMessage": "सत्र का नाम बदला गया"
+  },
+  "sessionActionsHeader.retitleFailed": {
+    "defaultMessage": "सत्र का शीर्षक फिर से नहीं बनाया जा सका: {error}"
+  },
+  "sessionActionsHeader.retitleSession": {
+    "defaultMessage": "सत्र का शीर्षक फिर से बनाएँ"
   },
   "sessionActionsHeader.save": {
     "defaultMessage": "सहेजें"

@@ -2534,11 +2534,17 @@
   "modelsBottomBar.backendNextSession": {
     "defaultMessage": "이 백엔드는 에이전트가 시작될 때 적용되므로 새 채팅부터 반영됩니다."
   },
+  "modelsBottomBar.backendPending": {
+    "defaultMessage": "다음 채팅"
+  },
   "modelsBottomBar.backendSaved": {
     "defaultMessage": "저장됨"
   },
   "modelsBottomBar.backendSignIn": {
     "defaultMessage": "로그인"
+  },
+  "modelsBottomBar.backendStale": {
+    "defaultMessage": "이 채팅은 {selected}을(를) 선택하기 전에 시작되어 아직 {active}을(를) 사용 중입니다. {selected}을(를) 사용하려면 새 채팅을 여세요."
   },
   "modelsBottomBar.backendSwitchFailed": {
     "defaultMessage": "백엔드를 전환할 수 없습니다: {reason}"
@@ -2677,6 +2683,12 @@
   },
   "navigationPanel.rename": {
     "defaultMessage": "이름 변경"
+  },
+  "navigationPanel.retitle": {
+    "defaultMessage": "제목 다시 만들기"
+  },
+  "navigationPanel.retitleFailed": {
+    "defaultMessage": "세션 제목을 다시 만들지 못했습니다: {error}"
   },
   "navigationPanel.sessionActions": {
     "defaultMessage": "세션 작업"
@@ -4084,6 +4096,12 @@
   },
   "sessionActionsHeader.renamed": {
     "defaultMessage": "세션 이름이 변경되었습니다"
+  },
+  "sessionActionsHeader.retitleFailed": {
+    "defaultMessage": "세션 제목을 다시 만들지 못했습니다: {error}"
+  },
+  "sessionActionsHeader.retitleSession": {
+    "defaultMessage": "세션 제목 다시 만들기"
   },
   "sessionActionsHeader.save": {
     "defaultMessage": "저장"

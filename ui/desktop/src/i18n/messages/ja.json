@@ -2534,11 +2534,17 @@
   "modelsBottomBar.backendNextSession": {
     "defaultMessage": "このバックエンドはエージェントの起動時に適用されるため、新しいチャットから有効になります。"
   },
+  "modelsBottomBar.backendPending": {
+    "defaultMessage": "次のチャット"
+  },
   "modelsBottomBar.backendSaved": {
     "defaultMessage": "保存しました"
   },
   "modelsBottomBar.backendSignIn": {
     "defaultMessage": "サインイン"
+  },
+  "modelsBottomBar.backendStale": {
+    "defaultMessage": "このチャットは {selected} を選ぶ前に開始したため、まだ {active} を使っています。{selected} を使うには新しいチャットを開いてください。"
   },
   "modelsBottomBar.backendSwitchFailed": {
     "defaultMessage": "バックエンドを切り替えられませんでした: {reason}"
@@ -2677,6 +2683,12 @@
   },
   "navigationPanel.rename": {
     "defaultMessage": "名前を変更"
+  },
+  "navigationPanel.retitle": {
+    "defaultMessage": "タイトルを再生成"
+  },
+  "navigationPanel.retitleFailed": {
+    "defaultMessage": "セッションのタイトルを再生成できませんでした: {error}"
   },
   "navigationPanel.sessionActions": {
     "defaultMessage": "セッションの操作"
@@ -4084,6 +4096,12 @@
   },
   "sessionActionsHeader.renamed": {
     "defaultMessage": "セッションの名前を変更しました"
+  },
+  "sessionActionsHeader.retitleFailed": {
+    "defaultMessage": "セッションのタイトルを再生成できませんでした: {error}"
+  },
+  "sessionActionsHeader.retitleSession": {
+    "defaultMessage": "セッションのタイトルを再生成"
   },
   "sessionActionsHeader.save": {
     "defaultMessage": "保存"

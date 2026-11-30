@@ -2534,11 +2534,17 @@
   "modelsBottomBar.backendNextSession": {
     "defaultMessage": "Bu arka uç, aracı başlatılırken uygulanır; bu yüzden yeni bir sohbette geçerli olur."
   },
+  "modelsBottomBar.backendPending": {
+    "defaultMessage": "sonraki sohbet"
+  },
   "modelsBottomBar.backendSaved": {
     "defaultMessage": "Kaydedildi"
   },
   "modelsBottomBar.backendSignIn": {
     "defaultMessage": "oturum aç"
+  },
+  "modelsBottomBar.backendStale": {
+    "defaultMessage": "Bu sohbet, {selected} seçilmeden önce başladığı için hâlâ {active} üzerinde. {selected} kullanmak için yeni bir sohbet açın."
   },
   "modelsBottomBar.backendSwitchFailed": {
     "defaultMessage": "Arka uç değiştirilemedi: {reason}"
@@ -2677,6 +2683,12 @@
   },
   "navigationPanel.rename": {
     "defaultMessage": "Yeniden adlandır"
+  },
+  "navigationPanel.retitle": {
+    "defaultMessage": "Başlığı yeniden oluştur"
+  },
+  "navigationPanel.retitleFailed": {
+    "defaultMessage": "Oturum başlığı yeniden oluşturulamadı: {error}"
   },
   "navigationPanel.sessionActions": {
     "defaultMessage": "Oturum işlemleri"
@@ -4084,6 +4096,12 @@
   },
   "sessionActionsHeader.renamed": {
     "defaultMessage": "Oturum yeniden adlandırıldı"
+  },
+  "sessionActionsHeader.retitleFailed": {
+    "defaultMessage": "Oturum başlığı yeniden oluşturulamadı: {error}"
+  },
+  "sessionActionsHeader.retitleSession": {
+    "defaultMessage": "Oturum başlığını yeniden oluştur"
   },
   "sessionActionsHeader.save": {
     "defaultMessage": "Kaydet"
