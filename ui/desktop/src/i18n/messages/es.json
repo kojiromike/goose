@@ -2534,11 +2534,17 @@
   "modelsBottomBar.backendNextSession": {
     "defaultMessage": "Este backend se aplica al iniciar el agente, así que tendrá efecto en un chat nuevo."
   },
+  "modelsBottomBar.backendPending": {
+    "defaultMessage": "próximo chat"
+  },
   "modelsBottomBar.backendSaved": {
     "defaultMessage": "Guardado"
   },
   "modelsBottomBar.backendSignIn": {
     "defaultMessage": "iniciar sesión"
+  },
+  "modelsBottomBar.backendStale": {
+    "defaultMessage": "Este chat sigue en {active} porque empezó antes de elegir {selected}. Abre un chat nuevo para usar {selected}."
   },
   "modelsBottomBar.backendSwitchFailed": {
     "defaultMessage": "No se pudo cambiar el backend: {reason}"
@@ -2677,6 +2683,12 @@
   },
   "navigationPanel.rename": {
     "defaultMessage": "Cambiar nombre"
+  },
+  "navigationPanel.retitle": {
+    "defaultMessage": "Regenerar título"
+  },
+  "navigationPanel.retitleFailed": {
+    "defaultMessage": "No se pudo regenerar el título de la sesión: {error}"
   },
   "navigationPanel.sessionActions": {
     "defaultMessage": "Acciones de sesión"
@@ -4085,6 +4097,12 @@
   "sessionActionsHeader.renamed": {
     "defaultMessage": "Sesión renombrada"
   },
+  "sessionActionsHeader.retitleFailed": {
+    "defaultMessage": "No se pudo regenerar el título de la sesión: {error}"
+  },
+  "sessionActionsHeader.retitleSession": {
+    "defaultMessage": "Regenerar título de la sesión"
+  },
   "sessionActionsHeader.save": {
     "defaultMessage": "Guardar"
   },
@@ -4675,6 +4693,9 @@
   },
   "snoozeChoices.oneHour": {
     "defaultMessage": "Durante 1 hora ({time})"
+  },
+  "snoozeChoices.suggested": {
+    "defaultMessage": "Hasta las {time} (hora de revisión de la sesión)"
   },
   "snoozeChoices.tenMinutes": {
     "defaultMessage": "Durante 10 minutos ({time})"

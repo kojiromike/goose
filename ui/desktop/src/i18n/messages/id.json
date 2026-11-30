@@ -2534,11 +2534,17 @@
   "modelsBottomBar.backendNextSession": {
     "defaultMessage": "Backend ini diterapkan saat agen dimulai, jadi berlaku pada obrolan baru."
   },
+  "modelsBottomBar.backendPending": {
+    "defaultMessage": "obrolan berikutnya"
+  },
   "modelsBottomBar.backendSaved": {
     "defaultMessage": "Tersimpan"
   },
   "modelsBottomBar.backendSignIn": {
     "defaultMessage": "masuk"
+  },
+  "modelsBottomBar.backendStale": {
+    "defaultMessage": "Obrolan ini masih memakai {active} karena dimulai sebelum {selected} dipilih. Buka obrolan baru untuk memakai {selected}."
   },
   "modelsBottomBar.backendSwitchFailed": {
     "defaultMessage": "Tidak dapat mengganti backend: {reason}"
@@ -2677,6 +2683,12 @@
   },
   "navigationPanel.rename": {
     "defaultMessage": "Ganti nama"
+  },
+  "navigationPanel.retitle": {
+    "defaultMessage": "Buat ulang judul"
+  },
+  "navigationPanel.retitleFailed": {
+    "defaultMessage": "Gagal membuat ulang judul sesi: {error}"
   },
   "navigationPanel.sessionActions": {
     "defaultMessage": "Tindakan sesi"
@@ -4085,6 +4097,12 @@
   "sessionActionsHeader.renamed": {
     "defaultMessage": "Sesi diganti namanya"
   },
+  "sessionActionsHeader.retitleFailed": {
+    "defaultMessage": "Gagal membuat ulang judul sesi: {error}"
+  },
+  "sessionActionsHeader.retitleSession": {
+    "defaultMessage": "Buat ulang judul sesi"
+  },
   "sessionActionsHeader.save": {
     "defaultMessage": "Simpan"
   },
@@ -4675,6 +4693,9 @@
   },
   "snoozeChoices.oneHour": {
     "defaultMessage": "Selama 1 jam ({time})"
+  },
+  "snoozeChoices.suggested": {
+    "defaultMessage": "Hingga {time} (waktu cek ulang sesi)"
   },
   "snoozeChoices.tenMinutes": {
     "defaultMessage": "Selama 10 menit ({time})"
