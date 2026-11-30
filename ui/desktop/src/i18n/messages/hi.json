@@ -2300,11 +2300,17 @@
   "modelsBottomBar.backendNextSession": {
     "defaultMessage": "यह बैकएंड एजेंट के शुरू होने पर लागू होता है, इसलिए यह नई चैट में प्रभावी होगा।"
   },
+  "modelsBottomBar.backendPending": {
+    "defaultMessage": "अगली चैट"
+  },
   "modelsBottomBar.backendSaved": {
     "defaultMessage": "सहेजा गया"
   },
   "modelsBottomBar.backendSignIn": {
     "defaultMessage": "साइन इन करें"
+  },
+  "modelsBottomBar.backendStale": {
+    "defaultMessage": "यह चैट अभी भी {active} पर है, क्योंकि यह {selected} चुने जाने से पहले शुरू हुई थी। {selected} का उपयोग करने के लिए नई चैट खोलें।"
   },
   "modelsBottomBar.backendSwitchFailed": {
     "defaultMessage": "बैकएंड स्विच नहीं किया जा सका: {reason}"

@@ -2300,11 +2300,17 @@
   "modelsBottomBar.backendNextSession": {
     "defaultMessage": "Bu arka uç, aracı başlatılırken uygulanır; bu yüzden yeni bir sohbette geçerli olur."
   },
+  "modelsBottomBar.backendPending": {
+    "defaultMessage": "sonraki sohbet"
+  },
   "modelsBottomBar.backendSaved": {
     "defaultMessage": "Kaydedildi"
   },
   "modelsBottomBar.backendSignIn": {
     "defaultMessage": "oturum aç"
+  },
+  "modelsBottomBar.backendStale": {
+    "defaultMessage": "Bu sohbet, {selected} seçilmeden önce başladığı için hâlâ {active} üzerinde. {selected} kullanmak için yeni bir sohbet açın."
   },
   "modelsBottomBar.backendSwitchFailed": {
     "defaultMessage": "Arka uç değiştirilemedi: {reason}"

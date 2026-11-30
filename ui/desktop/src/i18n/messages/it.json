@@ -2300,11 +2300,17 @@
   "modelsBottomBar.backendNextSession": {
     "defaultMessage": "Questo backend viene applicato all'avvio dell'agente, quindi ha effetto in una nuova chat."
   },
+  "modelsBottomBar.backendPending": {
+    "defaultMessage": "prossima chat"
+  },
   "modelsBottomBar.backendSaved": {
     "defaultMessage": "Salvato"
   },
   "modelsBottomBar.backendSignIn": {
     "defaultMessage": "accedi"
+  },
+  "modelsBottomBar.backendStale": {
+    "defaultMessage": "Questa chat usa ancora {active}, perché è iniziata prima che venisse scelto {selected}. Apri una nuova chat per usare {selected}."
   },
   "modelsBottomBar.backendSwitchFailed": {
     "defaultMessage": "Impossibile cambiare backend: {reason}"

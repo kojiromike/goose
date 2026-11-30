@@ -2300,11 +2300,17 @@
   "modelsBottomBar.backendNextSession": {
     "defaultMessage": "Backend này được áp dụng khi agent khởi động, nên sẽ có hiệu lực ở cuộc trò chuyện mới."
   },
+  "modelsBottomBar.backendPending": {
+    "defaultMessage": "cuộc trò chuyện tiếp theo"
+  },
   "modelsBottomBar.backendSaved": {
     "defaultMessage": "Đã lưu"
   },
   "modelsBottomBar.backendSignIn": {
     "defaultMessage": "đăng nhập"
+  },
+  "modelsBottomBar.backendStale": {
+    "defaultMessage": "Cuộc trò chuyện này vẫn dùng {active} vì nó bắt đầu trước khi {selected} được chọn. Hãy mở cuộc trò chuyện mới để dùng {selected}."
   },
   "modelsBottomBar.backendSwitchFailed": {
     "defaultMessage": "Không thể chuyển backend: {reason}"

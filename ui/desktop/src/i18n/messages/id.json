@@ -2300,11 +2300,17 @@
   "modelsBottomBar.backendNextSession": {
     "defaultMessage": "Backend ini diterapkan saat agen dimulai, jadi berlaku pada obrolan baru."
   },
+  "modelsBottomBar.backendPending": {
+    "defaultMessage": "obrolan berikutnya"
+  },
   "modelsBottomBar.backendSaved": {
     "defaultMessage": "Tersimpan"
   },
   "modelsBottomBar.backendSignIn": {
     "defaultMessage": "masuk"
+  },
+  "modelsBottomBar.backendStale": {
+    "defaultMessage": "Obrolan ini masih memakai {active} karena dimulai sebelum {selected} dipilih. Buka obrolan baru untuk memakai {selected}."
   },
   "modelsBottomBar.backendSwitchFailed": {
     "defaultMessage": "Tidak dapat mengganti backend: {reason}"

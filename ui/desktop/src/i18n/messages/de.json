@@ -2300,11 +2300,17 @@
   "modelsBottomBar.backendNextSession": {
     "defaultMessage": "Dieses Backend wird beim Start des Agenten angewendet und gilt daher ab einem neuen Chat."
   },
+  "modelsBottomBar.backendPending": {
+    "defaultMessage": "nächster Chat"
+  },
   "modelsBottomBar.backendSaved": {
     "defaultMessage": "Gespeichert"
   },
   "modelsBottomBar.backendSignIn": {
     "defaultMessage": "anmelden"
+  },
+  "modelsBottomBar.backendStale": {
+    "defaultMessage": "Dieser Chat läuft noch auf {active}, weil er gestartet wurde, bevor {selected} gewählt war. Öffne einen neuen Chat, um {selected} zu verwenden."
   },
   "modelsBottomBar.backendSwitchFailed": {
     "defaultMessage": "Backend konnte nicht gewechselt werden: {reason}"

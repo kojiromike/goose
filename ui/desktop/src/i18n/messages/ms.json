@@ -2300,11 +2300,17 @@
   "modelsBottomBar.backendNextSession": {
     "defaultMessage": "Backend ini digunakan semasa ejen bermula, jadi ia berkuat kuasa dalam sembang baharu."
   },
+  "modelsBottomBar.backendPending": {
+    "defaultMessage": "sembang seterusnya"
+  },
   "modelsBottomBar.backendSaved": {
     "defaultMessage": "Disimpan"
   },
   "modelsBottomBar.backendSignIn": {
     "defaultMessage": "log masuk"
+  },
+  "modelsBottomBar.backendStale": {
+    "defaultMessage": "Sembang ini masih menggunakan {active} kerana ia bermula sebelum {selected} dipilih. Buka sembang baharu untuk menggunakan {selected}."
   },
   "modelsBottomBar.backendSwitchFailed": {
     "defaultMessage": "Tidak dapat menukar backend: {reason}"

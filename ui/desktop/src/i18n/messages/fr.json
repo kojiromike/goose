@@ -2300,11 +2300,17 @@
   "modelsBottomBar.backendNextSession": {
     "defaultMessage": "Ce backend est appliqué au démarrage de l'agent : il prendra effet dans une nouvelle conversation."
   },
+  "modelsBottomBar.backendPending": {
+    "defaultMessage": "prochaine conversation"
+  },
   "modelsBottomBar.backendSaved": {
     "defaultMessage": "Enregistré"
   },
   "modelsBottomBar.backendSignIn": {
     "defaultMessage": "se connecter"
+  },
+  "modelsBottomBar.backendStale": {
+    "defaultMessage": "Cette conversation utilise encore {active}, car elle a commencé avant le choix de {selected}. Ouvrez une nouvelle conversation pour utiliser {selected}."
   },
   "modelsBottomBar.backendSwitchFailed": {
     "defaultMessage": "Impossible de changer de backend : {reason}"

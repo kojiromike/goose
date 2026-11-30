@@ -2300,11 +2300,17 @@
   "modelsBottomBar.backendNextSession": {
     "defaultMessage": "该后端在 agent 启动时应用，因此将在新对话中生效。"
   },
+  "modelsBottomBar.backendPending": {
+    "defaultMessage": "下一个对话"
+  },
   "modelsBottomBar.backendSaved": {
     "defaultMessage": "已保存"
   },
   "modelsBottomBar.backendSignIn": {
     "defaultMessage": "登录"
+  },
+  "modelsBottomBar.backendStale": {
+    "defaultMessage": "此对话仍在使用 {active}，因为它在选择 {selected} 之前就已开始。请打开新对话以使用 {selected}。"
   },
   "modelsBottomBar.backendSwitchFailed": {
     "defaultMessage": "无法切换后端：{reason}"
