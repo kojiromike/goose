@@ -134,4 +134,34 @@ describe('GooseServeLeaseRegistry', () => {
     expect(cleanup).toHaveBeenCalledTimes(1);
     expect(store.getAcpConnectionInfo(2)).toBeNull();
   });
+
+  it('reports that releasing the last window of a live managed backend stops it', async () => {
+    const store = new GooseServeLeaseRegistry(createLogger());
+    const lease = store.create(createGooseServeResult(), 'secret');
+    store.attachWindow(1, lease);
+    store.attachWindow(2, lease);
+
+    expect(store.hasLiveManagedBackend()).toBe(true);
+    expect(store.releaseStopsManagedBackend(1)).toBe(false);
+
+    await store.releaseWindow(1);
+    expect(store.releaseStopsManagedBackend(2)).toBe(true);
+
+    await store.releaseWindow(2);
+    expect(store.hasLiveManagedBackend()).toBe(false);
+    expect(store.releaseStopsManagedBackend(2)).toBe(false);
+  });
+
+  it('does not report a stop for exited or external backends', () => {
+    const store = new GooseServeLeaseRegistry(createLogger());
+    const result = createGooseServeResult();
+    store.attachWindow(1, store.create(result, 'secret'));
+    store.attachWindow(2, store.createExternal('wss://example.com/goose/acp', 'external-secret'));
+
+    expect(store.releaseStopsManagedBackend(2)).toBe(false);
+
+    result.process.emit('exit', 1, null);
+    expect(store.releaseStopsManagedBackend(1)).toBe(false);
+    expect(store.hasLiveManagedBackend()).toBe(false);
+  });
 });

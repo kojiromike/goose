@@ -1,4 +1,9 @@
-import type { IpcMainInvokeEvent, OpenDialogOptions, OpenDialogReturnValue } from 'electron';
+import type {
+  IpcMainInvokeEvent,
+  MessageBoxSyncOptions,
+  OpenDialogOptions,
+  OpenDialogReturnValue,
+} from 'electron';
 import {
   app,
   App,
@@ -65,6 +70,7 @@ import {
   readSelectedRecipe,
 } from './desktopFileAccess';
 import { getWindowIconFilename } from './utils/windowIcon';
+import { isQuitConfirmed, markQuitConfirmed } from './utils/quitConfirmation';
 
 const windowIconPath = path.join(__dirname, '../images', getWindowIconFilename(process.platform));
 
@@ -1296,6 +1302,14 @@ const createChat = async (
     const lease = gooseServeLease;
     mainWindow.once('closed', () => {
       void gooseServeLeases.releaseWindow(mainWindow.id);
+    });
+    mainWindow.on('close', (event) => {
+      if (isQuitConfirmed() || !gooseServeLeases.releaseStopsManagedBackend(mainWindow.id)) {
+        return;
+      }
+      if (!confirmStoppingAgents(mainWindow)) {
+        event.preventDefault();
+      }
     });
     gooseServeLeases.attachWindow(mainWindow.id, lease);
     gooseServeLease = null;
@@ -3098,6 +3112,35 @@ async function getAllowList(): Promise<string[] | null> {
   const yamlContent = await fetchAllowlistContent(process.env.GOOSE_ALLOWLIST);
   return parseAllowlistCommands(yamlContent);
 }
+
+function confirmStoppingAgents(window: BrowserWindow | null): boolean {
+  const quitting = window === null;
+  const options: MessageBoxSyncOptions = {
+    type: 'warning',
+    message: quitting ? 'Quit Goose?' : 'Close this window?',
+    detail: quitting
+      ? 'Quitting stops every agent running in Goose.'
+      : 'Closing this window stops its backend and every agent running in it.',
+    buttons: [quitting ? 'Quit' : 'Close Window', 'Cancel'],
+    defaultId: 1,
+    cancelId: 1,
+  };
+  const response = window
+    ? dialog.showMessageBoxSync(window, options)
+    : dialog.showMessageBoxSync(options);
+  return response === 0;
+}
+
+app.on('before-quit', (event) => {
+  if (isQuitConfirmed() || !gooseServeLeases.hasLiveManagedBackend()) {
+    return;
+  }
+  if (confirmStoppingAgents(null)) {
+    markQuitConfirmed();
+  } else {
+    event.preventDefault();
+  }
+});
 
 app.on('will-quit', async () => {
   const gooseServeLeaseCount = gooseServeLeases.activeLeaseCount();

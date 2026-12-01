@@ -18,6 +18,10 @@ export interface GooseServeLease extends AcpConnectionInfo {
   exitSignal: GooseServeExitSignal;
 }
 
+function isLiveManagedBackend(lease: GooseServeLease): boolean {
+  return lease.isManagedBackend && !lease.exited && !lease.cleanedUp;
+}
+
 export class GooseServeLeaseRegistry {
   private leasesByWindowId = new Map<number, GooseServeLease>();
 
@@ -162,6 +166,15 @@ export class GooseServeLeaseRegistry {
 
   activeLeaseCount(): number {
     return this.uniqueLeases().length;
+  }
+
+  releaseStopsManagedBackend(windowId: number): boolean {
+    const lease = this.get(windowId);
+    return lease !== null && isLiveManagedBackend(lease) && lease.windowIds.size === 1;
+  }
+
+  hasLiveManagedBackend(): boolean {
+    return this.uniqueLeases().some(isLiveManagedBackend);
   }
 
   async cleanupAll() {

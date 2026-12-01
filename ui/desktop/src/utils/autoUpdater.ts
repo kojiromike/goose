@@ -12,6 +12,7 @@ import {
 import * as path from 'path';
 import * as fs from 'fs/promises';
 import log from './logger';
+import { markQuitConfirmed } from './quitConfirmation';
 import { githubUpdater, isInstallerManaged } from './githubUpdater';
 import { loadRecentDirs } from './recentDirs';
 import { errorMessage } from './conversionUtils';
@@ -302,6 +303,7 @@ export function registerUpdateIpcHandlers() {
         }
 
         log.info('Quitting app so the update swap can complete...');
+        markQuitConfirmed();
         setTimeout(() => app.quit(), 0);
       } else {
         // Use electron-updater's built-in install
@@ -310,6 +312,7 @@ export function registerUpdateIpcHandlers() {
           'electron-updater',
           'quit_and_install'
         );
+        markQuitConfirmed();
         autoUpdater.quitAndInstall(false, true);
       }
       return { success: true, error: null };
@@ -660,6 +663,7 @@ export function setupAutoUpdater() {
     // Optional: Add click handler to install immediately
     notification.on('click', () => {
       trackUpdateInstallInitiated(info.version, 'electron-updater', 'quit_and_install');
+      markQuitConfirmed();
       autoUpdater.quitAndInstall(false, true);
     });
   });
