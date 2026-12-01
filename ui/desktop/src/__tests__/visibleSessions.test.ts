@@ -22,7 +22,7 @@ const RECENT = [session('new', '2026-09-04T12:00:00Z'), session('newer', '2026-0
 const OLD = session('old', '2026-08-01T09:00:00Z');
 
 describe('mergeVisibleSessions', () => {
-  it('orders the recency window by most recent first', () => {
+  it('orders the recency window newest-created first', () => {
     const merged = mergeVisibleSessions(RECENT, [], new Map());
 
     expect(merged.map((s) => s.id)).toEqual(['newer', 'new']);
@@ -48,7 +48,7 @@ describe('mergeVisibleSessions', () => {
     expect(merged.filter((s) => s.id === 'old')).toHaveLength(1);
   });
 
-  it('keeps a live session in recency order rather than at the top', () => {
+  it('keeps a live session in creation order rather than at the top', () => {
     const middle = session('middle', '2026-09-04T12:30:00Z');
 
     const merged = mergeVisibleSessions(RECENT, [middle], live('middle'));
@@ -56,11 +56,15 @@ describe('mergeVisibleSessions', () => {
     expect(merged.map((s) => s.id)).toEqual(['newer', 'middle', 'new']);
   });
 
-  it('prefers the last message time over the session update time', () => {
-    const stale = { ...session('stale', '2026-09-04T13:30:00Z'), lastMessageAt: '2026-01-01T00:00:00Z' };
+  it('keeps an older chat in place when it becomes the most active', () => {
+    const busy = {
+      ...session('new', '2026-09-04T12:00:00Z'),
+      updatedAt: '2026-09-05T09:00:00Z',
+      lastMessageAt: '2026-09-05T09:00:00Z',
+    };
 
-    const merged = mergeVisibleSessions([...RECENT, stale], [], new Map());
+    const merged = mergeVisibleSessions([busy, RECENT[1]], [], new Map());
 
-    expect(merged.map((s) => s.id)).toEqual(['newer', 'new', 'stale']);
+    expect(merged.map((s) => s.id)).toEqual(['newer', 'new']);
   });
 });

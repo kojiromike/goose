@@ -4,11 +4,21 @@ export interface ProjectGroup {
   path: string;
   label: string;
   sessions: SessionListItem[];
-  lastActivityAt: string;
 }
 
-function getSessionActivityTime(session: SessionListItem): string {
-  return session.lastMessageAt ?? session.updatedAt;
+function createdAtMs(session: SessionListItem): number {
+  const parsed = Date.parse(session.createdAt);
+  return Number.isNaN(parsed) ? 0 : parsed;
+}
+
+/**
+ * Sidebar order: newest chat first, by when it was created. Activity never
+ * moves a row, so a chat stays where the user last saw it; ranking by what
+ * needs attention is the switcher's job. Ties fall back to the id so equal
+ * timestamps cannot swap places between refreshes.
+ */
+export function compareNewestCreatedFirst(a: SessionListItem, b: SessionListItem): number {
+  return createdAtMs(b) - createdAtMs(a) || b.id.localeCompare(a.id);
 }
 
 const UNKNOWN_PROJECT_LABEL = 'Unknown';
@@ -52,16 +62,10 @@ export function groupSessionsByProject(sessions: SessionListItem[]): ProjectGrou
   }
 
   const baseGroups = Array.from(groups.entries()).map(([path, projectSessions]) => {
-    const sortedSessions = [...projectSessions].sort(
-      (a, b) =>
-        new Date(getSessionActivityTime(b)).getTime() -
-        new Date(getSessionActivityTime(a)).getTime()
-    );
     return {
       path,
       label: getProjectLabel(path),
-      sessions: sortedSessions,
-      lastActivityAt: getSessionActivityTime(sortedSessions[0] ?? { updatedAt: '' } as SessionListItem),
+      sessions: [...projectSessions].sort(compareNewestCreatedFirst),
     };
   });
 
@@ -70,17 +74,19 @@ export function groupSessionsByProject(sessions: SessionListItem[]): ProjectGrou
     return counts;
   }, new Map<string, number>());
 
-  return baseGroups
-    .map((group) => ({
-      ...group,
-      label:
-        (labelCounts.get(group.label) ?? 0) > 1
-          ? getDisambiguatedProjectLabel(group.path)
-          : group.label,
-    }))
-    .sort(
-      (a, b) => new Date(b.lastActivityAt).getTime() - new Date(a.lastActivityAt).getTime()
-    );
+  return (
+    baseGroups
+      .map((group) => ({
+        ...group,
+        label:
+          (labelCounts.get(group.label) ?? 0) > 1
+            ? getDisambiguatedProjectLabel(group.path)
+            : group.label,
+      }))
+      // A project sits where its newest chat puts it, so it moves only when a
+      // chat is started in it, never because one of its chats is busy.
+      .sort((a, b) => compareNewestCreatedFirst(a.sessions[0], b.sessions[0]))
+  );
 }
 
 function getDisambiguatedProjectLabel(workingDir: string): string {

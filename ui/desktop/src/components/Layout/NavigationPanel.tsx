@@ -761,9 +761,9 @@ export const Navigation: React.FC<{
     handleProjectNewChat,
   } = useNavigationSessions();
 
-  // Polls and status events reorder the list (recency) and add or drop rows
-  // (the recent window), which slides an open menu's row, and the menu with it,
-  // out from under the pointer. Hold the order while a menu or rename is open
+  // Polls and status events add or drop rows (new chats, the recent window),
+  // which slides an open menu's row, and the menu with it, out from under the
+  // pointer. Hold the order while a menu or rename is open
   // and catch up when it closes; activity indicators keep updating in place.
   const [layoutHolds, setLayoutHolds] = useState(0);
   const holdLayout = useCallback<HoldLayout>(() => {

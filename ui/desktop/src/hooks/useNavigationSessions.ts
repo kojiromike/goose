@@ -10,7 +10,7 @@ import {
   type SessionListItem,
 } from '../acp/sessions';
 import { acpListLiveSessions, type LiveSession } from '../acp/liveSessions';
-import { groupSessionsByProject } from '../utils/projectSessions';
+import { compareNewestCreatedFirst, groupSessionsByProject } from '../utils/projectSessions';
 import type { ViewOptions } from '../utils/navigationUtils';
 
 const MAX_RECENT_SESSIONS = 25;
@@ -33,17 +33,11 @@ export function isWithinRecentWindow(session: SessionListItem, now: number): boo
   return Number.isNaN(activityAt) || now - activityAt <= RECENT_WINDOW_MS;
 }
 
-/** Recency key, matching the order the server lists sessions in. */
-function sessionOrder(session: SessionListItem): number {
-  const activityAt = sessionActivityAt(session);
-  return Number.isNaN(activityAt) ? 0 : activityAt;
-}
-
 /**
  * The sessions to show: the recency window plus any session the server is
- * still holding open. A live session that has aged out of the window keeps its
- * place in recency order rather than jumping the list — it just stops being
- * invisible, which is the only way to see or end the agent it is holding.
+ * still holding open, newest chat first. A live session that has aged out of
+ * the window takes its place by creation time like any other — it just stops
+ * being invisible, which is the only way to see or end the agent it is holding.
  */
 export function mergeVisibleSessions(
   recent: SessionListItem[],
@@ -52,7 +46,7 @@ export function mergeVisibleSessions(
 ): SessionListItem[] {
   const recentIds = new Set(recent.map((session) => session.id));
   const stillLive = pinned.filter((session) => live.has(session.id) && !recentIds.has(session.id));
-  return [...recent, ...stillLive].sort((a, b) => sessionOrder(b) - sessionOrder(a));
+  return [...recent, ...stillLive].sort(compareNewestCreatedFirst);
 }
 
 function pairSessionPath(sessionId: string): string {
