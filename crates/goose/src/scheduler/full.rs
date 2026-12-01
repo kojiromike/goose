@@ -1,7 +1,9 @@
 use std::collections::HashMap;
-use std::fs;
+use std::fs::{self, OpenOptions};
+use std::future::Future;
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
+use std::pin::Pin;
 use std::sync::{Arc, Weak};
 
 use anyhow::{anyhow, Result};
@@ -96,6 +98,123 @@ fn clear_running_state(job: &mut ScheduledJob) -> bool {
     changed
 }
 
+fn may_fire(job: &ScheduledJob) -> bool {
+    !job.paused && (!job.is_one_time() || (job.last_run.is_none() && !job.currently_running))
+}
+
+const ONE_TIME_CLAIM_RETENTION: chrono::TimeDelta = chrono::TimeDelta::days(30);
+
+fn one_time_claims_dir(storage_path: &Path) -> PathBuf {
+    storage_path
+        .parent()
+        .unwrap_or(Path::new("."))
+        .join("schedule_claims")
+}
+
+fn one_time_claim_path(storage_path: &Path, job: &ScheduledJob) -> Option<PathBuf> {
+    let run_at = job.run_at?;
+    let safe_id: String = job
+        .id
+        .chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || c == '-' || c == '_' {
+                c
+            } else {
+                '_'
+            }
+        })
+        .collect();
+    Some(one_time_claims_dir(storage_path).join(format!("{safe_id}@{}", run_at.timestamp())))
+}
+
+/// Every goose process that runs jobs loads the same schedule.json, so in-memory state alone
+/// cannot keep two of them from running a one-time job. The first to create its claim file
+/// wins. Claims outlive the job so a stale copy of it in another process cannot run it later.
+fn claim_one_time_run(storage_path: &Path, job: &ScheduledJob) -> bool {
+    let Some(claim_path) = one_time_claim_path(storage_path, job) else {
+        return true;
+    };
+    if let Err(e) = fs::create_dir_all(one_time_claims_dir(storage_path)) {
+        tracing::error!("Failed to create schedule claims directory: {}", e);
+        return false;
+    }
+    match OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&claim_path)
+    {
+        Ok(_) => true,
+        Err(e) if e.kind() == io::ErrorKind::AlreadyExists => false,
+        Err(e) => {
+            tracing::error!("Failed to claim one-time job '{}': {}", job.id, e);
+            false
+        }
+    }
+}
+
+fn one_time_run_was_claimed(storage_path: &Path, job: &ScheduledJob) -> bool {
+    one_time_claim_path(storage_path, job).is_some_and(|path| path.exists())
+}
+
+fn one_time_job_is_spent(storage_path: &Path, job: &ScheduledJob) -> bool {
+    job.is_one_time()
+        && (job.last_run.is_some()
+            || job.currently_running
+            || one_time_run_was_claimed(storage_path, job))
+}
+
+fn prune_one_time_claims(storage_path: &Path) {
+    let Ok(entries) = fs::read_dir(one_time_claims_dir(storage_path)) else {
+        return;
+    };
+    let cutoff = std::time::SystemTime::now()
+        - ONE_TIME_CLAIM_RETENTION
+            .to_std()
+            .unwrap_or(std::time::Duration::ZERO);
+    for entry in entries.flatten() {
+        let is_stale = entry
+            .metadata()
+            .and_then(|metadata| metadata.modified())
+            .is_ok_and(|modified| modified < cutoff);
+        if is_stale {
+            let _ = fs::remove_file(entry.path());
+        }
+    }
+}
+
+fn remove_scheduler_owned_recipe(storage_path: &Path, job: &ScheduledJob) {
+    let recipes_dir = storage_path
+        .parent()
+        .unwrap_or(Path::new("."))
+        .join("scheduled_recipes");
+    let recipe_path = Path::new(&job.source);
+    if recipe_path.parent() != Some(recipes_dir.as_path()) {
+        return;
+    }
+    if let Err(e) = fs::remove_file(recipe_path) {
+        if e.kind() != io::ErrorKind::NotFound {
+            tracing::error!(
+                "Failed to remove recipe for one-time job '{}': {}",
+                job.id,
+                e
+            );
+        }
+    }
+}
+
+/// Removes a one-time job that has run, along with the recipe copy the scheduler made for it.
+/// Its session stays. Returns the job's scheduler handle so a caller can cancel a timer that
+/// has not fired yet.
+async fn retire_one_time_job(
+    storage_path: &Path,
+    jobs: &Arc<Mutex<JobsMap>>,
+    job_id: &str,
+) -> Option<JobId> {
+    let (uuid, job) = jobs.lock().await.remove(job_id)?;
+    remove_scheduler_owned_recipe(storage_path, &job);
+    Some(uuid)
+}
+
 type ServicesCell = Arc<tokio::sync::SetOnce<Weak<StateMachineServices>>>;
 
 pub struct Scheduler {
@@ -140,11 +259,11 @@ impl Scheduler {
     }
 
     fn create_cron_task(&self, job: ScheduledJob) -> Result<Job, SchedulerError> {
-        let job_for_task = job.clone();
-        let jobs_arc = self.jobs.clone();
-        let storage_path = self.storage_path.clone();
-        let running_tasks_arc = self.running_tasks.clone();
-        let services_cell = self.services.clone();
+        if let Some(run_at) = job.run_at {
+            let delay = (run_at - Utc::now()).to_std().unwrap_or_default();
+            return Job::new_one_shot_async(delay, self.job_trigger(job))
+                .map_err(|e| SchedulerError::SchedulerInternalError(e.to_string()));
+        }
 
         let cron_parts: Vec<&str> = job.cron.split_whitespace().collect();
         let cron = match cron_parts.len() {
@@ -168,12 +287,28 @@ impl Scheduler {
 
         let local_tz = Local::now().timezone();
 
-        Job::new_async_tz(&cron, local_tz, move |_uuid, _l| {
-            tracing::info!("Cron task triggered for job '{}'", job_for_task.id);
-            let task_job_id = job_for_task.id.clone();
+        Job::new_async_tz(&cron, local_tz, self.job_trigger(job))
+            .map_err(|e| SchedulerError::CronParseError(e.to_string()))
+    }
+
+    fn job_trigger(
+        &self,
+        job: ScheduledJob,
+    ) -> impl FnMut(JobId, TokioJobScheduler) -> Pin<Box<dyn Future<Output = ()> + Send>>
+           + Send
+           + Sync
+           + 'static {
+        let jobs_arc = self.jobs.clone();
+        let storage_path = self.storage_path.clone();
+        let running_tasks_arc = self.running_tasks.clone();
+        let services_cell = self.services.clone();
+
+        move |_uuid, _l| {
+            tracing::info!("Scheduled task triggered for job '{}'", job.id);
+            let task_job_id = job.id.clone();
             let current_jobs_arc = jobs_arc.clone();
             let local_storage_path = storage_path.clone();
-            let job_to_execute = job_for_task.clone();
+            let job_to_execute = job.clone();
             let running_tasks = running_tasks_arc.clone();
             let services_cell = services_cell.clone();
 
@@ -182,26 +317,31 @@ impl Scheduler {
                     tracing::error!("Job '{}' skipped: goose is shutting down", task_job_id);
                     return;
                 };
-                let should_execute = {
-                    let jobs_guard = current_jobs_arc.lock().await;
-                    jobs_guard
-                        .get(&task_job_id)
-                        .map(|(_, j)| !j.paused)
-                        .unwrap_or(false)
-                };
 
+                let current_time = Utc::now();
+                let should_execute = {
+                    let mut jobs_guard = current_jobs_arc.lock().await;
+                    match jobs_guard.get_mut(&task_job_id) {
+                        Some((_, job)) if may_fire(job) => {
+                            job.last_run = Some(current_time);
+                            job.currently_running = true;
+                            job.process_start_time = Some(current_time);
+                            true
+                        }
+                        _ => false,
+                    }
+                };
                 if !should_execute {
                     return;
                 }
 
-                let current_time = Utc::now();
-                {
-                    let mut jobs_guard = current_jobs_arc.lock().await;
-                    if let Some((_, job)) = jobs_guard.get_mut(&task_job_id) {
-                        job.last_run = Some(current_time);
-                        job.currently_running = true;
-                        job.process_start_time = Some(current_time);
-                    }
+                if !claim_one_time_run(&local_storage_path, &job_to_execute) {
+                    tracing::warn!(
+                        "One-time job '{}' already ran in another goose process; dropping it",
+                        task_job_id
+                    );
+                    current_jobs_arc.lock().await.remove(&task_job_id);
+                    return;
                 }
 
                 if let Err(e) = persist_jobs(&local_storage_path, &current_jobs_arc).await {
@@ -215,7 +355,7 @@ impl Scheduler {
                 }
 
                 let result = execute_job(
-                    job_to_execute,
+                    job_to_execute.clone(),
                     current_jobs_arc.clone(),
                     task_job_id.clone(),
                     cancel_token.clone(),
@@ -228,12 +368,12 @@ impl Scheduler {
                     tasks.remove(&task_job_id);
                 }
 
-                {
+                if job_to_execute.is_one_time() {
+                    retire_one_time_job(&local_storage_path, &current_jobs_arc, &task_job_id).await;
+                } else {
                     let mut jobs_guard = current_jobs_arc.lock().await;
                     if let Some((_, job)) = jobs_guard.get_mut(&task_job_id) {
-                        job.currently_running = false;
-                        job.current_session_id = None;
-                        job.process_start_time = None;
+                        clear_running_state(job);
                     }
                 }
 
@@ -250,8 +390,7 @@ impl Scheduler {
                     }
                 }
             })
-        })
-        .map_err(|e| SchedulerError::CronParseError(e.to_string()))
+        }
     }
 
     pub async fn add_scheduled_job(
@@ -286,6 +425,9 @@ impl Scheduler {
         }
 
         let mut stored_job = original_job_spec;
+        if stored_job.is_one_time() {
+            stored_job.cron.clear();
+        }
         if make_copy {
             let (original_recipe_path, recipe_bytes) =
                 if let Some(validated_recipe) = validated_recipe {
@@ -374,6 +516,7 @@ impl Scheduler {
                         id: job_id,
                         source: recipe_path_str,
                         cron,
+                        run_at: None,
                         last_run: None,
                         currently_running: false,
                         paused: false,
@@ -433,7 +576,7 @@ impl Scheduler {
             return;
         }
 
-        let mut list: Vec<ScheduledJob> = match serde_json::from_str(&data) {
+        let list: Vec<ScheduledJob> = match serde_json::from_str(&data) {
             Ok(jobs) => jobs,
             Err(e) => {
                 tracing::error!(
@@ -445,7 +588,16 @@ impl Scheduler {
             }
         };
 
-        let mut reset_stale_running_state = false;
+        prune_one_time_claims(&self.storage_path);
+        let (spent, mut list): (Vec<ScheduledJob>, Vec<ScheduledJob>) = list
+            .into_iter()
+            .partition(|job| one_time_job_is_spent(&self.storage_path, job));
+        for job in &spent {
+            tracing::info!("Removing one-time job '{}', which already ran", job.id);
+            remove_scheduler_owned_recipe(&self.storage_path, job);
+        }
+
+        let mut reset_stale_running_state = !spent.is_empty();
         for job in &mut list {
             reset_stale_running_state |= clear_running_state(job);
         }
@@ -522,7 +674,9 @@ impl Scheduler {
             let jobs_guard = self.jobs.lock().await;
             let to_add = disk_jobs
                 .into_iter()
-                .filter(|j| !jobs_guard.contains_key(&j.id))
+                .filter(|j| {
+                    !jobs_guard.contains_key(&j.id) && !one_time_job_is_spent(&self.storage_path, j)
+                })
                 .collect();
             let to_remove = jobs_guard
                 .iter()
@@ -634,6 +788,11 @@ impl Scheduler {
     }
 
     pub async fn run_now(&self, sched_id: &str) -> Result<String, SchedulerError> {
+        let Some(services) = self.services.get().and_then(Weak::upgrade) else {
+            return Err(SchedulerError::AnyhowError(anyhow!(
+                "No goose services are attached to run the job"
+            )));
+        };
         let job_to_run = {
             let mut jobs_guard = self.jobs.lock().await;
             match jobs_guard.get_mut(sched_id) {
@@ -644,13 +803,29 @@ impl Scheduler {
                             sched_id
                         )));
                     }
+                    let now = Utc::now();
                     job.currently_running = true;
-                    job.process_start_time = Some(Utc::now());
+                    job.process_start_time = Some(now);
+                    if job.is_one_time() {
+                        job.last_run = Some(now);
+                    }
                     job.clone()
                 }
                 None => return Err(SchedulerError::JobNotFound(sched_id.to_string())),
             }
         };
+
+        if !claim_one_time_run(&self.storage_path, &job_to_run) {
+            if let Some(uuid) = retire_one_time_job(&self.storage_path, &self.jobs, sched_id).await
+            {
+                let _ = self.tokio_scheduler.remove(&uuid).await;
+            }
+            persist_jobs(&self.storage_path, &self.jobs).await?;
+            return Err(SchedulerError::AnyhowError(anyhow!(
+                "One-time job '{}' already ran",
+                sched_id
+            )));
+        }
 
         persist_jobs(&self.storage_path, &self.jobs).await?;
 
@@ -660,19 +835,15 @@ impl Scheduler {
             tasks.insert(sched_id.to_string(), cancel_token.clone());
         }
 
-        let result = match self.services.get().and_then(Weak::upgrade) {
-            Some(services) => {
-                execute_job(
-                    job_to_run,
-                    self.jobs.clone(),
-                    sched_id.to_string(),
-                    cancel_token.clone(),
-                    services,
-                )
-                .await
-            }
-            None => Err(anyhow!("No goose services are attached to run the job")),
-        };
+        let one_time = job_to_run.is_one_time();
+        let result = execute_job(
+            job_to_run,
+            self.jobs.clone(),
+            sched_id.to_string(),
+            cancel_token.clone(),
+            services,
+        )
+        .await;
         let was_cancelled = cancel_token.is_cancelled();
 
         {
@@ -680,12 +851,15 @@ impl Scheduler {
             tasks.remove(sched_id);
         }
 
-        {
+        if one_time {
+            if let Some(uuid) = retire_one_time_job(&self.storage_path, &self.jobs, sched_id).await
+            {
+                let _ = self.tokio_scheduler.remove(&uuid).await;
+            }
+        } else {
             let mut jobs_guard = self.jobs.lock().await;
             if let Some((_, job)) = jobs_guard.get_mut(sched_id) {
-                job.currently_running = false;
-                job.current_session_id = None;
-                job.process_start_time = None;
+                clear_running_state(job);
                 job.last_run = Some(Utc::now());
             }
         }
@@ -727,15 +901,45 @@ impl Scheduler {
     }
 
     pub async fn unpause_schedule(&self, sched_id: &str) -> Result<(), SchedulerError> {
-        {
+        let one_time_job = {
             let mut jobs_guard = self.jobs.lock().await;
             match jobs_guard.get_mut(sched_id) {
-                Some((_, job)) => job.paused = false,
+                Some((_, job)) => {
+                    job.paused = false;
+                    job.is_one_time().then(|| job.clone())
+                }
                 None => return Err(SchedulerError::JobNotFound(sched_id.to_string())),
+            }
+        };
+
+        // A one-time job whose time came while it was paused has spent its timer, so it gets a
+        // new one; if the time has passed, it runs now.
+        if let Some(job) = one_time_job {
+            if may_fire(&job) {
+                self.replace_task(sched_id, job).await?;
             }
         }
 
         persist_jobs(&self.storage_path, &self.jobs).await
+    }
+
+    async fn replace_task(&self, sched_id: &str, job: ScheduledJob) -> Result<(), SchedulerError> {
+        let task = self.create_cron_task(job)?;
+        let new_uuid = self
+            .tokio_scheduler
+            .add(task)
+            .await
+            .map_err(|e| SchedulerError::SchedulerInternalError(e.to_string()))?;
+        let old_uuid = {
+            let mut jobs_guard = self.jobs.lock().await;
+            jobs_guard
+                .get_mut(sched_id)
+                .map(|(uuid, _)| std::mem::replace(uuid, new_uuid))
+        };
+        if let Some(old_uuid) = old_uuid {
+            let _ = self.tokio_scheduler.remove(&old_uuid).await;
+        }
+        Ok(())
     }
 
     pub async fn update_schedule(
@@ -758,8 +962,10 @@ impl Scheduler {
                     }
                     let mut updated_job = job.clone();
                     updated_job.cron = new_cron.clone();
+                    updated_job.run_at = None;
                     let cron_task = self.create_cron_task(updated_job)?;
                     job.cron = new_cron;
+                    job.run_at = None;
                     (*uuid, cron_task)
                 }
                 None => return Err(SchedulerError::JobNotFound(sched_id.to_string())),
@@ -1233,6 +1439,7 @@ mod tests {
             id: "validated_recipe_copy".to_string(),
             source: replacement_source.to_string_lossy().into_owned(),
             cron: "0 0 0 1 1 *".to_string(),
+            run_at: None,
             last_run: None,
             currently_running: false,
             paused: false,
@@ -1291,6 +1498,7 @@ mod tests {
             id: "invalid_recipe".to_string(),
             source: recipe_path.to_string_lossy().into_owned(),
             cron: "0 0 0 1 1 *".to_string(),
+            run_at: None,
             last_run: None,
             currently_running: false,
             paused: false,
@@ -1323,6 +1531,7 @@ mod tests {
             id: "preserve_source".to_string(),
             source: recipe_path.to_string_lossy().into_owned(),
             cron: "0 0 0 1 1 *".to_string(),
+            run_at: None,
             last_run: None,
             currently_running: false,
             paused: false,
@@ -1370,6 +1579,7 @@ mod tests {
             id: "update_job".to_string(),
             source: recipe_path.to_string_lossy().into_owned(),
             cron: original_cron.to_string(),
+            run_at: None,
             last_run: None,
             currently_running: false,
             paused: false,
@@ -1438,6 +1648,7 @@ mod tests {
             id: "scheduled_job".to_string(),
             source: recipe_path.to_string_lossy().to_string(),
             cron: "* * * * * *".to_string(),
+            run_at: None,
             last_run: None,
             currently_running: false,
             paused: false,
@@ -1500,6 +1711,7 @@ mod tests {
             id: "run_now_job".to_string(),
             source: recipe_path.to_string_lossy().to_string(),
             cron: "0 0 0 1 1 *".to_string(),
+            run_at: None,
             last_run: None,
             currently_running: false,
             paused: false,
@@ -1568,6 +1780,7 @@ mod tests {
             id: "recipe_settings_job".to_string(),
             source: recipe_path.to_string_lossy().to_string(),
             cron: "* * * * * *".to_string(),
+            run_at: None,
             last_run: None,
             currently_running: false,
             paused: false,
@@ -1622,6 +1835,7 @@ mod tests {
             id: "paused_job".to_string(),
             source: recipe_path.to_string_lossy().to_string(),
             cron: "* * * * * *".to_string(),
+            run_at: None,
             last_run: None,
             currently_running: false,
             paused: false,
@@ -1651,6 +1865,7 @@ mod tests {
             id: "recipe_removal_flag_job".to_string(),
             source: recipe_path.to_string_lossy().to_string(),
             cron: "0 0 0 1 1 *".to_string(),
+            run_at: None,
             last_run: None,
             currently_running: false,
             paused: false,
@@ -1698,6 +1913,7 @@ mod tests {
             id: "running_job".to_string(),
             source: recipe_path.to_string_lossy().to_string(),
             cron: "0 0 0 1 1 *".to_string(),
+            run_at: None,
             last_run: None,
             currently_running: false,
             paused: false,
@@ -1751,6 +1967,7 @@ mod tests {
             id: "stale_running_job".to_string(),
             source: recipe_path.to_string_lossy().to_string(),
             cron: "0 0 0 1 1 *".to_string(),
+            run_at: None,
             last_run: None,
             currently_running: true,
             paused: false,
@@ -1808,6 +2025,7 @@ mod tests {
             id: "no_prompt_job".to_string(),
             source: recipe_path.to_string_lossy().to_string(),
             cron: "* * * * * *".to_string(),
+            run_at: None,
             last_run: None,
             currently_running: false,
             paused: false,
@@ -1825,5 +2043,288 @@ mod tests {
         );
         assert!(scheduler.list_scheduled_jobs().await.is_empty());
         assert!(!temp_dir.path().join("scheduled_recipes").exists());
+    }
+
+    fn one_time_job(id: &str, source: &Path, run_at: DateTime<Utc>) -> ScheduledJob {
+        ScheduledJob {
+            id: id.to_string(),
+            source: source.to_string_lossy().into_owned(),
+            cron: String::new(),
+            run_at: Some(run_at),
+            last_run: None,
+            currently_running: false,
+            paused: false,
+            current_session_id: None,
+            process_start_time: None,
+            parameters: vec![],
+            recipe_base_dir: None,
+        }
+    }
+
+    fn offline_provider_env(root: &Path) -> env_lock::EnvGuard<'static> {
+        env_lock::lock_env([
+            ("GOOSE_PATH_ROOT", Some(root.to_str().unwrap().to_string())),
+            ("GOOSE_PROVIDER", Some("openai".to_string())),
+            ("GOOSE_MODEL", Some("gpt-4o".to_string())),
+            ("OPENAI_API_KEY", Some("fake-openai-no-keyring".to_string())),
+            ("OPENAI_HOST", Some("http://127.0.0.1:9".to_string())),
+            ("OPENAI_CUSTOM_HEADERS", Some(String::new())),
+        ])
+    }
+
+    fn attach_services(
+        scheduler: &Arc<Scheduler>,
+        session_manager: &Arc<SessionManager>,
+    ) -> Arc<StateMachineServices> {
+        StateMachineServices::with_config(crate::agents::StateMachineServicesConfig::new(
+            session_manager.clone(),
+            crate::config::permission::PermissionManager::instance(),
+            Some(scheduler.clone()),
+            true,
+            crate::agents::GoosePlatform::GooseCli,
+        ))
+    }
+
+    async fn scheduled_session_count(session_manager: &SessionManager) -> usize {
+        session_manager
+            .list_sessions_by_types(&[SessionType::Scheduled])
+            .await
+            .unwrap()
+            .len()
+    }
+
+    async fn wait_until_retired(scheduler: &Scheduler, session_manager: &SessionManager) {
+        tokio::time::timeout(Duration::from_secs(10), async {
+            let mut poll = tokio::time::interval(Duration::from_millis(200));
+            loop {
+                poll.tick().await;
+                if scheduler.list_scheduled_jobs().await.is_empty()
+                    && scheduled_session_count(session_manager).await > 0
+                {
+                    break;
+                }
+            }
+        })
+        .await
+        .expect("one-time job should run and be removed within 10 seconds");
+    }
+
+    #[tokio::test]
+    async fn one_time_job_runs_once_then_is_removed_with_its_recipe_copy() {
+        let temp_dir = tempdir().unwrap();
+        let _guard = offline_provider_env(temp_dir.path());
+        let recipe_path = create_test_recipe(temp_dir.path(), "once");
+        let storage_path = temp_dir.path().join("schedule.json");
+        let session_manager = Arc::new(SessionManager::new(temp_dir.path().to_path_buf()));
+        let scheduler = Scheduler::new(storage_path.clone(), session_manager.clone())
+            .await
+            .unwrap();
+        let _services = attach_services(&scheduler, &session_manager);
+
+        let mut job = one_time_job(
+            "once",
+            &recipe_path,
+            Utc::now() + chrono::Duration::seconds(1),
+        );
+        job.cron = "0 0 0 1 1 *".to_string();
+        scheduler.add_scheduled_job(job, true).await.unwrap();
+        let stored = scheduler.list_scheduled_jobs().await;
+        assert_eq!(stored[0].cron, "", "a one-time job carries no cron");
+        let recipe_copy = PathBuf::from(&stored[0].source);
+        assert!(recipe_copy.exists());
+
+        wait_until_retired(&scheduler, &session_manager).await;
+        sleep(Duration::from_millis(1500)).await;
+
+        assert_eq!(scheduled_session_count(&session_manager).await, 1);
+        assert!(
+            !recipe_copy.exists(),
+            "the scheduler's recipe copy is removed"
+        );
+        assert!(recipe_path.exists(), "the user's recipe is kept");
+        let persisted: Vec<ScheduledJob> =
+            serde_json::from_str(&fs::read_to_string(&storage_path).unwrap()).unwrap();
+        assert!(persisted.is_empty());
+    }
+
+    #[tokio::test]
+    async fn one_time_job_missed_while_goose_was_closed_runs_on_startup() {
+        let temp_dir = tempdir().unwrap();
+        let _guard = offline_provider_env(temp_dir.path());
+        let recipe_path = create_test_recipe(temp_dir.path(), "missed");
+        let storage_path = temp_dir.path().join("schedule.json");
+        let job = one_time_job(
+            "missed",
+            &recipe_path,
+            Utc::now() - chrono::Duration::hours(3),
+        );
+        fs::write(&storage_path, serde_json::to_string(&vec![job]).unwrap()).unwrap();
+
+        let session_manager = Arc::new(SessionManager::new(temp_dir.path().to_path_buf()));
+        let scheduler = Scheduler::new(storage_path, session_manager.clone())
+            .await
+            .unwrap();
+        let _services = attach_services(&scheduler, &session_manager);
+
+        wait_until_retired(&scheduler, &session_manager).await;
+        assert_eq!(scheduled_session_count(&session_manager).await, 1);
+        assert!(
+            recipe_path.exists(),
+            "a recipe outside scheduled_recipes/ is never deleted"
+        );
+    }
+
+    #[tokio::test]
+    async fn one_time_job_that_started_before_a_crash_never_runs_again() {
+        let temp_dir = tempdir().unwrap();
+        let _guard = offline_provider_env(temp_dir.path());
+        let recipes_dir = temp_dir.path().join("scheduled_recipes");
+        fs::create_dir_all(&recipes_dir).unwrap();
+        let started = create_test_recipe(&recipes_dir, "started");
+        let claimed = create_test_recipe(&recipes_dir, "claimed");
+        let storage_path = temp_dir.path().join("schedule.json");
+        let run_at = Utc::now() - chrono::Duration::minutes(10);
+
+        let mut started_job = one_time_job("started", &started, run_at);
+        started_job.last_run = Some(run_at);
+        started_job.currently_running = true;
+        let claimed_job = one_time_job("claimed", &claimed, run_at);
+        assert!(claim_one_time_run(&storage_path, &claimed_job));
+        fs::write(
+            &storage_path,
+            serde_json::to_string(&vec![started_job, claimed_job]).unwrap(),
+        )
+        .unwrap();
+
+        let session_manager = Arc::new(SessionManager::new(temp_dir.path().to_path_buf()));
+        let scheduler = Scheduler::new(storage_path.clone(), session_manager.clone())
+            .await
+            .unwrap();
+        let _services = attach_services(&scheduler, &session_manager);
+        sleep(Duration::from_millis(1500)).await;
+
+        assert!(scheduler.list_scheduled_jobs().await.is_empty());
+        assert_eq!(scheduled_session_count(&session_manager).await, 0);
+        assert!(!started.exists());
+        assert!(!claimed.exists());
+        let persisted: Vec<ScheduledJob> =
+            serde_json::from_str(&fs::read_to_string(&storage_path).unwrap()).unwrap();
+        assert!(persisted.is_empty());
+    }
+
+    #[test]
+    fn only_the_first_claim_on_a_one_time_run_wins() {
+        let temp_dir = tempdir().unwrap();
+        let storage_path = temp_dir.path().join("schedule.json");
+        let run_at = Utc::now();
+        let job = one_time_job("a/b c", Path::new("unused.yaml"), run_at);
+
+        assert!(claim_one_time_run(&storage_path, &job));
+        assert!(!claim_one_time_run(&storage_path, &job));
+        assert!(one_time_job_is_spent(&storage_path, &job));
+
+        let rescheduled = one_time_job(
+            "a/b c",
+            Path::new("unused.yaml"),
+            run_at + chrono::Duration::hours(1),
+        );
+        assert!(claim_one_time_run(&storage_path, &rescheduled));
+    }
+
+    #[tokio::test]
+    async fn one_time_job_due_while_paused_runs_when_unpaused() {
+        let temp_dir = tempdir().unwrap();
+        let _guard = offline_provider_env(temp_dir.path());
+        let recipe_path = create_test_recipe(temp_dir.path(), "paused_once");
+        let session_manager = Arc::new(SessionManager::new(temp_dir.path().to_path_buf()));
+        let scheduler = Scheduler::new(
+            temp_dir.path().join("schedule.json"),
+            session_manager.clone(),
+        )
+        .await
+        .unwrap();
+        let _services = attach_services(&scheduler, &session_manager);
+
+        let job = one_time_job(
+            "paused_once",
+            &recipe_path,
+            Utc::now() + chrono::Duration::seconds(1),
+        );
+        scheduler.add_scheduled_job(job, true).await.unwrap();
+        scheduler.pause_schedule("paused_once").await.unwrap();
+        sleep(Duration::from_millis(2500)).await;
+        assert_eq!(scheduled_session_count(&session_manager).await, 0);
+        assert_eq!(scheduler.list_scheduled_jobs().await.len(), 1);
+
+        scheduler.unpause_schedule("paused_once").await.unwrap();
+        wait_until_retired(&scheduler, &session_manager).await;
+        assert_eq!(scheduled_session_count(&session_manager).await, 1);
+    }
+
+    #[tokio::test]
+    async fn run_now_consumes_a_one_time_job() {
+        let temp_dir = tempdir().unwrap();
+        let _guard = offline_provider_env(temp_dir.path());
+        let recipe_path = create_test_recipe(temp_dir.path(), "early");
+        let session_manager = Arc::new(SessionManager::new(temp_dir.path().to_path_buf()));
+        let scheduler = Scheduler::new(
+            temp_dir.path().join("schedule.json"),
+            session_manager.clone(),
+        )
+        .await
+        .unwrap();
+        let _services = attach_services(&scheduler, &session_manager);
+
+        let job = one_time_job(
+            "early",
+            &recipe_path,
+            Utc::now() + chrono::Duration::seconds(2),
+        );
+        scheduler.add_scheduled_job(job, true).await.unwrap();
+        let _ = scheduler.run_now("early").await;
+        assert!(scheduler.list_scheduled_jobs().await.is_empty());
+
+        sleep(Duration::from_millis(3500)).await;
+        assert_eq!(
+            scheduled_session_count(&session_manager).await,
+            1,
+            "the timer must not run the job a second time"
+        );
+    }
+
+    #[tokio::test]
+    async fn schedule_json_written_before_one_time_jobs_still_loads() {
+        let temp_dir = tempdir().unwrap();
+        let storage_path = temp_dir.path().join("schedule.json");
+        let recipe_path = create_test_recipe(temp_dir.path(), "legacy");
+        fs::write(
+            &storage_path,
+            serde_json::json!([{
+                "id": "legacy",
+                "source": recipe_path.to_string_lossy(),
+                "cron": "0 0 9 * * *",
+                "last_run": null,
+                "currently_running": false,
+                "paused": false,
+                "current_session_id": null,
+                "process_start_time": null,
+            }])
+            .to_string(),
+        )
+        .unwrap();
+
+        let session_manager = Arc::new(SessionManager::new(temp_dir.path().to_path_buf()));
+        let scheduler = Scheduler::new(storage_path.clone(), session_manager)
+            .await
+            .unwrap();
+
+        let jobs = scheduler.list_scheduled_jobs().await;
+        assert_eq!(jobs.len(), 1);
+        assert_eq!(jobs[0].cron, "0 0 9 * * *");
+        assert!(!jobs[0].is_one_time());
+        persist_jobs(&storage_path, &scheduler.jobs).await.unwrap();
+        assert!(!fs::read_to_string(&storage_path)
+            .unwrap()
+            .contains("run_at"));
     }
 }

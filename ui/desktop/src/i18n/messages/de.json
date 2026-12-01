@@ -3710,6 +3710,9 @@
   "scheduleDetailView.lastRun": {
     "defaultMessage": "Letzte Ausführung:"
   },
+  "scheduleDetailView.runsOnce": {
+    "defaultMessage": "Einmalig am {date}"
+  },
   "scheduleDetailView.loadingSchedule": {
     "defaultMessage": "Zeitplan wird geladen..."
   },
@@ -3934,6 +3937,9 @@
   },
   "schedulesView.lastRun": {
     "defaultMessage": "Letzte Ausführung: {date}"
+  },
+  "schedulesView.runsOnce": {
+    "defaultMessage": "Einmalig am {date}"
   },
   "schedulesView.noSchedules": {
     "defaultMessage": "Noch keine Zeitpläne"

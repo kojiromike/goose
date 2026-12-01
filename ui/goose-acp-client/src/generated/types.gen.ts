@@ -2125,7 +2125,14 @@ export type ListSchedulesResponse_unstable = {
 export type ScheduledJobDto = {
     id: string;
     source: string;
+    /**
+     * Empty for a one-time job.
+     */
     cron: string;
+    /**
+     * RFC 3339 time a one-time job runs at. A one-time job is removed after it runs.
+     */
+    runAt?: string | null;
     lastRun?: string | null;
     currentlyRunning: boolean;
     paused: boolean;
@@ -2196,12 +2203,17 @@ export type SessionInfo = {
 export type SessionId = string;
 
 /**
- * Create a scheduled recipe job.
+ * Create a scheduled recipe job. Set exactly one of `cron` (recurring) and `runAt` (one time).
  */
 export type CreateScheduleRequest_unstable = {
     id: string;
     recipe: RecipeDto;
-    cron: string;
+    cron?: string | null;
+    /**
+     * RFC 3339 time to run the job once. If goose is not running then, the job runs as soon as
+     * it starts. The job is removed after it runs; its session stays.
+     */
+    runAt?: string | null;
 };
 
 export type CreateScheduleResponse_unstable = {

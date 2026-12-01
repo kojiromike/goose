@@ -5106,7 +5106,15 @@
           "type": "string"
         },
         "cron": {
-          "type": "string"
+          "type": "string",
+          "description": "Empty for a one-time job."
+        },
+        "runAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "RFC 3339 time a one-time job runs at. A one-time job is removed after it runs."
         },
         "lastRun": {
           "type": [
@@ -5242,15 +5250,24 @@
           "$ref": "#/$defs/RecipeDto"
         },
         "cron": {
-          "type": "string"
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "runAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "RFC 3339 time to run the job once. If goose is not running then, the job runs as soon as\nit starts. The job is removed after it runs; its session stays."
         }
       },
       "required": [
         "id",
-        "recipe",
-        "cron"
+        "recipe"
       ],
-      "description": "Create a scheduled recipe job.",
+      "description": "Create a scheduled recipe job. Set exactly one of `cron` (recurring) and `runAt` (one time).",
       "x-side": "agent",
       "x-method": "_goose/unstable/schedules/create"
     },

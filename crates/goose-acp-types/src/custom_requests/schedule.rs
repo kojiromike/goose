@@ -10,7 +10,11 @@ use super::{EmptyResponse, RecipeDto};
 pub struct ScheduledJobDto {
     pub id: String,
     pub source: String,
+    /// Empty for a one-time job.
     pub cron: String,
+    /// RFC 3339 time a one-time job runs at. A one-time job is removed after it runs.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub run_at: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_run: Option<String>,
     pub currently_running: bool,
@@ -34,16 +38,22 @@ pub struct ListSchedulesResponse {
     pub jobs: Vec<ScheduledJobDto>,
 }
 
-/// Create a scheduled recipe job.
+/// Create a scheduled recipe job. Set exactly one of `cron` (recurring) and `runAt` (one time).
 #[derive(Debug, Default, Clone, Serialize, Deserialize, JsonSchema, JsonRpcRequest)]
 #[request(
     method = "_goose/unstable/schedules/create",
     response = CreateScheduleResponse
 )]
+#[serde(rename_all = "camelCase")]
 pub struct CreateScheduleRequest {
     pub id: String,
     pub recipe: RecipeDto,
-    pub cron: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cron: Option<String>,
+    /// RFC 3339 time to run the job once. If goose is not running then, the job runs as soon as
+    /// it starts. The job is removed after it runs; its session stays.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub run_at: Option<String>,
 }
 
 #[derive(Debug, Default, Clone, Serialize, Deserialize, JsonSchema, JsonRpcResponse)]

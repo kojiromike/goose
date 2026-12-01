@@ -1,4 +1,5 @@
 use anyhow::{bail, Context, Result};
+use chrono::{DateTime, Local, NaiveDateTime, TimeZone, Utc};
 use goose::agents::{StateMachineServices, StateMachineServicesConfig};
 use goose::scheduler::{
     get_default_scheduled_recipes_dir, get_default_scheduler_storage_path, ScheduledJob, Scheduler,
@@ -66,18 +67,47 @@ fn validate_cron_expression(cron: &str) -> Result<()> {
     Ok(())
 }
 
+fn parse_run_at(value: &str) -> Result<DateTime<Utc>> {
+    let value = value.trim();
+    if let Ok(time) = DateTime::parse_from_rfc3339(value) {
+        return Ok(time.with_timezone(&Utc));
+    }
+    let local = ["%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M", "%Y-%m-%dT%H:%M:%S", "%Y-%m-%dT%H:%M"]
+        .iter()
+        .find_map(|format| NaiveDateTime::parse_from_str(value, format).ok())
+        .with_context(|| {
+            format!(
+                "Invalid time '{value}': use RFC 3339 ('2026-12-07T09:00:00-05:00') or local time ('2026-12-07 09:00')"
+            )
+        })?;
+    let time = Local
+        .from_local_datetime(&local)
+        .earliest()
+        .with_context(|| format!("'{value}' does not exist in the local time zone"))?;
+    Ok(time.with_timezone(&Utc))
+}
+
 pub async fn handle_schedule_add(
     schedule_id: String,
-    cron: String,
+    cron: Option<String>,
+    at: Option<String>,
     recipe_source_arg: String, // This is expected to be a file path by the Scheduler
     params: Vec<(String, String)>,
 ) -> Result<()> {
-    println!(
-        "[CLI Debug] Scheduling job ID: {}, Cron: {}, Recipe Source Path: {}",
-        schedule_id, cron, recipe_source_arg
-    );
-
-    validate_cron_expression(&cron)?;
+    let run_at = at.as_deref().map(parse_run_at).transpose()?;
+    let cron = cron.unwrap_or_default();
+    match run_at {
+        Some(run_at) => {
+            if run_at < Utc::now() {
+                bail!("--at {} is in the past", run_at.with_timezone(&Local));
+            }
+            println!(
+                "✅ Running once at {}",
+                run_at.with_timezone(&Local).to_rfc3339()
+            );
+        }
+        None => validate_cron_expression(&cron)?,
+    }
 
     // The Scheduler's add_scheduled_job will handle copying the recipe from recipe_source_arg
     // to its internal storage and validating the path.
@@ -85,6 +115,7 @@ pub async fn handle_schedule_add(
         id: schedule_id.clone(),
         source: recipe_source_arg.clone(), // Pass the original user-provided path
         cron,
+        run_at,
         last_run: None,
         currently_running: false,
         paused: false,
@@ -162,11 +193,15 @@ pub async fn handle_schedule_list() -> Result<()> {
                 "⏹️  IDLE"
             };
 
+            let timing = match job.run_at {
+                Some(run_at) => format!("Once at {}", run_at.with_timezone(&Local).to_rfc3339()),
+                None => format!("Cron: {}", job.cron),
+            };
             println!(
-                "- ID: {}\n  Status: {}\n  Cron: {}\n  Recipe Source (in store): {}\n  Last Run: {}",
+                "- ID: {}\n  Status: {}\n  {}\n  Recipe Source (in store): {}\n  Last Run: {}",
                 job.id,
                 status,
-                job.cron,
+                timing,
                 job.source, // This source is now the path within scheduled_recipes_dir
                 job.last_run
                     .map_or_else(|| "Never".to_string(), |dt| dt.to_rfc3339())
@@ -347,4 +382,32 @@ pub async fn handle_schedule_cron_help() -> Result<()> {
     println!("  goose schedule add --schedule-id weekly-summary --cron \"0 9 * * 1\" --recipe-source summary.yaml");
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn run_at_accepts_rfc3339_and_local_times() {
+        assert_eq!(
+            parse_run_at("2026-12-07T09:00:00-05:00")
+                .unwrap()
+                .to_rfc3339(),
+            "2026-12-07T14:00:00+00:00"
+        );
+        let local = Local.with_ymd_and_hms(2026, 12, 7, 9, 0, 0).unwrap();
+        for value in [
+            "2026-12-07 09:00",
+            "2026-12-07T09:00",
+            "2026-12-07 09:00:00",
+        ] {
+            assert_eq!(
+                parse_run_at(value).unwrap(),
+                local.with_timezone(&Utc),
+                "{value}"
+            );
+        }
+        assert!(parse_run_at("next tuesday").is_err());
+    }
 }

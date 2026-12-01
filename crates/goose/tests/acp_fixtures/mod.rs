@@ -99,6 +99,7 @@ impl SchedulerTrait for FixtureScheduler {
                 id,
                 source: recipe_path.to_string_lossy().to_string(),
                 cron: cron_schedule.unwrap_or_else(|| "0 0 * * * *".to_string()),
+                run_at: None,
                 last_run: None,
                 currently_running: false,
                 paused: false,

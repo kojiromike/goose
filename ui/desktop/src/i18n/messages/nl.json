@@ -3710,6 +3710,9 @@
   "scheduleDetailView.lastRun": {
     "defaultMessage": "Laatste keer:"
   },
+  "scheduleDetailView.runsOnce": {
+    "defaultMessage": "Eenmalig op {date}"
+  },
   "scheduleDetailView.loadingSchedule": {
     "defaultMessage": "Bezig met laden van de planning..."
   },
@@ -3934,6 +3937,9 @@
   },
   "schedulesView.lastRun": {
     "defaultMessage": "Laatste keer: {date}"
+  },
+  "schedulesView.runsOnce": {
+    "defaultMessage": "Eenmalig op {date}"
   },
   "schedulesView.noSchedules": {
     "defaultMessage": "Nog geen planningen"

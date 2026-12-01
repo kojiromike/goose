@@ -3710,6 +3710,9 @@
   "scheduleDetailView.lastRun": {
     "defaultMessage": "Lần chạy gần nhất:"
   },
+  "scheduleDetailView.runsOnce": {
+    "defaultMessage": "Một lần lúc {date}"
+  },
   "scheduleDetailView.loadingSchedule": {
     "defaultMessage": "Đang tải lịch trình..."
   },
@@ -3934,6 +3937,9 @@
   },
   "schedulesView.lastRun": {
     "defaultMessage": "Lần chạy gần nhất: {date}"
+  },
+  "schedulesView.runsOnce": {
+    "defaultMessage": "Một lần lúc {date}"
   },
   "schedulesView.noSchedules": {
     "defaultMessage": "Chưa có lịch trình nào"

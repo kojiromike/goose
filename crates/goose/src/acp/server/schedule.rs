@@ -12,6 +12,7 @@ use crate::recipe::validate_recipe::validate_recipe_template_from_content;
 use crate::recipe::Recipe;
 use crate::scheduler::{ScheduledJob, SchedulerError, ValidatedScheduleRecipe};
 use crate::scheduler_trait::SchedulerTrait;
+use chrono::{DateTime, Utc};
 use std::sync::Arc;
 
 fn validate_schedule_id(id: &str) -> Result<(), agent_client_protocol::Error> {
@@ -38,6 +39,35 @@ fn validate_schedule_recipe(recipe: &Recipe) -> Result<String, agent_client_prot
         .map_err(|e| agent_client_protocol::Error::invalid_params().data(e.to_string()))?;
 
     Ok(recipe_yaml)
+}
+
+/// A one-time job set this far in the past is more likely a typo than a request to run now.
+const RUN_AT_PAST_GRACE: chrono::TimeDelta = chrono::TimeDelta::minutes(5);
+
+fn parse_schedule_timing(
+    cron: Option<String>,
+    run_at: Option<String>,
+) -> Result<(String, Option<DateTime<Utc>>), agent_client_protocol::Error> {
+    let cron = cron.filter(|cron| !cron.trim().is_empty());
+    let run_at = run_at.filter(|run_at| !run_at.trim().is_empty());
+    match (cron, run_at) {
+        (Some(cron), None) => Ok((cron, None)),
+        (None, Some(run_at)) => {
+            let run_at = DateTime::parse_from_rfc3339(run_at.trim())
+                .map_err(|e| {
+                    agent_client_protocol::Error::invalid_params()
+                        .data(format!("runAt must be an RFC 3339 time: {e}"))
+                })?
+                .with_timezone(&Utc);
+            if run_at < Utc::now() - RUN_AT_PAST_GRACE {
+                return Err(agent_client_protocol::Error::invalid_params()
+                    .data(format!("runAt {} is in the past", run_at.to_rfc3339())));
+            }
+            Ok((String::new(), Some(run_at)))
+        }
+        _ => Err(agent_client_protocol::Error::invalid_params()
+            .data("Set exactly one of cron and runAt")),
+    }
 }
 
 fn schedule_not_found_or_internal(error: SchedulerError) -> agent_client_protocol::Error {
@@ -113,6 +143,7 @@ fn scheduled_job_to_dto(job: ScheduledJob) -> ScheduledJobDto {
         id: job.id,
         source: job.source,
         cron: job.cron,
+        run_at: job.run_at.map(|value| value.to_rfc3339()),
         last_run: job.last_run.map(|value| value.to_rfc3339()),
         currently_running: job.currently_running,
         paused: job.paused,
@@ -173,6 +204,7 @@ impl AcpConnection {
         let scheduler = self.require_scheduler()?;
         let id = req.id.trim().to_string();
         validate_schedule_id(&id)?;
+        let (cron, run_at) = parse_schedule_timing(req.cron, req.run_at)?;
 
         let recipe = Recipe::try_from(req.recipe).map_err(|e| {
             agent_client_protocol::Error::invalid_params().data(format!("recipe: {e}"))
@@ -189,7 +221,8 @@ impl AcpConnection {
         let job = ScheduledJob {
             id: id.clone(),
             source: recipe_source.clone(),
-            cron: req.cron,
+            cron,
+            run_at,
             last_run: None,
             currently_running: false,
             paused: false,
@@ -364,6 +397,48 @@ mod tests {
         );
     }
 
+    #[test]
+    fn schedule_timing_takes_exactly_one_of_cron_and_run_at() {
+        let cron = Some("0 0 9 * * *".to_string());
+        let run_at = Some((chrono::Utc::now() + chrono::Duration::days(1)).to_rfc3339());
+
+        assert_eq!(
+            parse_schedule_timing(cron.clone(), None).unwrap(),
+            ("0 0 9 * * *".to_string(), None)
+        );
+        let (cron_for_once, once) = parse_schedule_timing(None, run_at.clone()).unwrap();
+        assert!(cron_for_once.is_empty());
+        assert!(once.is_some());
+
+        for (cron, run_at) in [
+            (cron.clone(), run_at.clone()),
+            (None, None),
+            (Some(" ".to_string()), None),
+        ] {
+            let error = parse_schedule_timing(cron, run_at).unwrap_err();
+            assert_eq!(
+                error.code,
+                agent_client_protocol::Error::invalid_params().code
+            );
+        }
+    }
+
+    #[test]
+    fn schedule_timing_rejects_unparseable_and_past_run_at() {
+        let past = (chrono::Utc::now() - chrono::Duration::hours(1)).to_rfc3339();
+        for run_at in ["tomorrow at nine", "2026-12-07 09:00", past.as_str()] {
+            let error = parse_schedule_timing(None, Some(run_at.to_string())).unwrap_err();
+            assert_eq!(
+                error.code,
+                agent_client_protocol::Error::invalid_params().code,
+                "{run_at}"
+            );
+        }
+        let offset = "2999-12-07T09:00:00-05:00".to_string();
+        let (_, run_at) = parse_schedule_timing(None, Some(offset)).unwrap();
+        assert_eq!(run_at.unwrap().to_rfc3339(), "2999-12-07T14:00:00+00:00");
+    }
+
     #[cfg(feature = "scheduler")]
     fn create_schedule_request(id: &str, prompt: &str) -> CreateScheduleRequest {
         let recipe = Recipe::builder()
@@ -376,7 +451,8 @@ mod tests {
         CreateScheduleRequest {
             id: id.to_string(),
             recipe: recipe.try_into().unwrap(),
-            cron: "0 0 0 * * *".to_string(),
+            cron: Some("0 0 0 * * *".to_string()),
+            run_at: None,
         }
     }
 
@@ -418,6 +494,42 @@ mod tests {
         assert_eq!(std::fs::read(recipe_path).unwrap(), original_recipe);
     }
 
+    #[cfg(feature = "scheduler")]
+    #[tokio::test]
+    #[serial]
+    async fn create_schedule_with_run_at_lists_a_one_time_job() {
+        let root = tempfile::tempdir().unwrap();
+        let _guard = env_lock::lock_env([
+            ("GOOSE_DISABLE_KEYRING", Some("true")),
+            ("GOOSE_PATH_ROOT", root.path().to_str()),
+        ]);
+        let server = AcpServer::new(AcpServerFactoryConfig {
+            builtins: AcpBuiltinSelection::default(),
+            config_dir: root.path().join("config"),
+            goose_platform: GoosePlatform::GooseCli,
+            additional_source_roots: Vec::new(),
+            session_cwd: None,
+            enable_scheduler: true,
+        });
+        let connection = server.create_connection().await.unwrap();
+        let mut request = create_schedule_request("pickup", "pick up the work");
+        request.cron = None;
+        request.run_at = Some("2999-12-07T09:00:00-05:00".to_string());
+
+        let created = connection.on_create_schedule(request).await.unwrap();
+
+        assert_eq!(created.job.cron, "");
+        assert_eq!(
+            created.job.run_at.as_deref(),
+            Some("2999-12-07T14:00:00+00:00")
+        );
+        let listed = connection
+            .on_list_schedules(ListSchedulesRequest {})
+            .await
+            .unwrap();
+        assert_eq!(listed.jobs[0].run_at, created.job.run_at);
+    }
+
     #[tokio::test]
     #[serial]
     async fn disabled_scheduler_rejects_schedule_operations_without_recipe_writes() {
@@ -451,7 +563,8 @@ mod tests {
             .on_create_schedule(CreateScheduleRequest {
                 id: "nightly".to_string(),
                 recipe: Default::default(),
-                cron: "0 0 0 * * *".to_string(),
+                cron: Some("0 0 0 * * *".to_string()),
+                run_at: None,
             })
             .await
             .expect_err("schedule creation must be unsupported");

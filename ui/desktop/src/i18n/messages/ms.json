@@ -3710,6 +3710,9 @@
   "scheduleDetailView.lastRun": {
     "defaultMessage": "Larian Terakhir:"
   },
+  "scheduleDetailView.runsOnce": {
+    "defaultMessage": "Sekali pada {date}"
+  },
   "scheduleDetailView.loadingSchedule": {
     "defaultMessage": "Memuatkan jadual..."
   },
@@ -3934,6 +3937,9 @@
   },
   "schedulesView.lastRun": {
     "defaultMessage": "Larian terakhir: {date}"
+  },
+  "schedulesView.runsOnce": {
+    "defaultMessage": "Sekali pada {date}"
   },
   "schedulesView.noSchedules": {
     "defaultMessage": "Tiada jadual lagi"

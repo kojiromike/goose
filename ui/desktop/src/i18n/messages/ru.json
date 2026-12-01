@@ -3710,6 +3710,9 @@
   "scheduleDetailView.lastRun": {
     "defaultMessage": "Последний запуск:"
   },
+  "scheduleDetailView.runsOnce": {
+    "defaultMessage": "Один раз: {date}"
+  },
   "scheduleDetailView.loadingSchedule": {
     "defaultMessage": "Загрузка расписания..."
   },
@@ -3934,6 +3937,9 @@
   },
   "schedulesView.lastRun": {
     "defaultMessage": "Последний запуск: {date}"
+  },
+  "schedulesView.runsOnce": {
+    "defaultMessage": "Один раз: {date}"
   },
   "schedulesView.noSchedules": {
     "defaultMessage": "Расписаний пока нет"

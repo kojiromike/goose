@@ -3710,6 +3710,9 @@
   "scheduleDetailView.lastRun": {
     "defaultMessage": "前回実行:"
   },
+  "scheduleDetailView.runsOnce": {
+    "defaultMessage": "{date} に 1 回"
+  },
   "scheduleDetailView.loadingSchedule": {
     "defaultMessage": "スケジュールを読み込み中..."
   },
@@ -3934,6 +3937,9 @@
   },
   "schedulesView.lastRun": {
     "defaultMessage": "前回実行: {date}"
+  },
+  "schedulesView.runsOnce": {
+    "defaultMessage": "{date} に 1 回"
   },
   "schedulesView.noSchedules": {
     "defaultMessage": "スケジュールはまだありません"

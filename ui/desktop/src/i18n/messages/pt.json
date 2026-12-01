@@ -3710,6 +3710,9 @@
   "scheduleDetailView.lastRun": {
     "defaultMessage": "Última execução:"
   },
+  "scheduleDetailView.runsOnce": {
+    "defaultMessage": "Uma vez em {date}"
+  },
   "scheduleDetailView.loadingSchedule": {
     "defaultMessage": "A carregar agendamento..."
   },
@@ -3934,6 +3937,9 @@
   },
   "schedulesView.lastRun": {
     "defaultMessage": "Última execução: {date}"
+  },
+  "schedulesView.runsOnce": {
+    "defaultMessage": "Uma vez em {date}"
   },
   "schedulesView.noSchedules": {
     "defaultMessage": "Ainda não há agendamentos"
