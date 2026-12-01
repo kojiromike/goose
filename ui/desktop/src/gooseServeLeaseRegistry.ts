@@ -5,6 +5,7 @@ export const GOOSE_SERVE_EXITED_USER_MESSAGE =
 
 export interface GooseServeLease {
   acpUrl: string;
+  isManagedBackend: boolean;
   secretKey: string;
   cleanup: () => Promise<void>;
   windowIds: Set<number>;
@@ -12,6 +13,10 @@ export interface GooseServeLease {
   exited: boolean;
   exitCode: number | null;
   exitSignal: GooseServeExitSignal;
+}
+
+function isLiveManagedBackend(lease: GooseServeLease): boolean {
+  return lease.isManagedBackend && !lease.exited && !lease.cleanedUp;
 }
 
 export class GooseServeLeaseRegistry {
@@ -22,6 +27,7 @@ export class GooseServeLeaseRegistry {
   create(result: GooseServeResult, secretKey: string): GooseServeLease {
     const lease: GooseServeLease = {
       acpUrl: result.acpUrl,
+      isManagedBackend: true,
       secretKey,
       cleanup: result.cleanup,
       windowIds: new Set<number>(),
@@ -77,6 +83,7 @@ export class GooseServeLeaseRegistry {
   ): GooseServeLease {
     return {
       acpUrl,
+      isManagedBackend: false,
       secretKey,
       cleanup,
       windowIds: new Set<number>(),
@@ -152,6 +159,15 @@ export class GooseServeLeaseRegistry {
 
   activeLeaseCount(): number {
     return this.uniqueLeases().length;
+  }
+
+  releaseStopsManagedBackend(windowId: number): boolean {
+    const lease = this.get(windowId);
+    return lease !== null && isLiveManagedBackend(lease) && lease.windowIds.size === 1;
+  }
+
+  hasLiveManagedBackend(): boolean {
+    return this.uniqueLeases().some(isLiveManagedBackend);
   }
 
   async cleanupAll() {
