@@ -3524,6 +3524,9 @@
   "scheduleDetailView.runScheduleNow": {
     "defaultMessage": "Run Schedule Now"
   },
+  "scheduleDetailView.runsOnce": {
+    "defaultMessage": "Once at {date}"
+  },
   "scheduleDetailView.scheduleCompleted": {
     "defaultMessage": "Run completed"
   },
@@ -3727,6 +3730,9 @@
   },
   "schedulesView.running": {
     "defaultMessage": "Running"
+  },
+  "schedulesView.runsOnce": {
+    "defaultMessage": "Once at {date}"
   },
   "schedulesView.schedulePaused": {
     "defaultMessage": "Schedule Paused"

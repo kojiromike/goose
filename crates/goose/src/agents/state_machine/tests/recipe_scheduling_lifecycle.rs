@@ -785,6 +785,7 @@ prompt: check
         id: "ordering_guard".to_string(),
         source: recipe_path.to_string_lossy().into_owned(),
         cron: "0 0 0 1 1 *".to_string(),
+        run_at: None,
         last_run: None,
         currently_running: false,
         paused: false,

@@ -197,6 +197,7 @@ impl ScheduleTool {
             id: job_id.clone(),
             source: canonical_recipe_path.to_string_lossy().into_owned(),
             cron: cron_expression.to_string(),
+            run_at: None,
             last_run: None,
             currently_running: false,
             paused: false,

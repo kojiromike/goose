@@ -1499,6 +1499,7 @@ export const zScheduledJobDto = z.object({
     id: z.string(),
     source: z.string(),
     cron: z.string(),
+    runAt: z.string().nullish(),
     lastRun: z.string().nullish(),
     currentlyRunning: z.boolean(),
     paused: z.boolean(),
@@ -1545,12 +1546,13 @@ export const zListScheduleSessionsResponse_unstable = z.object({
 });
 
 /**
- * Create a scheduled recipe job.
+ * Create a scheduled recipe job. Set exactly one of `cron` (recurring) and `runAt` (one time).
  */
 export const zCreateScheduleRequest_unstable = z.object({
     id: z.string(),
     recipe: zRecipeDto,
-    cron: z.string()
+    cron: z.string().nullish(),
+    runAt: z.string().nullish()
 });
 
 export const zCreateScheduleResponse_unstable = z.object({

@@ -3374,6 +3374,9 @@
   "scheduleDetailView.lastRun": {
     "defaultMessage": "अंतिम रन:"
   },
+  "scheduleDetailView.runsOnce": {
+    "defaultMessage": "एक बार, {date} को"
+  },
   "scheduleDetailView.loadingSchedule": {
     "defaultMessage": "शेड्यूल लोड हो रहा है..."
   },
@@ -3598,6 +3601,9 @@
   },
   "schedulesView.lastRun": {
     "defaultMessage": "अंतिम रन: {date}"
+  },
+  "schedulesView.runsOnce": {
+    "defaultMessage": "एक बार, {date} को"
   },
   "schedulesView.noSchedules": {
     "defaultMessage": "अभी तक कोई शेड्यूल नहीं है"

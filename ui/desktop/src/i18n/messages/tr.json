@@ -3374,6 +3374,9 @@
   "scheduleDetailView.lastRun": {
     "defaultMessage": "Son Çalıştırma:"
   },
+  "scheduleDetailView.runsOnce": {
+    "defaultMessage": "Bir kez: {date}"
+  },
   "scheduleDetailView.loadingSchedule": {
     "defaultMessage": "Program yükleniyor..."
   },
@@ -3598,6 +3601,9 @@
   },
   "schedulesView.lastRun": {
     "defaultMessage": "Son çalıştırma: {date}"
+  },
+  "schedulesView.runsOnce": {
+    "defaultMessage": "Bir kez: {date}"
   },
   "schedulesView.noSchedules": {
     "defaultMessage": "Henüz program yok"

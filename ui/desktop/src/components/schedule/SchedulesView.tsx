@@ -20,7 +20,7 @@ import { Plus, RefreshCw, Pause, Play, Edit, Square, Eye, CircleDotDashed } from
 import { NewSchedulePayload, ScheduleModal } from './ScheduleModal';
 import ScheduleDetailView from './ScheduleDetailView';
 import { toastError, toastSuccess } from '../../toasts';
-import cronstrue from 'cronstrue';
+import { describeScheduleTiming, isOneTimeSchedule } from './scheduleTiming';
 import { formatToLocalDateWithTimezone } from '../../utils/date';
 import { errorMessage } from '../../utils/conversionUtils';
 import { MainPanelLayout } from '../Layout/MainPanelLayout';
@@ -32,6 +32,7 @@ const i18n = defineMessages({
   running: { id: 'schedulesView.running', defaultMessage: 'Running' },
   paused: { id: 'schedulesView.paused', defaultMessage: 'Paused' },
   lastRun: { id: 'schedulesView.lastRun', defaultMessage: 'Last run: {date}' },
+  runsOnce: { id: 'schedulesView.runsOnce', defaultMessage: 'Once at {date}' },
   edit: { id: 'schedulesView.edit', defaultMessage: 'Edit' },
   resume: { id: 'schedulesView.resume', defaultMessage: 'Resume' },
   pause: { id: 'schedulesView.pause', defaultMessage: 'Pause' },
@@ -101,12 +102,9 @@ const ScheduleCard: React.FC<{
   actionInProgress,
 }) => {
   const intl = useIntl();
-  let readableCron: string;
-  try {
-    readableCron = cronstrue.toString(job.cron);
-  } catch {
-    readableCron = job.cron;
-  }
+  const readableCron = describeScheduleTiming(job, (date) =>
+    intl.formatMessage(i18n.runsOnce, { date })
+  );
 
   const formattedLastRun = formatToLocalDateWithTimezone(job.lastRun);
 
@@ -145,19 +143,21 @@ const ScheduleCard: React.FC<{
         <div className="flex items-center gap-2 shrink-0">
           {!job.currentlyRunning && (
             <>
-              <Button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onEdit(job);
-                }}
-                disabled={actionInProgress}
-                variant="outline"
-                size="sm"
-                className="h-8"
-              >
-                <Edit className="w-4 h-4 mr-1" />
-                {intl.formatMessage(i18n.edit)}
-              </Button>
+              {!isOneTimeSchedule(job) && (
+                <Button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onEdit(job);
+                  }}
+                  disabled={actionInProgress}
+                  variant="outline"
+                  size="sm"
+                  className="h-8"
+                >
+                  <Edit className="w-4 h-4 mr-1" />
+                  {intl.formatMessage(i18n.edit)}
+                </Button>
+              )}
               <Button
                 onClick={(e) => {
                   e.stopPropagation();

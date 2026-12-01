@@ -621,10 +621,19 @@ enum SchedulerCommand {
         schedule_id: String,
         #[arg(
             long,
+            required_unless_present = "at",
+            conflicts_with = "at",
             help = "Cron expression for the schedule",
             long_help = "Cron expression for when to run the job. Examples:\n  '0 * * * *'     - Every hour at minute 0\n  '0 */2 * * *'   - Every 2 hours\n  '@hourly'       - Every hour (shorthand)\n  '0 9 * * *'     - Every day at 9:00 AM\n  '0 9 * * 1'     - Every Monday at 9:00 AM\n  '0 0 1 * *'     - First day of every month at midnight"
         )]
-        cron: String,
+        cron: Option<String>,
+        #[arg(
+            long,
+            value_name = "TIME",
+            help = "Run the job once at this time instead of on a cron schedule",
+            long_help = "Run the job once at this time, then remove it. Takes an RFC 3339 time ('2026-12-07T09:00:00-05:00') or a local time ('2026-12-07 09:00'). If goose isn't running then, the job runs when it next starts."
+        )]
+        at: Option<String>,
         #[arg(
             long,
             help = "Recipe source (path to file, or base64 encoded recipe string)"
@@ -2312,9 +2321,10 @@ async fn handle_schedule_command(command: SchedulerCommand) -> Result<()> {
         SchedulerCommand::Add {
             schedule_id,
             cron,
+            at,
             recipe_source,
             params,
-        } => handle_schedule_add(schedule_id, cron, recipe_source, params).await,
+        } => handle_schedule_add(schedule_id, cron, at, recipe_source, params).await,
         SchedulerCommand::List {} => handle_schedule_list().await,
         SchedulerCommand::Remove { schedule_id } => handle_schedule_remove(schedule_id).await,
         SchedulerCommand::Sessions { schedule_id, limit } => {

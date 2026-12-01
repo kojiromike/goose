@@ -167,7 +167,13 @@ impl From<anyhow::Error> for SchedulerError {
 pub struct ScheduledJob {
     pub id: String,
     pub source: String,
+    /// Empty for a one-time job, which sets `run_at` instead.
+    #[serde(default)]
     pub cron: String,
+    /// When set, the job runs once at this time (or as soon as goose is running, if it was
+    /// closed then) and is removed after that run.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub run_at: Option<DateTime<Utc>>,
     pub last_run: Option<DateTime<Utc>>,
     #[serde(default)]
     pub currently_running: bool,
@@ -184,4 +190,10 @@ pub struct ScheduledJob {
     /// against the source tree rather than the scheduler's internal storage directory.
     #[serde(default)]
     pub recipe_base_dir: Option<String>,
+}
+
+impl ScheduledJob {
+    pub fn is_one_time(&self) -> bool {
+        self.run_at.is_some()
+    }
 }

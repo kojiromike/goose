@@ -3374,6 +3374,9 @@
   "scheduleDetailView.lastRun": {
     "defaultMessage": "上次執行："
   },
+  "scheduleDetailView.runsOnce": {
+    "defaultMessage": "僅一次：{date}"
+  },
   "scheduleDetailView.loadingSchedule": {
     "defaultMessage": "正在載入排程…"
   },
@@ -3598,6 +3601,9 @@
   },
   "schedulesView.lastRun": {
     "defaultMessage": "上次執行：{date}"
+  },
+  "schedulesView.runsOnce": {
+    "defaultMessage": "僅一次：{date}"
   },
   "schedulesView.noSchedules": {
     "defaultMessage": "尚無排程"

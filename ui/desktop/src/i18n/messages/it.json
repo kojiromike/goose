@@ -3374,6 +3374,9 @@
   "scheduleDetailView.lastRun": {
     "defaultMessage": "Ultima esecuzione:"
   },
+  "scheduleDetailView.runsOnce": {
+    "defaultMessage": "Una volta il {date}"
+  },
   "scheduleDetailView.loadingSchedule": {
     "defaultMessage": "Caricamento pianificazione..."
   },
@@ -3598,6 +3601,9 @@
   },
   "schedulesView.lastRun": {
     "defaultMessage": "Ultima esecuzione: {date}"
+  },
+  "schedulesView.runsOnce": {
+    "defaultMessage": "Una volta il {date}"
   },
   "schedulesView.noSchedules": {
     "defaultMessage": "Ancora nessuna pianificazione"

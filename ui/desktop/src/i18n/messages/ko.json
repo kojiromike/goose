@@ -3374,6 +3374,9 @@
   "scheduleDetailView.lastRun": {
     "defaultMessage": "마지막 실행:"
   },
+  "scheduleDetailView.runsOnce": {
+    "defaultMessage": "{date}에 한 번"
+  },
   "scheduleDetailView.loadingSchedule": {
     "defaultMessage": "일정 로드 중..."
   },
@@ -3598,6 +3601,9 @@
   },
   "schedulesView.lastRun": {
     "defaultMessage": "마지막 실행: {date}"
+  },
+  "schedulesView.runsOnce": {
+    "defaultMessage": "{date}에 한 번"
   },
   "schedulesView.noSchedules": {
     "defaultMessage": "아직 일정이 없습니다"

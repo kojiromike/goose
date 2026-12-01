@@ -3374,6 +3374,9 @@
   "scheduleDetailView.lastRun": {
     "defaultMessage": "上次运行："
   },
+  "scheduleDetailView.runsOnce": {
+    "defaultMessage": "仅一次：{date}"
+  },
   "scheduleDetailView.loadingSchedule": {
     "defaultMessage": "正在加载计划…"
   },
@@ -3598,6 +3601,9 @@
   },
   "schedulesView.lastRun": {
     "defaultMessage": "上次运行：{date}"
+  },
+  "schedulesView.runsOnce": {
+    "defaultMessage": "仅一次：{date}"
   },
   "schedulesView.noSchedules": {
     "defaultMessage": "暂无计划"

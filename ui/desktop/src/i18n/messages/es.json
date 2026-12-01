@@ -3374,6 +3374,9 @@
   "scheduleDetailView.lastRun": {
     "defaultMessage": "Última ejecución:"
   },
+  "scheduleDetailView.runsOnce": {
+    "defaultMessage": "Una vez el {date}"
+  },
   "scheduleDetailView.loadingSchedule": {
     "defaultMessage": "Cargando programación..."
   },
@@ -3598,6 +3601,9 @@
   },
   "schedulesView.lastRun": {
     "defaultMessage": "Última ejecución: {date}"
+  },
+  "schedulesView.runsOnce": {
+    "defaultMessage": "Una vez el {date}"
   },
   "schedulesView.noSchedules": {
     "defaultMessage": "Aún no hay programaciones"
