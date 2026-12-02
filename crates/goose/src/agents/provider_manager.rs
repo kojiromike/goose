@@ -1,10 +1,12 @@
 use std::collections::HashMap;
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use anyhow::{anyhow, Result};
 use oi_kit_providers::model::ModelConfig;
 use tracing::warn;
 
+use crate::acp::agent_lock::{AgentLock, AgentOwner};
 use crate::agents::StateMachineServices;
 use crate::config::Config;
 use crate::providers::base::Provider;
@@ -26,6 +28,15 @@ pub fn is_archived_session_error(error: &anyhow::Error) -> bool {
     error.is::<ArchivedSessionError>()
 }
 
+/// Another goose server on this session store already runs the session's agent;
+/// a second one would fork the conversation.
+#[derive(Debug, thiserror::Error)]
+#[error("session {session_id}'s agent is live in another goose instance")]
+pub struct AgentInAnotherInstanceError {
+    pub session_id: String,
+    pub owner: AgentOwner,
+}
+
 #[derive(Default)]
 pub struct ProviderManager {
     shared: tokio::sync::Mutex<SharedProviders>,
@@ -33,11 +44,42 @@ pub struct ProviderManager {
     /// Serves bridged platform extensions to ACP agents, which run their own tool
     /// loop and so never see goose's in-process tools.
     services: std::sync::OnceLock<std::sync::Weak<StateMachineServices>>,
+    /// Where session agents are locked across processes; unset, they are not.
+    agent_lock_dir: std::sync::OnceLock<PathBuf>,
+    agent_locks: Mutex<HashMap<String, AgentLock>>,
 }
 
 impl ProviderManager {
     pub fn set_services(&self, services: std::sync::Weak<StateMachineServices>) {
         let _ = self.services.set(services);
+    }
+
+    pub fn enable_agent_locks(&self, dir: PathBuf) {
+        let _ = self.agent_lock_dir.set(dir);
+    }
+
+    /// The lock for an agent about to start; `None` when locking is off, this
+    /// process already holds it, or the lock file cannot be opened (the agent then
+    /// starts unguarded).
+    async fn acquire_agent_lock(&self, session_id: &str) -> Result<Option<AgentLock>> {
+        let Some(dir) = self.agent_lock_dir.get() else {
+            return Ok(None);
+        };
+        if self.agent_locks.lock().unwrap().contains_key(session_id) {
+            return Ok(None);
+        }
+        match AgentLock::try_acquire(dir, session_id, &AgentOwner::this_process()).await {
+            Ok(Ok(lock)) => Ok(Some(lock)),
+            Ok(Err(owner)) => Err(AgentInAnotherInstanceError {
+                session_id: session_id.to_string(),
+                owner,
+            }
+            .into()),
+            Err(error) => {
+                warn!(session_id, %error, "Failed to open the session's agent lock");
+                Ok(None)
+            }
+        }
     }
 
     pub async fn provider_for(&self, session: &Session) -> Result<Arc<dyn Provider>> {
@@ -57,6 +99,7 @@ impl ProviderManager {
         if session.archived_at.is_some() {
             return Err(ArchivedSessionError(session.id.clone()).into());
         }
+        let agent_lock = self.acquire_agent_lock(&session.id).await?;
 
         let extensions = EnabledExtensionsState::extensions_or_default(
             Some(&session.extension_data),
@@ -85,6 +128,12 @@ impl ProviderManager {
             .await
             .map_err(|e| anyhow!("Failed to propagate mode to provider: {e}"))?;
         *slot = Some(provider.clone());
+        if let Some(lock) = agent_lock {
+            self.agent_locks
+                .lock()
+                .unwrap()
+                .insert(session.id.clone(), lock);
+        }
         Ok(provider)
     }
 
@@ -119,6 +168,7 @@ impl ProviderManager {
 
     pub fn release(&self, session_id: &str) {
         self.sessions.lock().unwrap().remove(session_id);
+        self.agent_locks.lock().unwrap().remove(session_id);
     }
 
     fn slot(&self, session_id: &str) -> SessionSlot {
@@ -183,6 +233,34 @@ mod tests {
         let error = providers.provider_for(&session).await.err().unwrap();
 
         assert!(is_archived_session_error(&error), "{error}");
+        assert!(providers.loaded().is_empty());
+    }
+
+    #[tokio::test]
+    async fn session_live_in_another_instance_gets_no_second_agent() {
+        let dir = tempfile::tempdir().unwrap();
+        let other = AgentOwner {
+            pid: std::process::id().wrapping_add(1),
+            launched_at: Some(1_764_000_000_000),
+        };
+        let _held = AgentLock::try_acquire(dir.path(), "busy", &other)
+            .await
+            .unwrap()
+            .unwrap();
+        let session = Session {
+            id: "busy".to_string(),
+            provider_name: Some("claude-acp".to_string()),
+            ..Session::default()
+        };
+        let providers = ProviderManager::default();
+        providers.enable_agent_locks(dir.path().to_path_buf());
+
+        let error = providers.provider_for(&session).await.err().unwrap();
+
+        let refused = error
+            .downcast_ref::<AgentInAnotherInstanceError>()
+            .unwrap_or_else(|| panic!("unexpected error: {error}"));
+        assert_eq!(refused.owner, other);
         assert!(providers.loaded().is_empty());
     }
 }

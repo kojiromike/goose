@@ -1,6 +1,7 @@
 #[cfg(feature = "acp-http")]
 pub mod a2a;
 mod activity;
+pub(crate) mod agent_lock;
 mod common;
 mod handoff;
 pub mod llm_backend;

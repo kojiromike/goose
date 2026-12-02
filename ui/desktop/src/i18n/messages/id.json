@@ -20,6 +20,12 @@
   "acpReadinessPanel.connectionNotChecked": {
     "defaultMessage": "Periksa koneksi akun Anda sebelum melanjutkan."
   },
+  "agentElsewhere.inInstance": {
+    "defaultMessage": "Aktif di goose yang dibuka {time}"
+  },
+  "agentElsewhere.inOtherInstance": {
+    "defaultMessage": "Aktif di goose lain"
+  },
   "announcementModal.gotIt": {
     "defaultMessage": "Mengerti!"
   },
@@ -2614,6 +2620,9 @@
   },
   "navigation.itemSkills": {
     "defaultMessage": "Keterampilan"
+  },
+  "navigationPanel.agentElsewhere": {
+    "defaultMessage": "“{name}”: {where}. Membukanya di sini akan memulai agen kedua, jadi beralihlah ke jendela itu, atau akhiri chat di sana terlebih dahulu."
   },
   "navigationPanel.archive": {
     "defaultMessage": "Arsipkan"

@@ -1,4 +1,5 @@
 import { acpChatSessionStore, subscribeToAcpChatSession } from './acp/chatSessionStore';
+import { isHeldByAnotherInstance } from './acp/sessions';
 import { AppEvents } from './constants/events';
 import { ChatState } from './types/chatState';
 
@@ -25,7 +26,9 @@ export function sessionStreamStateFor(
   // A prompt paused on a permission/elicitation request still has an active
   // server run, so it must not report as idle.
   if (chatState === ChatState.WaitingForUserInput) return 'waiting';
-  if (sessionLoadError) return 'error';
+  // A chat refused because another goose has it is not broken, so it must not
+  // show as failed or rank as needing attention.
+  if (sessionLoadError && !isHeldByAnotherInstance(sessionLoadError)) return 'error';
   return 'idle';
 }
 

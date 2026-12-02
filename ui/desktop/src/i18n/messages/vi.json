@@ -20,6 +20,12 @@
   "acpReadinessPanel.connectionNotChecked": {
     "defaultMessage": "Hãy kiểm tra kết nối tài khoản trước khi tiếp tục."
   },
+  "agentElsewhere.inInstance": {
+    "defaultMessage": "Đang chạy trong goose khởi động lúc {time}"
+  },
+  "agentElsewhere.inOtherInstance": {
+    "defaultMessage": "Đang chạy trong một goose khác"
+  },
   "announcementModal.gotIt": {
     "defaultMessage": "Đã hiểu!"
   },
@@ -2614,6 +2620,9 @@
   },
   "navigation.itemSkills": {
     "defaultMessage": "Kỹ năng"
+  },
+  "navigationPanel.agentElsewhere": {
+    "defaultMessage": "“{name}”: {where}. Mở ở đây sẽ khởi động một tác tử thứ hai, vì vậy hãy chuyển sang cửa sổ đó hoặc kết thúc cuộc trò chuyện ở đó trước."
   },
   "navigationPanel.archive": {
     "defaultMessage": "Lưu trữ"

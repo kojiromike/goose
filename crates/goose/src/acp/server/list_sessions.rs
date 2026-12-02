@@ -286,7 +286,8 @@ impl AcpConnection {
                 let active_run =
                     active_run_ids.contains(&session.id) || self.run_lock_held(&session.id);
                 let status_line = status_lines.get(&session.id).map(String::as_str);
-                build_session_info_with_status(session, active_run, status_line)
+                let agent_elsewhere = self.agent_elsewhere(&session.id);
+                build_session_info_with_status(session, active_run, status_line, agent_elsewhere)
             })
             .collect();
         let next_cursor = page

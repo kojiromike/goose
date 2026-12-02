@@ -1,3 +1,4 @@
+use crate::acp::agent_lock::AgentOwner;
 use crate::agents::{ExtensionLoadResult, StateMachineServices};
 use crate::config::{Config, GooseMode};
 use crate::providers::inventory::{ProviderInventoryEntry, ProviderInventoryService};
@@ -56,6 +57,10 @@ struct SessionMeta<'a> {
     /// The `STATUS:` line the agent closed its latest reply with, if any.
     #[serde(skip_serializing_if = "Option::is_none")]
     last_status_line: Option<&'a str>,
+    /// The other goose server whose agent serves the session, so clients can
+    /// send the user there instead of starting a second agent.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    agent_elsewhere: Option<AgentOwner>,
 }
 
 impl<'a> From<&'a Session> for SessionMeta<'a> {
@@ -79,6 +84,7 @@ impl<'a> From<&'a Session> for SessionMeta<'a> {
             staged_prompt: StagedPromptState::from_extension_data(&session.extension_data)
                 .map(|staged| staged.text),
             last_status_line: None,
+            agent_elsewhere: None,
         }
     }
 }
@@ -120,17 +126,19 @@ pub(super) fn session_response_meta(
 }
 
 pub(super) fn build_session_info(session: Session, active_run: bool) -> SessionInfo {
-    build_session_info_with_status(session, active_run, None)
+    build_session_info_with_status(session, active_run, None, None)
 }
 
 pub(super) fn build_session_info_with_status(
     session: Session,
     active_run: bool,
     last_status_line: Option<&str>,
+    agent_elsewhere: Option<AgentOwner>,
 ) -> SessionInfo {
     let mut session_meta = SessionMeta::from(&session);
     session_meta.active_run = active_run;
     session_meta.last_status_line = last_status_line;
+    session_meta.agent_elsewhere = agent_elsewhere;
     let meta = session_meta_map(session_meta);
     let mut info = SessionInfo::new(SessionId::new(session.id), session.working_dir)
         .updated_at(session.updated_at.to_rfc3339())

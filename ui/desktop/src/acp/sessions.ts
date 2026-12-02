@@ -31,6 +31,23 @@ interface GooseSessionInfoMeta {
   activeRun?: boolean;
   stagedPrompt?: string;
   lastStatusLine?: string;
+  agentElsewhere?: AgentOwner;
+}
+
+// Shared by the backend's RUNNING_IN_ANOTHER_INSTANCE and AGENT_IN_ANOTHER_INSTANCE
+// refusals, which reach the client only as error text.
+const HELD_BY_ANOTHER_INSTANCE = 'in another goose instance';
+
+/** Whether a load or prompt error says another goose instance has the chat. */
+export function isHeldByAnotherInstance(error: string): boolean {
+  return error.includes(HELD_BY_ANOTHER_INSTANCE);
+}
+
+/** The goose server, other than this window's, whose agent serves a session. */
+export interface AgentOwner {
+  pid: number;
+  /** When the app that started that server launched; it also picks the tint. */
+  launchedAt?: number;
 }
 
 export interface SessionListItem {
@@ -52,6 +69,12 @@ export interface SessionListItem {
   activeRun?: boolean;
   /** The `STATUS:` line the agent closed its latest reply with, if any. */
   lastStatusLine?: string;
+  /**
+   * Set while another goose instance runs this session's agent. Opening the
+   * session here would start a second agent on the same conversation, so the
+   * backend refuses to load it.
+   */
+  agentElsewhere?: AgentOwner;
 }
 
 export interface SessionListPage {
@@ -144,6 +167,7 @@ function sessionInfoToListItem(s: SessionInfo): SessionListItem {
     sessionType: meta.sessionType,
     activeRun: meta.activeRun,
     lastStatusLine: meta.lastStatusLine,
+    agentElsewhere: meta.agentElsewhere,
   };
 }
 

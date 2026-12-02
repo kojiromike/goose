@@ -276,6 +276,12 @@ mod tests {
             other.run_lock_held("session-1"),
             "a turn running in another server must show as running"
         );
+        assert_eq!(
+            other.agent_elsewhere("session-1"),
+            Some(crate::acp::agent_lock::AgentOwner::unknown()),
+            "a turn held only by the run lock still marks the session as live elsewhere"
+        );
+        assert_eq!(running.agent_elsewhere("session-1"), None);
         let refused = other
             .test_start_active_run("session-1", "run-2".to_string())
             .await

@@ -1,3 +1,4 @@
+use crate::acp::agent_lock::{self, AgentOwner};
 use crate::acp::custom_notifications::*;
 use crate::acp::custom_requests::*;
 pub(super) use crate::acp::response_builder::{
@@ -285,6 +286,9 @@ fn already_running_error(run_id: String) -> agent_client_protocol::Error {
 pub(crate) const RUNNING_IN_ANOTHER_INSTANCE: &str =
     "This chat has a turn running in another goose instance. Open it there, or wait for the turn to finish.";
 
+pub(crate) const AGENT_IN_ANOTHER_INSTANCE: &str =
+    "This chat's agent is live in another goose instance. Open it there, or end it there first.";
+
 #[derive(Clone, Debug, Default)]
 pub struct AcpBuiltinSelection {
     pub defaults: Vec<String>,
@@ -361,6 +365,7 @@ pub struct AcpConnection {
     out_of_band_message_tx: std::sync::OnceLock<mpsc::UnboundedSender<OutOfBandMessage>>,
     self_ref: OnceCell<Weak<AcpConnection>>,
     run_lock_dir: PathBuf,
+    agent_lock_dir: PathBuf,
     run_locks: RunLocks,
     thinking_effort_update_tx: mpsc::UnboundedSender<String>,
     thinking_effort_update_rx: Mutex<Option<mpsc::UnboundedReceiver<String>>>,
@@ -981,6 +986,15 @@ impl AcpConnection {
         run_lock::is_held(&self.run_lock_dir, session_id)
     }
 
+    /// The other goose server whose agent serves the session, if one does. A goose
+    /// from before agent locks shows only through the run lock of a turn in progress.
+    pub(super) fn agent_elsewhere(&self, session_id: &str) -> Option<AgentOwner> {
+        agent_lock::holder_elsewhere(&self.agent_lock_dir, session_id).or_else(|| {
+            (!self.has_active_run(session_id) && self.run_lock_held(session_id))
+                .then(AgentOwner::unknown)
+        })
+    }
+
     /// Takes the session's cross-process run lock for `run_id`, refusing when another
     /// goose instance holds it.
     async fn acquire_run_lock(
@@ -1150,7 +1164,12 @@ impl AcpConnection {
 
     pub async fn new(options: AcpConnectionOptions) -> Result<Self> {
         let services = options.services;
-        let run_lock_dir = run_lock::lock_dir(&services.session_manager.storage().data_dir());
+        let data_dir = services.session_manager.storage().data_dir();
+        let run_lock_dir = run_lock::lock_dir(&data_dir);
+        let agent_lock_dir = agent_lock::lock_dir(&data_dir);
+        services
+            .providers
+            .enable_agent_locks(agent_lock_dir.clone());
         let provider_inventory =
             ProviderInventoryService::new(services.session_manager.storage().clone());
         let (thinking_effort_update_tx, thinking_effort_update_rx) = mpsc::unbounded_channel();
@@ -1172,6 +1191,7 @@ impl AcpConnection {
             out_of_band_message_tx: std::sync::OnceLock::new(),
             self_ref: OnceCell::new(),
             run_lock_dir,
+            agent_lock_dir,
             run_locks: Arc::default(),
             thinking_effort_update_tx,
             thinking_effort_update_rx: Mutex::new(Some(thinking_effort_update_rx)),

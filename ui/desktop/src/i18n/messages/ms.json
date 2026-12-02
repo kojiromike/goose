@@ -20,6 +20,12 @@
   "acpReadinessPanel.connectionNotChecked": {
     "defaultMessage": "Semak sambungan akaun anda sebelum meneruskan."
   },
+  "agentElsewhere.inInstance": {
+    "defaultMessage": "Aktif dalam goose yang dilancarkan {time}"
+  },
+  "agentElsewhere.inOtherInstance": {
+    "defaultMessage": "Aktif dalam goose lain"
+  },
   "announcementModal.gotIt": {
     "defaultMessage": "Faham!"
   },
@@ -2614,6 +2620,9 @@
   },
   "navigation.itemSkills": {
     "defaultMessage": "Kemahiran"
+  },
+  "navigationPanel.agentElsewhere": {
+    "defaultMessage": "“{name}”: {where}. Membukanya di sini akan memulakan ejen kedua, jadi tukar ke tetingkap itu atau tamatkan sembang di sana dahulu."
   },
   "navigationPanel.archive": {
     "defaultMessage": "Arkibkan"

@@ -20,6 +20,12 @@
   "acpReadinessPanel.connectionNotChecked": {
     "defaultMessage": "Check your account connection before continuing."
   },
+  "agentElsewhere.inInstance": {
+    "defaultMessage": "Live in the goose launched {time}"
+  },
+  "agentElsewhere.inOtherInstance": {
+    "defaultMessage": "Live in another goose"
+  },
   "announcementModal.gotIt": {
     "defaultMessage": "Got it!"
   },
@@ -2614,6 +2620,9 @@
   },
   "navigation.itemSkills": {
     "defaultMessage": "Skills"
+  },
+  "navigationPanel.agentElsewhere": {
+    "defaultMessage": "“{name}”: {where}. Opening it here would start a second agent, so switch to that window, or end the chat there first."
   },
   "navigationPanel.archive": {
     "defaultMessage": "Archive"

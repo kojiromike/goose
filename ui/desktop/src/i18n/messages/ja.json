@@ -20,6 +20,12 @@
   "acpReadinessPanel.connectionNotChecked": {
     "defaultMessage": "続行する前にアカウントの接続を確認してください。"
   },
+  "agentElsewhere.inInstance": {
+    "defaultMessage": "{time} に起動した goose で稼働中"
+  },
+  "agentElsewhere.inOtherInstance": {
+    "defaultMessage": "別の goose で稼働中"
+  },
   "announcementModal.gotIt": {
     "defaultMessage": "了解しました"
   },
@@ -2614,6 +2620,9 @@
   },
   "navigation.itemSkills": {
     "defaultMessage": "スキル"
+  },
+  "navigationPanel.agentElsewhere": {
+    "defaultMessage": "「{name}」: {where}。ここで開くと 2 つ目のエージェントが起動するため、そのウィンドウに切り替えるか、先にそちらでチャットを終了してください。"
   },
   "navigationPanel.archive": {
     "defaultMessage": "アーカイブ"
