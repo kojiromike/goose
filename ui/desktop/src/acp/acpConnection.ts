@@ -29,6 +29,7 @@ type AcpConnection = {
 type AcpRecoveryListener = (recovering: boolean) => void;
 
 const ACP_INITIALIZE_TIMEOUT_MS = 10_000;
+const ACP_RESUME_PROBE_TIMEOUT_MS = 3_000;
 const ACP_RECONNECT_BASE_DELAY_MS = 500;
 const ACP_RECONNECT_MAX_DELAY_MS = 30_000;
 const ACP_V1_PROTOCOL_VERSION: 1 = PROTOCOL_VERSION;
@@ -48,7 +49,19 @@ export async function getAcpInitializeResponse(): Promise<InitializeResponse> {
 }
 
 export function reconnectAcpAfterSystemResume(): void {
-  recoverConnection(true);
+  const connection = currentConnection;
+  if (!connection) {
+    recoverConnection(true);
+    return;
+  }
+
+  // Keep a connection that survived sleep. Closing it drops every prompt run it carries
+  // while the agents behind those runs keep working with no client to report to.
+  void isConnectionResponsive(connection).then((responsive) => {
+    if (!responsive && currentConnection === connection) {
+      recoverConnection(true);
+    }
+  });
 }
 
 export function isAcpRecovering(): boolean {
@@ -182,6 +195,18 @@ async function openConnection(generation: number): Promise<AcpConnection> {
     client.connection.close(error);
     throw error;
   }
+}
+
+async function isConnectionResponsive(connection: AcpConnection): Promise<boolean> {
+  const probe = withTimeout(
+    connection.client.goose.preferencesRead_unstable({ keys: [] }),
+    ACP_RESUME_PROBE_TIMEOUT_MS,
+    `ACP resume probe timed out after ${ACP_RESUME_PROBE_TIMEOUT_MS}ms`
+  );
+  return probe.then(
+    () => true,
+    () => false
+  );
 }
 
 async function retryWithBackoff(generation: number): Promise<AcpConnection> {
