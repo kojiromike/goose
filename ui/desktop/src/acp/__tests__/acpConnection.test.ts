@@ -3,6 +3,7 @@ import { GOOSE_SERVE_EXITED_USER_MESSAGE } from '../../gooseServeLeaseRegistry';
 
 const mockClientFactory = vi.hoisted(() => {
   const initialize = vi.fn();
+  const probe = vi.fn();
   type MockStream = object;
   type MockClient = {
     connection: {
@@ -10,7 +11,7 @@ const mockClientFactory = vi.hoisted(() => {
       closed: Promise<void>;
       close: ReturnType<typeof vi.fn>;
     };
-    goose: Record<string, never>;
+    goose: { preferencesRead_unstable: typeof probe };
   };
   const instances: Array<{ client: MockClient; resolveClosed: () => void }> = [];
   const connectGooseAcpClient = vi.fn((_stream: MockStream): MockClient => {
@@ -24,13 +25,13 @@ const mockClientFactory = vi.hoisted(() => {
         closed,
         close: vi.fn(),
       },
-      goose: {},
+      goose: { preferencesRead_unstable: probe },
     };
     instances.push({ client, resolveClosed });
     return client;
   });
 
-  return { connectGooseAcpClient, initialize, instances };
+  return { connectGooseAcpClient, initialize, instances, probe };
 });
 
 const transport = vi.hoisted(() => ({
@@ -55,6 +56,7 @@ describe('ACP connection ownership', () => {
     vi.resetModules();
     vi.spyOn(Math, 'random').mockReturnValue(0.5);
     mockClientFactory.initialize.mockReset().mockResolvedValue({});
+    mockClientFactory.probe.mockReset().mockResolvedValue({ values: [] });
     mockClientFactory.instances.length = 0;
     transport.createWebSocketStream.mockReset().mockImplementation(() => ({
       readable: {},
@@ -177,15 +179,69 @@ describe('ACP connection ownership', () => {
     expect(mockClientFactory.instances).toHaveLength(1);
   });
 
-  it('reconnects immediately after system resume', async () => {
+  it('keeps a responsive connection after system resume', async () => {
+    const { getAcpClient, isAcpRecovering, reconnectAcpAfterSystemResume } =
+      await import('../acpConnection');
+    const client = await getAcpClient();
+    reconnectAcpAfterSystemResume();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(mockClientFactory.probe).toHaveBeenCalledOnce();
+    expect(isAcpRecovering()).toBe(false);
+    expect(mockClientFactory.instances[0].client.connection.close).not.toHaveBeenCalled();
+    expect(mockClientFactory.instances).toHaveLength(1);
+    await expect(getAcpClient()).resolves.toBe(client);
+  });
+
+  it('reconnects immediately after system resume when the connection fails the probe', async () => {
+    mockClientFactory.probe.mockRejectedValueOnce(new Error('ACP connection closed'));
     const { getAcpClient, reconnectAcpAfterSystemResume } = await import('../acpConnection');
     await getAcpClient();
     reconnectAcpAfterSystemResume();
-    const reconnected = getAcpClient();
-    await reconnected;
+    await vi.advanceTimersByTimeAsync(0);
+    await getAcpClient();
 
     expect(mockClientFactory.instances[0].client.connection.close).toHaveBeenCalledOnce();
     expect(mockClientFactory.instances).toHaveLength(2);
+  });
+
+  it('reconnects after system resume when the probe gets no answer', async () => {
+    mockClientFactory.probe.mockReturnValueOnce(new Promise(() => undefined));
+    const { getAcpClient, reconnectAcpAfterSystemResume } = await import('../acpConnection');
+    await getAcpClient();
+    reconnectAcpAfterSystemResume();
+
+    await vi.advanceTimersByTimeAsync(2_999);
+    expect(mockClientFactory.instances).toHaveLength(1);
+
+    await vi.advanceTimersByTimeAsync(1);
+    await getAcpClient();
+
+    expect(mockClientFactory.instances[0].client.connection.close).toHaveBeenCalledOnce();
+    expect(mockClientFactory.instances).toHaveLength(2);
+  });
+
+  it('leaves recovery to the close handler when the connection closes during the probe', async () => {
+    let rejectProbe: (error: Error) => void = () => undefined;
+    mockClientFactory.probe.mockReturnValueOnce(
+      new Promise((_, reject) => {
+        rejectProbe = reject;
+      })
+    );
+    const { getAcpClient, reconnectAcpAfterSystemResume } = await import('../acpConnection');
+    await getAcpClient();
+    reconnectAcpAfterSystemResume();
+
+    mockClientFactory.instances[0].resolveClosed();
+    rejectProbe(new Error('ACP connection closed'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(mockClientFactory.instances).toHaveLength(1);
+
+    await vi.advanceTimersByTimeAsync(250);
+    await getAcpClient();
+
+    expect(mockClientFactory.instances).toHaveLength(2);
+    expect(transport.createWebSocketStream).toHaveBeenCalledTimes(2);
   });
 
   it('does nothing on system resume before ACP has been used', async () => {
@@ -203,12 +259,13 @@ describe('ACP connection ownership', () => {
       .mockResolvedValueOnce({})
       .mockRejectedValueOnce(new Error('network is not ready'))
       .mockResolvedValueOnce({});
+    mockClientFactory.probe.mockRejectedValueOnce(new Error('ACP connection closed'));
     const { getAcpClient, reconnectAcpAfterSystemResume } = await import('../acpConnection');
     await getAcpClient();
 
     reconnectAcpAfterSystemResume();
+    await vi.advanceTimersByTimeAsync(0);
     const reconnected = getAcpClient();
-    await Promise.resolve();
     expect(mockClientFactory.instances).toHaveLength(2);
 
     await vi.advanceTimersByTimeAsync(249);
