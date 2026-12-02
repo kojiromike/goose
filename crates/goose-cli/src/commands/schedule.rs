@@ -6,7 +6,7 @@ use goose::scheduler::{
     SchedulerError,
 };
 use goose::session::SessionManager;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 fn validate_cron_expression(cron: &str) -> Result<()> {
@@ -91,10 +91,21 @@ pub async fn handle_schedule_add(
     schedule_id: String,
     cron: Option<String>,
     at: Option<String>,
+    dir: Option<PathBuf>,
     recipe_source_arg: String, // This is expected to be a file path by the Scheduler
     params: Vec<(String, String)>,
 ) -> Result<()> {
     let run_at = at.as_deref().map(parse_run_at).transpose()?;
+    let working_dir = dir
+        .map(|dir| {
+            let dir =
+                std::fs::canonicalize(&dir).with_context(|| format!("--dir {}", dir.display()))?;
+            if !dir.is_dir() {
+                bail!("--dir {} is not a directory", dir.display());
+            }
+            Ok(dir)
+        })
+        .transpose()?;
     let cron = cron.unwrap_or_default();
     match run_at {
         Some(run_at) => {
@@ -123,6 +134,7 @@ pub async fn handle_schedule_add(
         process_start_time: None,
         parameters: params,
         recipe_base_dir: None,
+        working_dir,
     };
 
     let scheduler_storage_path =
@@ -198,10 +210,13 @@ pub async fn handle_schedule_list() -> Result<()> {
                 None => format!("Cron: {}", job.cron),
             };
             println!(
-                "- ID: {}\n  Status: {}\n  {}\n  Recipe Source (in store): {}\n  Last Run: {}",
+                "- ID: {}\n  Status: {}\n  {}\n  Working Dir: {}\n  Recipe Source (in store): {}\n  Last Run: {}",
                 job.id,
                 status,
                 timing,
+                job.working_dir
+                    .as_ref()
+                    .map_or_else(|| "home directory".to_string(), |dir| dir.display().to_string()),
                 job.source, // This source is now the path within scheduled_recipes_dir
                 job.last_run
                     .map_or_else(|| "Never".to_string(), |dt| dt.to_rfc3339())

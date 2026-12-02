@@ -524,6 +524,7 @@ impl Scheduler {
                         process_start_time: None,
                         parameters: vec![],
                         recipe_base_dir: None,
+                        working_dir: None,
                     };
                     self.add_scheduled_job(job, false).await
                 }
@@ -1047,6 +1048,24 @@ impl Scheduler {
     }
 }
 
+/// goose's own working directory is wherever the desktop started it (the last chat's directory),
+/// so a scheduled run never inherits it: it uses the job's directory, or else the home directory.
+fn job_working_dir(job: &ScheduledJob) -> PathBuf {
+    if let Some(dir) = job.working_dir.as_ref() {
+        if dir.is_dir() {
+            return dir.clone();
+        }
+        tracing::warn!(
+            "Working directory {} of scheduled job '{}' is gone; using the home directory",
+            dir.display(),
+            job.id
+        );
+    }
+    dirs::home_dir()
+        .or_else(|| std::env::current_dir().ok())
+        .unwrap_or_else(|| PathBuf::from("/"))
+}
+
 #[allow(clippy::too_many_lines)]
 async fn execute_job(
     job: ScheduledJob,
@@ -1083,10 +1102,11 @@ async fn execute_job(
         resolve_provider_and_model_config(Config::global(), None, recipe.settings.as_ref()).await?;
     let model_config = model_config.with_cache_ttl_clamped();
 
+    let working_dir = job_working_dir(&job);
     let session = services
         .session_manager
         .create_session(
-            std::env::current_dir()?,
+            working_dir.clone(),
             format!("Scheduled job: {}", job.id),
             SessionType::Scheduled,
             GooseMode::Auto,
@@ -1097,7 +1117,7 @@ async fn execute_job(
         let mut extensions = resolve_extensions_for_new_session(recipe.extensions.as_deref(), None);
         if recipe.extensions.is_none() {
             extensions.extend(crate::plugins::mcp_servers::enabled_plugin_mcp_servers(
-                std::env::current_dir().ok().as_deref(),
+                Some(working_dir.as_path()),
             ));
         }
         for ext in &extensions {
@@ -1447,6 +1467,7 @@ mod tests {
             process_start_time: None,
             parameters: vec![],
             recipe_base_dir: None,
+            working_dir: None,
         };
 
         scheduler
@@ -1506,6 +1527,7 @@ mod tests {
             process_start_time: None,
             parameters: vec![],
             recipe_base_dir: None,
+            working_dir: None,
         };
 
         let error = scheduler.add_scheduled_job(job, true).await.unwrap_err();
@@ -1539,6 +1561,7 @@ mod tests {
             process_start_time: None,
             parameters: vec![],
             recipe_base_dir: None,
+            working_dir: None,
         };
 
         scheduler.add_scheduled_job(job, true).await.unwrap();
@@ -1587,6 +1610,7 @@ mod tests {
             process_start_time: None,
             parameters: vec![],
             recipe_base_dir: None,
+            working_dir: None,
         };
         scheduler.add_scheduled_job(job, false).await.unwrap();
         let original_uuid = scheduler.jobs.lock().await["update_job"].0;
@@ -1656,6 +1680,7 @@ mod tests {
             process_start_time: None,
             parameters: vec![],
             recipe_base_dir: None,
+            working_dir: None,
         };
 
         scheduler.add_scheduled_job(job, true).await.unwrap();
@@ -1719,6 +1744,7 @@ mod tests {
             process_start_time: None,
             parameters: vec![],
             recipe_base_dir: None,
+            working_dir: None,
         };
         scheduler.add_scheduled_job(job, true).await.unwrap();
 
@@ -1788,6 +1814,7 @@ mod tests {
             process_start_time: None,
             parameters: vec![],
             recipe_base_dir: None,
+            working_dir: None,
         };
 
         scheduler.add_scheduled_job(job, true).await.unwrap();
@@ -1843,6 +1870,7 @@ mod tests {
             process_start_time: None,
             parameters: vec![],
             recipe_base_dir: None,
+            working_dir: None,
         };
 
         scheduler.add_scheduled_job(job, true).await.unwrap();
@@ -1873,6 +1901,7 @@ mod tests {
             process_start_time: None,
             parameters: vec![],
             recipe_base_dir: None,
+            working_dir: None,
         };
 
         scheduler
@@ -1921,6 +1950,7 @@ mod tests {
             process_start_time: None,
             parameters: vec![],
             recipe_base_dir: None,
+            working_dir: None,
         };
 
         scheduler.add_scheduled_job(job, false).await.unwrap();
@@ -1975,6 +2005,7 @@ mod tests {
             process_start_time: Some(started_at),
             parameters: vec![],
             recipe_base_dir: None,
+            working_dir: None,
         };
         fs::write(
             &storage_path,
@@ -2033,6 +2064,7 @@ mod tests {
             process_start_time: None,
             parameters: vec![],
             recipe_base_dir: None,
+            working_dir: None,
         };
 
         let error = scheduler.add_scheduled_job(job, true).await.unwrap_err();
@@ -2058,12 +2090,17 @@ mod tests {
             process_start_time: None,
             parameters: vec![],
             recipe_base_dir: None,
+            working_dir: None,
         }
     }
 
     fn offline_provider_env(root: &Path) -> env_lock::EnvGuard<'static> {
         env_lock::lock_env([
             ("GOOSE_PATH_ROOT", Some(root.to_str().unwrap().to_string())),
+            (
+                "HOME",
+                Some(root.join("home").to_str().unwrap().to_string()),
+            ),
             ("GOOSE_PROVIDER", Some("openai".to_string())),
             ("GOOSE_MODEL", Some("gpt-4o".to_string())),
             ("OPENAI_API_KEY", Some("fake-openai-no-keyring".to_string())),
@@ -2145,6 +2182,59 @@ mod tests {
         let persisted: Vec<ScheduledJob> =
             serde_json::from_str(&fs::read_to_string(&storage_path).unwrap()).unwrap();
         assert!(persisted.is_empty());
+    }
+
+    #[tokio::test]
+    async fn scheduled_run_starts_in_the_jobs_working_dir_or_else_home() {
+        let temp_dir = tempdir().unwrap();
+        let _guard = offline_provider_env(temp_dir.path());
+        let home = temp_dir.path().join("home");
+        let project = temp_dir.path().join("project");
+        fs::create_dir(&home).unwrap();
+        fs::create_dir(&project).unwrap();
+        let session_manager = Arc::new(SessionManager::new(temp_dir.path().to_path_buf()));
+        let scheduler = Scheduler::new(
+            temp_dir.path().join("schedule.json"),
+            session_manager.clone(),
+        )
+        .await
+        .unwrap();
+        let _services = attach_services(&scheduler, &session_manager);
+
+        let run_at = Utc::now() + chrono::Duration::seconds(1);
+        for (id, working_dir) in [
+            ("in-project", Some(project.clone())),
+            ("unset", None),
+            ("gone", Some(temp_dir.path().join("gone"))),
+        ] {
+            let mut job = one_time_job(id, &create_test_recipe(temp_dir.path(), id), run_at);
+            job.working_dir = working_dir;
+            scheduler.add_scheduled_job(job, true).await.unwrap();
+        }
+        tokio::time::timeout(Duration::from_secs(10), async {
+            while !scheduler.list_scheduled_jobs().await.is_empty() {
+                sleep(Duration::from_millis(200)).await;
+            }
+        })
+        .await
+        .expect("all three one-time jobs should run within 10 seconds");
+
+        let mut started_in: Vec<(String, PathBuf)> = session_manager
+            .list_sessions_by_types(&[SessionType::Scheduled])
+            .await
+            .unwrap()
+            .into_iter()
+            .map(|session| (session.schedule_id.unwrap(), session.working_dir))
+            .collect();
+        started_in.sort();
+        assert_eq!(
+            started_in,
+            vec![
+                ("gone".to_string(), home.clone()),
+                ("in-project".to_string(), project),
+                ("unset".to_string(), home),
+            ]
+        );
     }
 
     #[tokio::test]

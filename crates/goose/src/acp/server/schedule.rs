@@ -13,6 +13,7 @@ use crate::recipe::Recipe;
 use crate::scheduler::{ScheduledJob, SchedulerError, ValidatedScheduleRecipe};
 use crate::scheduler_trait::SchedulerTrait;
 use chrono::{DateTime, Utc};
+use std::path::PathBuf;
 use std::sync::Arc;
 
 fn validate_schedule_id(id: &str) -> Result<(), agent_client_protocol::Error> {
@@ -68,6 +69,26 @@ fn parse_schedule_timing(
         _ => Err(agent_client_protocol::Error::invalid_params()
             .data("Set exactly one of cron and runAt")),
     }
+}
+
+fn parse_working_dir(
+    working_dir: Option<String>,
+) -> Result<Option<PathBuf>, agent_client_protocol::Error> {
+    let Some(working_dir) = working_dir.filter(|dir| !dir.trim().is_empty()) else {
+        return Ok(None);
+    };
+    let path = PathBuf::from(working_dir.trim());
+    if !path.is_absolute() {
+        return Err(agent_client_protocol::Error::invalid_params().data(format!(
+            "workingDir {} must be an absolute path",
+            path.display()
+        )));
+    }
+    if !path.is_dir() {
+        return Err(agent_client_protocol::Error::invalid_params()
+            .data(format!("workingDir {} is not a directory", path.display())));
+    }
+    Ok(Some(path))
 }
 
 fn schedule_not_found_or_internal(error: SchedulerError) -> agent_client_protocol::Error {
@@ -149,6 +170,9 @@ fn scheduled_job_to_dto(job: ScheduledJob) -> ScheduledJobDto {
         paused: job.paused,
         current_session_id: job.current_session_id,
         job_start_time: job.process_start_time.map(|value| value.to_rfc3339()),
+        working_dir: job
+            .working_dir
+            .map(|dir| dir.to_string_lossy().into_owned()),
     }
 }
 
@@ -205,6 +229,7 @@ impl AcpConnection {
         let id = req.id.trim().to_string();
         validate_schedule_id(&id)?;
         let (cron, run_at) = parse_schedule_timing(req.cron, req.run_at)?;
+        let working_dir = parse_working_dir(req.working_dir)?;
 
         let recipe = Recipe::try_from(req.recipe).map_err(|e| {
             agent_client_protocol::Error::invalid_params().data(format!("recipe: {e}"))
@@ -230,6 +255,7 @@ impl AcpConnection {
             process_start_time: None,
             parameters: vec![],
             recipe_base_dir: None,
+            working_dir,
         };
 
         scheduler
@@ -453,6 +479,7 @@ mod tests {
             recipe: recipe.try_into().unwrap(),
             cron: Some("0 0 0 * * *".to_string()),
             run_at: None,
+            working_dir: None,
         }
     }
 
@@ -515,6 +542,9 @@ mod tests {
         let mut request = create_schedule_request("pickup", "pick up the work");
         request.cron = None;
         request.run_at = Some("2999-12-07T09:00:00-05:00".to_string());
+        let project = root.path().join("project");
+        std::fs::create_dir(&project).unwrap();
+        request.working_dir = Some(project.to_string_lossy().into_owned());
 
         let created = connection.on_create_schedule(request).await.unwrap();
 
@@ -528,6 +558,36 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(listed.jobs[0].run_at, created.job.run_at);
+        assert_eq!(
+            listed.jobs[0].working_dir.as_deref(),
+            project.to_str(),
+            "the job keeps the directory it was created with"
+        );
+    }
+
+    #[test]
+    fn working_dir_must_be_an_existing_absolute_directory() {
+        let root = tempfile::tempdir().unwrap();
+        assert_eq!(parse_working_dir(None).unwrap(), None);
+        assert_eq!(parse_working_dir(Some("  ".to_string())).unwrap(), None);
+        assert_eq!(
+            parse_working_dir(Some(root.path().to_string_lossy().into_owned())).unwrap(),
+            Some(root.path().to_path_buf())
+        );
+        let file = root.path().join("file");
+        std::fs::write(&file, "").unwrap();
+        for dir in [
+            "relative/dir".to_string(),
+            root.path().join("missing").to_string_lossy().into_owned(),
+            file.to_string_lossy().into_owned(),
+        ] {
+            let error = parse_working_dir(Some(dir.clone())).unwrap_err();
+            assert_eq!(
+                error.code,
+                agent_client_protocol::Error::invalid_params().code,
+                "{dir}"
+            );
+        }
     }
 
     #[tokio::test]
@@ -565,6 +625,7 @@ mod tests {
                 recipe: Default::default(),
                 cron: Some("0 0 0 * * *".to_string()),
                 run_at: None,
+                working_dir: None,
             })
             .await
             .expect_err("schedule creation must be unsupported");

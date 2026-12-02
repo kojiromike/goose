@@ -2138,6 +2138,10 @@ export type ScheduledJobDto = {
     paused: boolean;
     currentSessionId?: string | null;
     jobStartTime?: string | null;
+    /**
+     * Directory the job's sessions start in. Unset means the home directory.
+     */
+    workingDir?: string | null;
 };
 
 /**
@@ -2214,6 +2218,11 @@ export type CreateScheduleRequest_unstable = {
      * it starts. The job is removed after it runs; its session stays.
      */
     runAt?: string | null;
+    /**
+     * Absolute path of an existing directory for the job's sessions to start in. Unset means
+     * the home directory.
+     */
+    workingDir?: string | null;
 };
 
 export type CreateScheduleResponse_unstable = {

@@ -190,6 +190,10 @@ pub struct ScheduledJob {
     /// against the source tree rather than the scheduler's internal storage directory.
     #[serde(default)]
     pub recipe_base_dir: Option<String>,
+    /// Directory the job's sessions start in. When unset they start in the home directory,
+    /// never in goose's own working directory, which the desktop picks from the last chat.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub working_dir: Option<PathBuf>,
 }
 
 impl ScheduledJob {

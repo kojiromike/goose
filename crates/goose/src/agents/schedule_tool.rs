@@ -205,6 +205,7 @@ impl ScheduleTool {
             process_start_time: None,
             parameters: vec![],
             recipe_base_dir,
+            working_dir: None,
         };
 
         match scheduler

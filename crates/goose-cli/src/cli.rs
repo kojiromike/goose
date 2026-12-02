@@ -636,6 +636,12 @@ enum SchedulerCommand {
         at: Option<String>,
         #[arg(
             long,
+            value_name = "DIR",
+            help = "Directory the job's sessions start in (default: your home directory)"
+        )]
+        dir: Option<PathBuf>,
+        #[arg(
+            long,
             help = "Recipe source (path to file, or base64 encoded recipe string)"
         )]
         recipe_source: String,
@@ -2322,9 +2328,10 @@ async fn handle_schedule_command(command: SchedulerCommand) -> Result<()> {
             schedule_id,
             cron,
             at,
+            dir,
             recipe_source,
             params,
-        } => handle_schedule_add(schedule_id, cron, at, recipe_source, params).await,
+        } => handle_schedule_add(schedule_id, cron, at, dir, recipe_source, params).await,
         SchedulerCommand::List {} => handle_schedule_list().await,
         SchedulerCommand::Remove { schedule_id } => handle_schedule_remove(schedule_id).await,
         SchedulerCommand::Sessions { schedule_id, limit } => {

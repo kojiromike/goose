@@ -5139,6 +5139,13 @@
             "string",
             "null"
           ]
+        },
+        "workingDir": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Directory the job's sessions start in. Unset means the home directory."
         }
       },
       "required": [
@@ -5261,6 +5268,13 @@
             "null"
           ],
           "description": "RFC 3339 time to run the job once. If goose is not running then, the job runs as soon as\nit starts. The job is removed after it runs; its session stays."
+        },
+        "workingDir": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Absolute path of an existing directory for the job's sessions to start in. Unset means\nthe home directory."
         }
       },
       "required": [
