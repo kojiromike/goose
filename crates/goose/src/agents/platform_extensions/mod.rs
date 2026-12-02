@@ -1,3 +1,4 @@
+pub mod a2a_peers;
 mod registry;
 pub(crate) use registry::is_platform;
 pub use registry::PlatformExtensions;
@@ -211,6 +212,21 @@ pub static PLATFORM_EXTENSIONS: Lazy<HashMap<&'static str, PlatformExtensionDef>
                 hidden: false,
                 acp_bridged: true,
                 client_factory: |ctx| Some(Box::new(orchestrator::OrchestratorClient::new(ctx).unwrap())),
+            },
+        );
+
+        map.insert(
+            a2a_peers::EXTENSION_NAME,
+            PlatformExtensionDef {
+                name: a2a_peers::EXTENSION_NAME,
+                display_name: "A2A Agents",
+                description:
+                    "Ask other agents over the A2A protocol, such as the agents configured under A2A_PEERS",
+                default_enabled: true,
+                unprefixed_tools: false,
+                hidden: false,
+                acp_bridged: true,
+                client_factory: |ctx| Some(Box::new(a2a_peers::A2aPeersClient::new(ctx).unwrap())),
             },
         );
 
