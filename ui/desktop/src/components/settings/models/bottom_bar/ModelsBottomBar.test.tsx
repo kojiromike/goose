@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { fireEvent, render, type RenderOptions, screen } from '@testing-library/react';
+import { fireEvent, render, type RenderOptions, screen, waitFor } from '@testing-library/react';
 import ModelsBottomBar from './ModelsBottomBar';
 import { IntlTestWrapper } from '../../../../i18n/test-utils';
 
@@ -14,12 +14,18 @@ let mockCurrentProvider: string | null = 'config-provider';
 const mockGetProviders = vi.fn();
 const mockOnModelChanged = vi.fn();
 const mockPreventCloseAutoFocus = vi.fn();
+const mockChangeModel = vi.fn();
 
 vi.mock('../../../ModelAndProviderContext', () => ({
   useModelAndProvider: () => ({
     currentModel: mockCurrentModel,
     currentProvider: mockCurrentProvider,
+    changeModel: mockChangeModel,
   }),
+}));
+
+vi.mock('../../../../acp/providers', () => ({
+  acpReadThinkingEffort: vi.fn().mockResolvedValue(null),
 }));
 
 vi.mock('../../../ConfigContext', () => ({
@@ -70,10 +76,12 @@ vi.mock('../../../ui/dropdown-menu', () => ({
   DropdownMenuItem: ({
     children,
     onSelect,
+    onClick,
   }: {
     children: React.ReactNode;
     onSelect?: () => void;
-  }) => <button onClick={onSelect}>{children}</button>,
+    onClick?: () => void;
+  }) => <button onClick={onSelect ?? onClick}>{children}</button>,
   DropdownMenuSeparator: () => null,
 }));
 
@@ -254,5 +262,39 @@ describe('ModelsBottomBar', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Complete model menu close' }));
     expect(screen.getByTestId('switch-model-modal')).toBeInTheDocument();
     expect(mockPreventCloseAutoFocus).toHaveBeenCalledOnce();
+  });
+
+  it('keeps a pick made before any chat exists for the next chat instead of saving a default', async () => {
+    vi.mocked(window.electron.getSetting).mockImplementation((key: string) =>
+      Promise.resolve(
+        key === 'recentModels' ? [{ provider: 'other-provider', model: 'other-model' }] : undefined
+      )
+    );
+    const onNextChatModelChange = vi.fn();
+
+    renderWithIntl(
+      <ModelsBottomBar
+        sessionId={null}
+        dropdownRef={createDropdownRef()}
+        setView={vi.fn()}
+        onModelChanged={mockOnModelChanged}
+        onNextChatModelChange={onNextChatModelChange}
+        disabled={false}
+      />
+    );
+
+    fireEvent.click(await screen.findByText(/Display other-model/));
+
+    await waitFor(() =>
+      expect(onNextChatModelChange).toHaveBeenCalledWith({
+        name: 'other-model',
+        provider: 'other-provider',
+      })
+    );
+    expect(mockChangeModel).not.toHaveBeenCalled();
+    expect(mockOnModelChanged).toHaveBeenCalledWith({
+      model: 'other-model',
+      provider: 'other-provider',
+    });
   });
 });

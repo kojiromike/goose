@@ -11,6 +11,7 @@ import { LocalMessageStorage } from '../utils/localMessageStorage';
 import { DirSwitcher } from './bottom_menu/DirSwitcher';
 import { GitBranchIndicator } from './GitBranchIndicator';
 import ModelsBottomBar from './settings/models/bottom_bar/ModelsBottomBar';
+import type Model from './settings/models/modelInterface';
 import { BottomMenuExtensionSelection } from './bottom_menu/BottomMenuExtensionSelection';
 import { cn } from '../utils';
 import { useModelAndProvider } from './ModelAndProviderContext';
@@ -198,6 +199,7 @@ interface ChatInputProps {
   latestInference?: Message['metadata']['inference'] | null;
   nextChatExtensionDraft?: NextChatExtensionDraft;
   onNextChatExtensionDraftChange?: (draft: NextChatExtensionDraft) => void;
+  onNextChatModelChange?: (model: Model) => void;
   liveVoice?: ChatInputLiveVoice;
   appendQuote?: string | null;
   onAppendQuoteConsumed?: () => void;
@@ -238,6 +240,7 @@ export default function ChatInput({
   latestInference,
   nextChatExtensionDraft,
   onNextChatExtensionDraftChange,
+  onNextChatModelChange,
   liveVoice,
   appendQuote,
   onAppendQuoteConsumed,
@@ -1682,6 +1685,7 @@ export default function ChatInput({
               sessionProvider={effectiveProvider}
               latestInference={latestInference}
               onModelChanged={setModelOverride}
+              onNextChatModelChange={onNextChatModelChange}
               sessionLoaded={sessionLoaded}
               disabled={isSubmissionBusy || queueProcessingBlocked}
             />

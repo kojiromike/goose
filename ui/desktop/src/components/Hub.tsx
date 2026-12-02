@@ -17,6 +17,8 @@ import { ChatState } from '../types/chatState';
 import 'react-toastify/dist/ReactToastify.css';
 import { View, ViewOptions } from '../utils/navigationUtils';
 import { useConfig } from './ConfigContext';
+import { useModelAndProvider } from './ModelAndProviderContext';
+import type Model from './settings/models/modelInterface';
 import { getEffectiveWorkingDir, getInitialWorkingDir } from '../utils/workingDir';
 import { createSession } from '../sessions';
 import LoadingGoose from './LoadingGoose';
@@ -71,6 +73,9 @@ export default function Hub({
     useState<LiveVoiceAvailabilityResponse_unstable | null>(null);
   const [nextChatExtensionDraft, setNextChatExtensionDraft] =
     useState<NextChatExtensionDraft | null>(null);
+  // A pick here belongs to the chat about to start. Only Settings changes the default model.
+  const [nextChatModel, setNextChatModel] = useState<Model | null>(null);
+  const { changeModel } = useModelAndProvider();
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const { time, meridiem, hour } = useClock();
 
@@ -163,6 +168,9 @@ export default function Hub({
         : await getEffectiveWorkingDir(initialWorkingDir);
       const session = await createSession(dir, sessionOptions);
       setNextChatExtensionDraft(null);
+      if (nextChatModel) {
+        await changeModel(session.id, nextChatModel);
+      }
       return session;
     } catch (error) {
       console.error('Failed to create session:', error);
@@ -257,6 +265,7 @@ export default function Hub({
             inputRef={inputRef}
             nextChatExtensionDraft={draftForMenu}
             onNextChatExtensionDraftChange={handleNextChatExtensionDraftChange}
+            onNextChatModelChange={setNextChatModel}
             liveVoice={{
               availability: isCreatingSession ? null : liveVoiceAvailability,
               phase: 'idle',

@@ -22,6 +22,7 @@ type ChatInputCapture = {
     start: () => Promise<void>;
   };
   onNextChatExtensionDraftChange?: (draft: { selectedNames: Set<string> }) => void;
+  onNextChatModelChange?: (model: { name: string; provider: string }) => void;
 };
 
 type Session = Awaited<ReturnType<typeof createSession>>;
@@ -37,6 +38,7 @@ const liveVoice: LiveVoiceController = {
 };
 
 const captured = vi.hoisted(() => ({ chatInput: null as ChatInputCapture | null }));
+const mockChangeModel = vi.hoisted(() => vi.fn());
 
 vi.mock('./ChatInput', () => ({
   default: (props: ChatInputCapture) => {
@@ -52,6 +54,10 @@ vi.mock('./ConfigContext', () => ({
 }));
 
 vi.mock('../sessions', () => ({ createSession: vi.fn() }));
+
+vi.mock('./ModelAndProviderContext', () => ({
+  useModelAndProvider: () => ({ changeModel: mockChangeModel }),
+}));
 
 vi.mock('../utils/workingDir', () => ({
   getInitialWorkingDir: () => '/tmp/goose',
@@ -131,6 +137,35 @@ describe('Hub', () => {
       });
     }
   );
+
+  it('applies a model picked before the chat exists to that chat, not to the default', async () => {
+    vi.mocked(createSession).mockResolvedValue({ id: 'session-1' } as Session);
+    mockChangeModel.mockResolvedValue(true);
+    const setView = vi.fn();
+    renderHub({ current: '' }, setView);
+    const picked = { name: 'claude-opus-5-5[1m]', provider: 'claude-acp' };
+
+    await waitFor(() => expect(captured.chatInput).not.toBeNull());
+    await act(async () => captured.chatInput?.onNextChatModelChange?.(picked));
+    await submit();
+
+    expect(mockChangeModel).toHaveBeenCalledTimes(1);
+    expect(mockChangeModel).toHaveBeenCalledWith('session-1', picked);
+    expect(mockChangeModel.mock.invocationCallOrder[0]).toBeLessThan(
+      setView.mock.invocationCallOrder[0]
+    );
+  });
+
+  it('leaves the model alone when nothing was picked before the chat started', async () => {
+    vi.mocked(createSession).mockResolvedValue({ id: 'session-1' } as Session);
+    renderHub({ current: '' });
+
+    await waitFor(() => expect(captured.chatInput).not.toBeNull());
+    await submit();
+
+    expect(createSession).toHaveBeenCalled();
+    expect(mockChangeModel).not.toHaveBeenCalled();
+  });
 
   it('requests Live voice availability again after ACP recovers', async () => {
     let recoveryChanged: ((recovering: boolean) => void) | undefined;

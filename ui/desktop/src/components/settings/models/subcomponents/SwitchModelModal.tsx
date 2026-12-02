@@ -248,6 +248,8 @@ type SwitchModelModalProps = {
   titleOverride?: string;
   sessionModel?: string | null;
   sessionProvider?: string | null;
+  /** Keeps a pick for a chat that does not exist yet, instead of saving it as the default. */
+  onNextChatModelChange?: (model: Model) => void;
 };
 export const SwitchModelModal = ({
   sessionId,
@@ -258,6 +260,7 @@ export const SwitchModelModal = ({
   titleOverride,
   sessionModel,
   sessionProvider,
+  onNextChatModelChange,
 }: SwitchModelModalProps) => {
   const intl = useIntl();
 
@@ -424,7 +427,12 @@ export const SwitchModelModal = ({
         acpSaveThinkingEffort(effort).catch(console.warn);
       }
 
-      const success = await changeModel(sessionId, modelObj);
+      let success = true;
+      if (onNextChatModelChange) {
+        onNextChatModelChange(modelObj);
+      } else {
+        success = await changeModel(sessionId, modelObj);
+      }
       if (success) {
         trackModelChanged(modelObj.provider || '', modelObj.name);
         if (currentModel && currentProvider) {

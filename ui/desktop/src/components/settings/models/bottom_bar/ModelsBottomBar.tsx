@@ -11,6 +11,7 @@ import {
   DropdownMenuTrigger,
 } from '../../../ui/dropdown-menu';
 import { getProviderMetadata, fetchModelReasoning } from '../modelInterface';
+import type Model from '../modelInterface';
 import { getModelDisplayName } from '../predefinedModelsUtils';
 import { acpReadThinkingEffort } from '../../../../acp/providers';
 
@@ -65,6 +66,8 @@ interface ModelsBottomBarProps {
   sessionProvider?: string | null;
   latestInference?: Message['metadata']['inference'] | null;
   onModelChanged: (override: { model: string; provider: string }) => void;
+  /** Keeps a pick for a chat that does not exist yet, instead of saving it as the default. */
+  onNextChatModelChange?: (model: Model) => void;
   sessionLoaded?: boolean;
   disabled: boolean;
 }
@@ -79,6 +82,7 @@ export default function ModelsBottomBar({
   sessionProvider,
   latestInference,
   onModelChanged,
+  onNextChatModelChange,
   sessionLoaded,
   disabled,
 }: ModelsBottomBarProps) {
@@ -208,7 +212,12 @@ export default function ModelsBottomBar({
           request_params: { thinking_effort: savedEffort ?? 'off' },
         }
       : { name: recent.model, provider: recent.provider };
-    const success = await changeModel(sessionId, modelArg);
+    let success = true;
+    if (onNextChatModelChange) {
+      onNextChatModelChange(modelArg);
+    } else {
+      success = await changeModel(sessionId, modelArg);
+    }
     if (success) {
       trackModelChanged(recent.provider, recent.model);
       if (previousModel && previousProvider) {
@@ -324,6 +333,7 @@ export default function ModelsBottomBar({
           sessionModel={currentModel}
           sessionProvider={currentProvider}
           onModelSelected={(model, provider) => handleModelSelected(model, provider)}
+          onNextChatModelChange={onNextChatModelChange}
         />
       ) : null}
 
