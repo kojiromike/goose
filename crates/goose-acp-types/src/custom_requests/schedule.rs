@@ -23,6 +23,9 @@ pub struct ScheduledJobDto {
     pub current_session_id: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub job_start_time: Option<String>,
+    /// Directory the job's sessions start in. Unset means the home directory.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub working_dir: Option<String>,
 }
 
 /// List scheduled recipe jobs.
@@ -54,6 +57,10 @@ pub struct CreateScheduleRequest {
     /// it starts. The job is removed after it runs; its session stays.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub run_at: Option<String>,
+    /// Absolute path of an existing directory for the job's sessions to start in. Unset means
+    /// the home directory.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub working_dir: Option<String>,
 }
 
 #[derive(Debug, Default, Clone, Serialize, Deserialize, JsonSchema, JsonRpcResponse)]
