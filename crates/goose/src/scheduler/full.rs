@@ -194,7 +194,7 @@ fn remove_scheduler_owned_recipe(storage_path: &Path, job: &ScheduledJob) {
     if let Err(e) = fs::remove_file(recipe_path) {
         if e.kind() != io::ErrorKind::NotFound {
             tracing::error!(
-                "Failed to remove recipe for one-time job '{}': {}",
+                "Failed to remove the recipe copy of job '{}': {}",
                 job.id,
                 e
             );
@@ -741,10 +741,10 @@ impl Scheduler {
         id: &str,
         remove_recipe: bool,
     ) -> Result<(), SchedulerError> {
-        let (job_uuid, recipe_path) = {
+        let (job_uuid, job) = {
             let mut jobs_guard = self.jobs.lock().await;
             match jobs_guard.remove(id) {
-                Some((uuid, job)) => (uuid, job.source.clone()),
+                Some((uuid, job)) => (uuid, job),
                 None => return Err(SchedulerError::JobNotFound(id.to_string())),
             }
         };
@@ -755,10 +755,12 @@ impl Scheduler {
             .map_err(|e| SchedulerError::SchedulerInternalError(e.to_string()))?;
 
         if remove_recipe {
-            let path = Path::new(&recipe_path);
+            let path = Path::new(&job.source);
             if path.exists() {
                 fs::remove_file(path)?;
             }
+        } else {
+            remove_scheduler_owned_recipe(&self.storage_path, &job);
         }
 
         persist_jobs(&self.storage_path, &self.jobs).await?;
@@ -1925,6 +1927,51 @@ mod tests {
         assert!(
             !recipe_path.exists(),
             "Recipe should be deleted when remove_recipe is true"
+        );
+    }
+
+    #[tokio::test]
+    async fn removing_a_job_deletes_only_the_schedulers_own_recipe_copy() {
+        let temp_dir = tempdir().unwrap();
+        let storage_path = temp_dir.path().join("schedule.json");
+        let recipe_path = create_test_recipe(temp_dir.path(), "copied");
+        let session_manager = Arc::new(SessionManager::new(temp_dir.path().to_path_buf()));
+        let scheduler = Scheduler::new(storage_path, session_manager).await.unwrap();
+
+        let mut job = one_time_job(
+            "copied",
+            &recipe_path,
+            Utc::now() + chrono::Duration::days(1),
+        );
+        scheduler
+            .add_scheduled_job(job.clone(), true)
+            .await
+            .unwrap();
+        let recipe_copy = PathBuf::from(&scheduler.list_scheduled_jobs().await[0].source);
+        assert_eq!(
+            recipe_copy.parent(),
+            Some(temp_dir.path().join("scheduled_recipes").as_path())
+        );
+
+        scheduler
+            .remove_scheduled_job("copied", false)
+            .await
+            .unwrap();
+        assert!(
+            !recipe_copy.exists(),
+            "the scheduler's copy goes with the job"
+        );
+        assert!(recipe_path.exists(), "the user's recipe stays");
+
+        job.id = "in-place".to_string();
+        scheduler.add_scheduled_job(job, false).await.unwrap();
+        scheduler
+            .remove_scheduled_job("in-place", false)
+            .await
+            .unwrap();
+        assert!(
+            recipe_path.exists(),
+            "a recipe the scheduler did not copy is never deleted"
         );
     }
 
