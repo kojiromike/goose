@@ -124,6 +124,7 @@ mod manage_sessions;
 mod message_meta;
 mod new_session;
 mod onboarding;
+mod peer_sessions;
 mod prompts;
 mod providers;
 mod recipe;

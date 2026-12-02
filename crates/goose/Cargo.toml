@@ -249,6 +249,9 @@ image = { version = "0.24.9", default-features = false, features = ["png", "jpeg
 subtle = { version = "2.5", default-features = false, features = ["std"] }
 gethostname = "1.1.0"
 boa_engine = { version = "0.22", default-features = false, optional = true, features = ["fuzz"] }
+a2a = { version = "0.4", package = "a2a-lf" }
+a2a-server = { version = "0.6", package = "a2a-server-lf", default-features = false }
+a2a-client = { version = "0.3", package = "a2a-client-lf", default-features = false }
 
 [target.'cfg(target_os = "windows")'.dependencies]
 winapi = { workspace = true, features = ["accctrl", "aclapi", "fileapi", "handleapi", "jobapi2", "minwinbase", "processthreadsapi", "sddl", "securitybaseapi", "synchapi", "winbase", "winerror"] }

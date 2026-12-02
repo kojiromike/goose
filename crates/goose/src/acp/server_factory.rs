@@ -8,7 +8,7 @@ use crate::config::paths::Paths;
 use crate::session::SessionManager;
 use crate::source_roots::SourceRoot;
 use anyhow::Result;
-use std::sync::Arc;
+use std::sync::{Arc, Weak};
 use tokio::sync::OnceCell;
 use tracing::info;
 
@@ -29,6 +29,7 @@ pub struct AcpServer {
     data_dir: std::path::PathBuf,
     services: OnceCell<Arc<StateMachineServices>>,
     live_voice: std::sync::OnceLock<Arc<LiveVoiceService>>,
+    connections: std::sync::Mutex<Vec<Weak<AcpConnection>>>,
 }
 
 impl AcpServer {
@@ -39,6 +40,7 @@ impl AcpServer {
             data_dir,
             services: OnceCell::new(),
             live_voice: std::sync::OnceLock::new(),
+            connections: std::sync::Mutex::new(Vec::new()),
         }
     }
 
@@ -88,8 +90,25 @@ impl AcpServer {
     }
 
     pub async fn create_connection(&self) -> Result<Arc<AcpConnection>> {
-        self.create_connection_with_session_cwd(self.config.session_cwd.clone())
-            .await
+        let connection = self
+            .create_connection_with_session_cwd(self.config.session_cwd.clone())
+            .await?;
+        let mut connections = self.connections.lock().unwrap();
+        connections.retain(|connection| connection.strong_count() > 0);
+        connections.push(Arc::downgrade(&connection));
+        Ok(connection)
+    }
+
+    /// The most recently connected local client, which is the one the user is
+    /// looking at. Roaming connections are left out: their user is elsewhere.
+    pub(crate) fn client_connection(&self) -> Option<Arc<AcpConnection>> {
+        self.connections
+            .lock()
+            .unwrap()
+            .iter()
+            .rev()
+            .filter_map(Weak::upgrade)
+            .find(|connection| connection.has_client())
     }
 
     /// Create an agent whose sessions use `session_cwd` instead of this
@@ -137,6 +156,7 @@ impl AcpServer {
             data_dir,
             services: OnceCell::new(),
             live_voice: std::sync::OnceLock::new(),
+            connections: std::sync::Mutex::new(Vec::new()),
         }
     }
 }

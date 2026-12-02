@@ -1,3 +1,5 @@
+#[cfg(feature = "acp-http")]
+pub mod a2a;
 mod activity;
 mod common;
 mod handoff;
