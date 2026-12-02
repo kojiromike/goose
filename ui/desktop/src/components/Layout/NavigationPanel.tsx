@@ -37,6 +37,7 @@ import {
 import { AppEvents } from '../../constants/events';
 import { InlineEditText } from '../common/InlineEditText';
 import { describeSessionActivity, formatWakeTime, SessionIndicators } from '../SessionIndicators';
+import { AgentElsewhereMarker, describeAgentElsewhere } from '../AgentElsewhereMarker';
 import { SessionSwitcher } from '../SessionSwitcher';
 import { useKeyboardShortcuts } from '../../hooks/useKeyboardShortcuts';
 import { formatShortcutCompact } from '../settings/keyboard/KeyboardShortcutsSection';
@@ -50,6 +51,7 @@ import {
 } from '../../utils/sessionSwitcher';
 import {
   acpArchiveSession,
+  acpGetSessionListItem,
   acpUnarchiveSession,
   acpCloseSession,
   acpDeleteSession,
@@ -243,6 +245,11 @@ const i18n = defineMessages({
   notLive: {
     id: 'navigationPanel.notLive',
     defaultMessage: '“{name}” has no running agent to end',
+  },
+  agentElsewhere: {
+    id: 'navigationPanel.agentElsewhere',
+    defaultMessage:
+      '“{name}”: {where}. Opening it here would start a second agent, so switch to that window, or end the chat there first.',
   },
   snoozedUntilCheckBack: {
     id: 'navigationPanel.snoozedUntilCheckBack',
@@ -556,6 +563,7 @@ const SessionRow: React.FC<SessionRowProps> = ({
               <title>{intl.formatMessage(i18n.archivedMarker)}</title>
             </Archive>
           )}
+          {session.agentElsewhere && <AgentElsewhereMarker owner={session.agentElsewhere} />}
           <SessionIndicators activity={activity} now={now} snooze={snooze} />
           <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
             <DropdownMenuTrigger asChild>
@@ -986,12 +994,39 @@ export const Navigation: React.FC<{
   const [isChatsExpanded, setIsChatsExpanded] = useState(true);
   const [collapsedProjects, setCollapsedProjects] = useState<Set<string>>(new Set());
 
-  const openSession = useCallback(
+  const open = useCallback(
     (sessionId: string) => {
       clearUnread(sessionId);
       handleSessionClick(sessionId);
     },
     [clearUnread, handleSessionClick]
+  );
+
+  // The list's marker may be stale (the other instance may have ended the chat
+  // since), so a marked chat is checked again before it is refused.
+  const openSession = useCallback(
+    (sessionId: string) => {
+      const listed = recentSessions.find(({ id }) => id === sessionId);
+      if (!listed?.agentElsewhere) {
+        open(sessionId);
+        return;
+      }
+      void acpGetSessionListItem(sessionId)
+        .catch(() => listed)
+        .then((current) => {
+          if (!current.agentElsewhere) {
+            open(sessionId);
+            return;
+          }
+          toast.info(
+            intl.formatMessage(i18n.agentElsewhere, {
+              name: current.name || intl.formatMessage(i18n.untitledSession),
+              where: describeAgentElsewhere(intl, current.agentElsewhere),
+            })
+          );
+        });
+    },
+    [recentSessions, open, intl]
   );
 
   const [recentlyOpened, setRecentlyOpened] = useState<string[]>([]);
@@ -1035,8 +1070,10 @@ export const Navigation: React.FC<{
       visibleSessionsByProject.length > 1
         ? visibleSessionsByProject
             .filter((group) => !collapsedProjects.has(group.path))
-            .flatMap((group) => group.sessions.map((session) => session.id))
-        : visibleSessions.map((session) => session.id),
+            .flatMap((group) => group.sessions)
+            .filter((session) => !session.agentElsewhere)
+            .map((session) => session.id)
+        : visibleSessions.filter((session) => !session.agentElsewhere).map((session) => session.id),
     [visibleSessions, visibleSessionsByProject, collapsedProjects]
   );
 

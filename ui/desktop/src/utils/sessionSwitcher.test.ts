@@ -81,6 +81,20 @@ describe('rankSwitcherEntries', () => {
     ]);
   });
 
+  it('ranks sessions live in another instance last, even ones needing approval', () => {
+    const elsewhere = { agentElsewhere: { pid: 42, launchedAt: 1 } };
+    const entries = [
+      entry('elsewhereApproval', 0, { state: 'waiting', reason: 'approval' }, elsewhere),
+      { ...entry('snoozed', 5), snooze: { at: 0 } },
+      entry('idle', 10),
+    ];
+    expect(ids(rankSwitcherEntries(entries, undefined, []))).toEqual([
+      'idle',
+      'snoozed',
+      'elsewhereApproval',
+    ]);
+  });
+
   it('ranks snoozed sessions below working ones, unless they need approval', () => {
     const entries = [
       {

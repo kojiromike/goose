@@ -20,6 +20,12 @@
   "acpReadinessPanel.connectionNotChecked": {
     "defaultMessage": "Devam etmeden önce hesap bağlantınızı kontrol edin."
   },
+  "agentElsewhere.inInstance": {
+    "defaultMessage": "{time} başlatılan goose'ta etkin"
+  },
+  "agentElsewhere.inOtherInstance": {
+    "defaultMessage": "Başka bir goose'ta etkin"
+  },
   "announcementModal.gotIt": {
     "defaultMessage": "Anladım!"
   },
@@ -2614,6 +2620,9 @@
   },
   "navigation.itemSkills": {
     "defaultMessage": "Beceriler"
+  },
+  "navigationPanel.agentElsewhere": {
+    "defaultMessage": "“{name}”: {where}. Burada açmak ikinci bir ajan başlatır; o pencereye geçin veya önce sohbeti orada sonlandırın."
   },
   "navigationPanel.archive": {
     "defaultMessage": "Arşivle"

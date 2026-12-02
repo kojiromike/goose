@@ -20,6 +20,12 @@
   "acpReadinessPanel.connectionNotChecked": {
     "defaultMessage": "請先檢查帳戶連線，然後再繼續。"
   },
+  "agentElsewhere.inInstance": {
+    "defaultMessage": "在 {time} 啟動的 goose 中執行"
+  },
+  "agentElsewhere.inOtherInstance": {
+    "defaultMessage": "在另一個 goose 中執行"
+  },
   "announcementModal.gotIt": {
     "defaultMessage": "知道了！"
   },
@@ -2614,6 +2620,9 @@
   },
   "navigation.itemSkills": {
     "defaultMessage": "技能"
+  },
+  "navigationPanel.agentElsewhere": {
+    "defaultMessage": "「{name}」：{where}。在這裡開啟會啟動第二個代理，請切換到那個視窗，或先在那裡結束該聊天。"
   },
   "navigationPanel.archive": {
     "defaultMessage": "封存"

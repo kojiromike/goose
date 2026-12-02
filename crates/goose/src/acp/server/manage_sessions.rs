@@ -179,7 +179,12 @@ impl AcpConnection {
             .internal_err()?
             .remove(&session.id);
         Ok(GetSessionInfoResponse {
-            session: build_session_info_with_status(session, active_run, status_line.as_deref()),
+            session: build_session_info_with_status(
+                session,
+                active_run,
+                status_line.as_deref(),
+                self.agent_elsewhere(session_id),
+            ),
         })
     }
 

@@ -20,6 +20,12 @@
   "acpReadinessPanel.connectionNotChecked": {
     "defaultMessage": "Проверьте подключение учетной записи, прежде чем продолжить."
   },
+  "agentElsewhere.inInstance": {
+    "defaultMessage": "Активен в goose, запущенном {time}"
+  },
+  "agentElsewhere.inOtherInstance": {
+    "defaultMessage": "Активен в другом goose"
+  },
   "announcementModal.gotIt": {
     "defaultMessage": "Понятно!"
   },
@@ -2614,6 +2620,9 @@
   },
   "navigation.itemSkills": {
     "defaultMessage": "Навыки"
+  },
+  "navigationPanel.agentElsewhere": {
+    "defaultMessage": "«{name}»: {where}. Если открыть его здесь, запустится второй агент, поэтому переключитесь на то окно или сначала завершите чат там."
   },
   "navigationPanel.archive": {
     "defaultMessage": "Архивировать"

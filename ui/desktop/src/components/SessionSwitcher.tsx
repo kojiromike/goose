@@ -9,6 +9,7 @@ import { matchesAccelerator } from '../utils/acceleratorMatch';
 import type { KeyboardShortcuts } from '../utils/settings';
 import { formatShortcutCompact } from './settings/keyboard/KeyboardShortcutsSection';
 import { describeSessionActivity, SessionIndicators } from './SessionIndicators';
+import { AgentElsewhereMarker, describeAgentElsewhere } from './AgentElsewhereMarker';
 import { snoozeChoices } from './snoozeChoices';
 
 const i18n = defineMessages({
@@ -275,7 +276,12 @@ export const SessionSwitcher: React.FC<SessionSwitcherProps> = ({
                     index === selectedIndex && 'bg-background-tertiary'
                   )}
                 >
-                  <span className="truncate text-text-primary">
+                  <span
+                    className={cn(
+                      'truncate',
+                      session.agentElsewhere ? 'text-text-tertiary' : 'text-text-primary'
+                    )}
+                  >
                     {session.name || intl.formatMessage(i18n.untitledSession)}
                   </span>
                   {session.workingDir && (
@@ -284,6 +290,14 @@ export const SessionSwitcher: React.FC<SessionSwitcherProps> = ({
                     </span>
                   )}
                   <span className="ml-auto flex flex-shrink-0 items-center gap-2">
+                    {session.agentElsewhere && (
+                      <>
+                        <span className="text-xs text-text-secondary">
+                          {describeAgentElsewhere(intl, session.agentElsewhere)}
+                        </span>
+                        <AgentElsewhereMarker owner={session.agentElsewhere} />
+                      </>
+                    )}
                     {(activity.state !== 'idle' || snooze) && (
                       <span className="text-xs text-text-secondary">
                         {describeSessionActivity(intl, activity, now, snooze)}

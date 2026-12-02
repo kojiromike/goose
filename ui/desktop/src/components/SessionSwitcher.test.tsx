@@ -73,6 +73,14 @@ describe('SessionSwitcher', () => {
     Element.prototype.scrollIntoView = vi.fn();
   });
 
+  it('names the other instance on a session whose agent lives there', () => {
+    const elsewhere = entry('x', 'Running elsewhere');
+    elsewhere.session.agentElsewhere = { pid: 42 };
+    renderSwitcher({ entries: [elsewhere] });
+    expect(screen.getByText('Live in another goose')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Live in another goose' })).toBeInTheDocument();
+  });
+
   it('opens the first entry on Enter', () => {
     const { input, onSelect, onOpenChange } = renderSwitcher();
     fireEvent.keyDown(input, { key: 'Enter' });

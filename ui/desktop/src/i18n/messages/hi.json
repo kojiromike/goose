@@ -20,6 +20,12 @@
   "acpReadinessPanel.connectionNotChecked": {
     "defaultMessage": "आगे बढ़ने से पहले अपने खाते का कनेक्शन जाँचें।"
   },
+  "agentElsewhere.inInstance": {
+    "defaultMessage": "{time} पर शुरू हुए goose में सक्रिय"
+  },
+  "agentElsewhere.inOtherInstance": {
+    "defaultMessage": "किसी अन्य goose में सक्रिय"
+  },
   "announcementModal.gotIt": {
     "defaultMessage": "समझ गया!"
   },
@@ -2614,6 +2620,9 @@
   },
   "navigation.itemSkills": {
     "defaultMessage": "कौशल"
+  },
+  "navigationPanel.agentElsewhere": {
+    "defaultMessage": "“{name}”: {where}। इसे यहाँ खोलने से दूसरा एजेंट शुरू हो जाएगा, इसलिए उस विंडो पर जाएँ या पहले वहीं चैट समाप्त करें।"
   },
   "navigationPanel.archive": {
     "defaultMessage": "संग्रहित करें"

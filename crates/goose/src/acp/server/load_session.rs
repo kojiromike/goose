@@ -386,6 +386,11 @@ impl AcpConnection {
             return Err(agent_client_protocol::Error::invalid_params()
                 .data(super::RUNNING_IN_ANOTHER_INSTANCE));
         }
+        // A load builds the session's agent, and one is already live elsewhere.
+        if self.agent_elsewhere(&session_id_str).is_some() {
+            return Err(agent_client_protocol::Error::invalid_params()
+                .data(super::AGENT_IN_ANOTHER_INSTANCE));
+        }
 
         let mut session = self
             .services

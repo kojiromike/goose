@@ -1194,6 +1194,8 @@ const createChat = async (
         tls: true,
         env: {
           GOOSE_PATH_ROOT: appConfig.GOOSE_PATH_ROOT as string | undefined,
+          // Names this instance to other instances on the same session store.
+          GOOSE_INSTANCE_LAUNCHED_AT: String(appConfig.GOOSE_LAUNCHED_AT),
         },
         loginShellPath,
         isPackaged: app.isPackaged,
