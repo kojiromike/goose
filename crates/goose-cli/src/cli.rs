@@ -1783,6 +1783,7 @@ async fn handle_serve_command(args: ServeCommandArgs) -> Result<()> {
     if let Err(error) = server.start_scheduler().await {
         warn!("Scheduler failed to start; scheduled jobs will not run until a client connects: {error}");
     }
+    goose::acp::a2a::spawn_if_configured(server.clone());
     #[cfg(feature = "roaming")]
     let roam_share = if roam {
         Some(spawn_roam_share(server.clone()))
