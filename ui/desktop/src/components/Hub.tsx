@@ -19,6 +19,7 @@ import { View, ViewOptions } from '../utils/navigationUtils';
 import { useConfig } from './ConfigContext';
 import { useModelAndProvider } from './ModelAndProviderContext';
 import { ResumeProviderSessionModal } from './sessions/ResumeProviderSessionModal';
+import type Model from './settings/models/modelInterface';
 import { getEffectiveWorkingDir, getInitialWorkingDir } from '../utils/workingDir';
 import { createSession } from '../sessions';
 import LoadingGoose from './LoadingGoose';
@@ -73,7 +74,7 @@ export default function Hub({
   const { state } = useLocation();
   const initialWorkingDir = (state as { workingDir?: string } | null)?.workingDir;
   const { extensionsList } = useConfig();
-  const { currentProvider } = useModelAndProvider();
+  const { currentProvider, changeModel } = useModelAndProvider();
   const [workingDir, setWorkingDir] = useState(initialWorkingDir ?? getInitialWorkingDir());
   const userSelectedWorkingDirRef = useRef(false);
   const [isCreatingSession, setIsCreatingSession] = useState(false);
@@ -82,6 +83,8 @@ export default function Hub({
     useState<LiveVoiceAvailabilityResponse_unstable | null>(null);
   const [nextChatExtensionDraft, setNextChatExtensionDraft] =
     useState<NextChatExtensionDraft | null>(null);
+  // A pick here belongs to the chat about to start. Only Settings changes the default model.
+  const [nextChatModel, setNextChatModel] = useState<Model | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const { time, meridiem, hour } = useClock();
 
@@ -184,6 +187,9 @@ export default function Hub({
         resumeAcpSessionId ? { ...sessionOptions, resumeAcpSessionId } : sessionOptions
       );
       setNextChatExtensionDraft(null);
+      if (nextChatModel) {
+        await changeModel(session.id, nextChatModel);
+      }
       return session;
     } catch (error) {
       console.error('Failed to create session:', error);
@@ -293,6 +299,7 @@ export default function Hub({
             inputRef={inputRef}
             nextChatExtensionDraft={draftForMenu}
             onNextChatExtensionDraftChange={handleNextChatExtensionDraftChange}
+            onNextChatModelChange={setNextChatModel}
             liveVoice={{
               availability: isCreatingSession ? null : liveVoiceAvailability,
               phase: 'idle',
