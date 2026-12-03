@@ -2735,6 +2735,9 @@
   "navigationPanel.snoozedUntilCheckBack": {
     "defaultMessage": "“{name}” को {time} तक स्नूज़ किया गया"
   },
+  "navigationPanel.snoozedUntilRestart": {
+    "defaultMessage": "“{name}” को Goose के पुनः आरंभ होने तक स्नूज़ किया गया"
+  },
   "navigationPanel.snoozedUntilWaitEnds": {
     "defaultMessage": "“{name}” को प्रतीक्षा खत्म होने तक स्नूज़ किया गया"
   },
@@ -4193,6 +4196,9 @@
   "sessionIndicators.snoozedUntil": {
     "defaultMessage": "{time} तक या नई गतिविधि तक स्नूज़ किया गया"
   },
+  "sessionIndicators.snoozedUntilRestart": {
+    "defaultMessage": "Goose के पुनः आरंभ होने या नई गतिविधि तक स्नूज़ किया गया"
+  },
   "sessionIndicators.stalled": {
     "defaultMessage": "अटका हुआ: कोई प्रगति नहीं, {minutes, plural, one {# मिनट से} other {# मिनट से}}"
   },
@@ -4763,6 +4769,9 @@
   "snoozeChoices.suggested": {
     "defaultMessage": "{time} तक (सत्र का जाँच समय)"
   },
+  "snoozeChoices.suggestedRestart": {
+    "defaultMessage": "Goose के पुनः आरंभ होने तक (सत्र का जाँच समय)"
+  },
   "snoozeChoices.tenMinutes": {
     "defaultMessage": "10 मिनट के लिए ({time})"
   },
@@ -4777,6 +4786,9 @@
   },
   "snoozeChoices.untilActivity": {
     "defaultMessage": "नई गतिविधि तक"
+  },
+  "snoozeChoices.untilRestart": {
+    "defaultMessage": "Goose के पुनः आरंभ होने तक"
   },
   "spellcheckToggle.description": {
     "defaultMessage": "चैट इनपुट में वर्तनी जांचें. प्रभावी होने के लिए पुनरारंभ की आवश्यकता है।"

@@ -2735,6 +2735,9 @@
   "navigationPanel.snoozedUntilCheckBack": {
     "defaultMessage": "“{name}” en veille jusqu’à {time}"
   },
+  "navigationPanel.snoozedUntilRestart": {
+    "defaultMessage": "“{name}” en veille jusqu’au redémarrage de Goose"
+  },
   "navigationPanel.snoozedUntilWaitEnds": {
     "defaultMessage": "“{name}” en veille jusqu’à la fin de l’attente"
   },
@@ -4193,6 +4196,9 @@
   "sessionIndicators.snoozedUntil": {
     "defaultMessage": "En veille jusqu’à {time} ou une nouvelle activité"
   },
+  "sessionIndicators.snoozedUntilRestart": {
+    "defaultMessage": "En veille jusqu’au redémarrage de Goose ou une nouvelle activité"
+  },
   "sessionIndicators.stalled": {
     "defaultMessage": "Bloquée : aucun progrès depuis {minutes, plural, one {# minute} other {# minutes}}"
   },
@@ -4763,6 +4769,9 @@
   "snoozeChoices.suggested": {
     "defaultMessage": "Jusqu’à {time} (heure de contrôle de la session)"
   },
+  "snoozeChoices.suggestedRestart": {
+    "defaultMessage": "Jusqu’au redémarrage de Goose (heure de contrôle de la session)"
+  },
   "snoozeChoices.tenMinutes": {
     "defaultMessage": "Pendant 10 minutes ({time})"
   },
@@ -4777,6 +4786,9 @@
   },
   "snoozeChoices.untilActivity": {
     "defaultMessage": "Jusqu’à une nouvelle activité"
+  },
+  "snoozeChoices.untilRestart": {
+    "defaultMessage": "Jusqu’au redémarrage de Goose"
   },
   "spellcheckToggle.description": {
     "defaultMessage": "Vérifier l'orthographe dans le champ de saisie de la discussion. Nécessite un redémarrage pour prendre effet."

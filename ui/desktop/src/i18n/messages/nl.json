@@ -2735,6 +2735,9 @@
   "navigationPanel.snoozedUntilCheckBack": {
     "defaultMessage": "“{name}” uitgesteld tot {time}"
   },
+  "navigationPanel.snoozedUntilRestart": {
+    "defaultMessage": "“{name}” uitgesteld tot Goose opnieuw start"
+  },
   "navigationPanel.snoozedUntilWaitEnds": {
     "defaultMessage": "“{name}” uitgesteld tot het wachten voorbij is"
   },
@@ -4193,6 +4196,9 @@
   "sessionIndicators.snoozedUntil": {
     "defaultMessage": "Uitgesteld tot {time} of nieuwe activiteit"
   },
+  "sessionIndicators.snoozedUntilRestart": {
+    "defaultMessage": "Uitgesteld tot Goose opnieuw start of er nieuwe activiteit is"
+  },
   "sessionIndicators.stalled": {
     "defaultMessage": "{minutes,plural,one{Vastgelopen: al # minuut geen voortgang} other{Vastgelopen: al # minuten geen voortgang}}"
   },
@@ -4763,6 +4769,9 @@
   "snoozeChoices.suggested": {
     "defaultMessage": "Tot {time} (terugkomtijd van de sessie)"
   },
+  "snoozeChoices.suggestedRestart": {
+    "defaultMessage": "Tot Goose opnieuw start (terugkomtijd van de sessie)"
+  },
   "snoozeChoices.tenMinutes": {
     "defaultMessage": "10 minuten ({time})"
   },
@@ -4777,6 +4786,9 @@
   },
   "snoozeChoices.untilActivity": {
     "defaultMessage": "Tot er nieuwe activiteit is"
+  },
+  "snoozeChoices.untilRestart": {
+    "defaultMessage": "Tot Goose opnieuw start"
   },
   "spellcheckToggle.description": {
     "defaultMessage": "Controleer de spelling in het chatveld. Werkt pas na een herstart."

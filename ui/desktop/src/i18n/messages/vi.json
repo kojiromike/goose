@@ -2735,6 +2735,9 @@
   "navigationPanel.snoozedUntilCheckBack": {
     "defaultMessage": "Đã tạm ẩn “{name}” đến {time}"
   },
+  "navigationPanel.snoozedUntilRestart": {
+    "defaultMessage": "Đã tạm ẩn “{name}” cho đến khi Goose khởi động lại"
+  },
   "navigationPanel.snoozedUntilWaitEnds": {
     "defaultMessage": "Đã tạm ẩn “{name}” đến khi chờ xong"
   },
@@ -4193,6 +4196,9 @@
   "sessionIndicators.snoozedUntil": {
     "defaultMessage": "Đã tạm ẩn đến {time} hoặc khi có hoạt động mới"
   },
+  "sessionIndicators.snoozedUntilRestart": {
+    "defaultMessage": "Đã tạm ẩn cho đến khi Goose khởi động lại hoặc có hoạt động mới"
+  },
   "sessionIndicators.stalled": {
     "defaultMessage": "Bị kẹt: không có tiến triển trong {minutes, plural, one {# phút} other {# phút}}"
   },
@@ -4763,6 +4769,9 @@
   "snoozeChoices.suggested": {
     "defaultMessage": "Đến {time} (giờ kiểm tra lại của phiên)"
   },
+  "snoozeChoices.suggestedRestart": {
+    "defaultMessage": "Cho đến khi Goose khởi động lại (giờ kiểm tra lại của phiên)"
+  },
   "snoozeChoices.tenMinutes": {
     "defaultMessage": "Trong 10 phút ({time})"
   },
@@ -4777,6 +4786,9 @@
   },
   "snoozeChoices.untilActivity": {
     "defaultMessage": "Cho đến khi có hoạt động mới"
+  },
+  "snoozeChoices.untilRestart": {
+    "defaultMessage": "Cho đến khi Goose khởi động lại"
   },
   "spellcheckToggle.description": {
     "defaultMessage": "Kiểm tra chính tả trong ô nhập trò chuyện. Cần khởi động lại để có hiệu lực."

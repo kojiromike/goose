@@ -2735,6 +2735,9 @@
   "navigationPanel.snoozedUntilCheckBack": {
     "defaultMessage": "已将“{name}”暂停提醒至 {time}"
   },
+  "navigationPanel.snoozedUntilRestart": {
+    "defaultMessage": "已将“{name}”暂停提醒至 Goose 重启"
+  },
   "navigationPanel.snoozedUntilWaitEnds": {
     "defaultMessage": "已将“{name}”暂停提醒至等待结束"
   },
@@ -4193,6 +4196,9 @@
   "sessionIndicators.snoozedUntil": {
     "defaultMessage": "已暂停提醒，直到 {time} 或有新动态"
   },
+  "sessionIndicators.snoozedUntilRestart": {
+    "defaultMessage": "已暂停提醒，直到 Goose 重启或有新动态"
+  },
   "sessionIndicators.stalled": {
     "defaultMessage": "卡住：已 {minutes, plural, one {# 分钟没有进展} other {# 分钟没有进展}}"
   },
@@ -4763,6 +4769,9 @@
   "snoozeChoices.suggested": {
     "defaultMessage": "直到 {time}（会话的回看时间）"
   },
+  "snoozeChoices.suggestedRestart": {
+    "defaultMessage": "直到 Goose 重启（会话的回看时间）"
+  },
   "snoozeChoices.tenMinutes": {
     "defaultMessage": "10 分钟（{time}）"
   },
@@ -4777,6 +4786,9 @@
   },
   "snoozeChoices.untilActivity": {
     "defaultMessage": "直到有新动态"
+  },
+  "snoozeChoices.untilRestart": {
+    "defaultMessage": "直到 Goose 重启"
   },
   "spellcheckToggle.description": {
     "defaultMessage": "检查聊天输入框中的拼写。需要重启才能生效。"

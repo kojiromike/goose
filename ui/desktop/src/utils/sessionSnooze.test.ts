@@ -5,6 +5,7 @@ import {
   pruneSnoozedMap,
   snoozePresets,
   snoozeSession,
+  statusAwaitsRelaunch,
   suggestedWakeTime,
   unsnoozeSession,
 } from './sessionSnooze';
@@ -33,6 +34,19 @@ describe('isSessionSnoozed', () => {
     expect(isSessionSnoozed(iso(0), snooze, at(29))).toBe(true);
     expect(isSessionSnoozed(iso(0), snooze, at(30))).toBe(false);
     expect(isSessionSnoozed(iso(6), snooze, at(10))).toBe(false);
+  });
+
+  it('wakes a restart snooze in a later launch, or earlier on new activity', () => {
+    const snooze = { at: at(5), launch: at(0) };
+    expect(isSessionSnoozed(iso(0), snooze, at(600), at(0))).toBe(true);
+    expect(isSessionSnoozed(iso(0), snooze, at(10), at(8))).toBe(false);
+    expect(isSessionSnoozed(iso(6), snooze, at(10), at(0))).toBe(false);
+  });
+
+  it('keeps a restart snooze asleep in an older instance or an unknown launch', () => {
+    const snooze = { at: at(5), launch: at(3) };
+    expect(isSessionSnoozed(iso(0), snooze, at(10), at(1))).toBe(true);
+    expect(isSessionSnoozed(iso(0), snooze, at(10), null)).toBe(true);
   });
 });
 
@@ -64,7 +78,7 @@ describe('snooze storage', () => {
 
   it('snoozes and wakes sessions', () => {
     snoozeSession('a', undefined, at(1));
-    snoozeSession('b', at(60), at(2));
+    snoozeSession('b', { until: at(60) }, at(2));
     expect(unsnoozeSession('a')).toEqual({ b: { at: at(2), until: at(60) } });
     expect(loadSnoozedMap()).toEqual({ b: { at: at(2), until: at(60) } });
   });
@@ -72,6 +86,17 @@ describe('snooze storage', () => {
   it('reads snoozes stored as a bare timestamp', () => {
     window.localStorage.setItem('session_snoozed', JSON.stringify({ a: at(1) }));
     expect(loadSnoozedMap()).toEqual({ a: { at: at(1) } });
+  });
+
+  it('records the launch for a restart snooze', () => {
+    expect(snoozeSession('a', { untilRestart: true }, at(5), at(0))).toEqual({
+      a: { at: at(5), launch: at(0) },
+    });
+    expect(loadSnoozedMap()).toEqual({ a: { at: at(5), launch: at(0) } });
+  });
+
+  it('falls back to waiting for activity when the launch time is unknown', () => {
+    expect(snoozeSession('a', { untilRestart: true }, at(5), null)).toEqual({ a: { at: at(5) } });
   });
 
   it('ignores corrupt storage', () => {
@@ -84,7 +109,7 @@ describe('snooze storage', () => {
   it('prunes listed sessions that woke up or ran out', () => {
     snoozeSession('asleep', undefined, at(5));
     snoozeSession('woke', undefined, at(5));
-    snoozeSession('due', at(8), at(5));
+    snoozeSession('due', { until: at(8) }, at(5));
     const map = pruneSnoozedMap(
       [
         { id: 'asleep', lastMessageAt: iso(4) },
@@ -100,8 +125,8 @@ describe('snooze storage', () => {
 
   it('keeps a snooze while its quiet session is off the recent list', () => {
     snoozeSession('quiet', undefined, at(5));
-    snoozeSession('timed', at(50), at(5));
-    snoozeSession('due', at(8), at(5));
+    snoozeSession('timed', { until: at(50) }, at(5));
+    snoozeSession('due', { until: at(8) }, at(5));
     expect(pruneSnoozedMap([{ id: 'busy', lastMessageAt: iso(9) }], at(10))).toEqual({
       quiet: { at: at(5) },
       timed: { at: at(5), until: at(50) },
@@ -110,6 +135,17 @@ describe('snooze storage', () => {
     // Back on the list with no new message, it is still snoozed.
     const back = pruneSnoozedMap([{ id: 'quiet', lastMessageAt: iso(4) }], at(20));
     expect(back.quiet).toEqual({ at: at(5) });
+  });
+
+  it('prunes restart snoozes once Goose has restarted, listed or not', () => {
+    snoozeSession('listed', { untilRestart: true }, at(5), at(0));
+    snoozeSession('unlisted', { untilRestart: true }, at(5), at(0));
+    const sessions = [{ id: 'listed', lastMessageAt: iso(4) }];
+    expect(pruneSnoozedMap(sessions, at(10), at(0))).toEqual({
+      listed: { at: at(5), launch: at(0) },
+      unlisted: { at: at(5), launch: at(0) },
+    });
+    expect(pruneSnoozedMap(sessions, at(10), at(9))).toEqual({});
   });
 
   it('forgets an untimed snooze on an unlisted session after the TTL', () => {
@@ -167,5 +203,27 @@ describe('suggestedWakeTime', () => {
       wake('STATUS: waiting-external: check back at 16:15', local(19, 16, 15))
     ).toBeUndefined();
     expect(suggestedWakeTime(undefined, written, written)).toBeUndefined();
+  });
+});
+
+describe('statusAwaitsRelaunch', () => {
+  it('spots a status line that waits on relaunching Goose', () => {
+    expect(
+      statusAwaitsRelaunch('STATUS: needs-michael: relaunch Goose to pick up the build.')
+    ).toBe(true);
+    expect(
+      statusAwaitsRelaunch('STATUS: needs-michael: the fix is live after you restart Goose')
+    ).toBe(true);
+    expect(statusAwaitsRelaunch('STATUS: done: Goose needs a relaunch to load it')).toBe(true);
+  });
+
+  it('ignores lines that do not ask for one', () => {
+    expect(statusAwaitsRelaunch(undefined)).toBe(false);
+    expect(statusAwaitsRelaunch('STATUS: done: merged the goose fix. Restart CI later')).toBe(
+      false
+    );
+    expect(
+      statusAwaitsRelaunch('STATUS: waiting-external: CI restarted; check back at 11:45')
+    ).toBe(false);
   });
 });

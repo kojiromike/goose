@@ -2735,6 +2735,9 @@
   "navigationPanel.snoozedUntilCheckBack": {
     "defaultMessage": "„{name}“ schlummert bis {time}"
   },
+  "navigationPanel.snoozedUntilRestart": {
+    "defaultMessage": "„{name}“ schlummert bis zum Neustart von Goose"
+  },
   "navigationPanel.snoozedUntilWaitEnds": {
     "defaultMessage": "„{name}“ schlummert, bis das Warten endet"
   },
@@ -4193,6 +4196,9 @@
   "sessionIndicators.snoozedUntil": {
     "defaultMessage": "Schlummert bis {time} oder zu neuer Aktivität"
   },
+  "sessionIndicators.snoozedUntilRestart": {
+    "defaultMessage": "Schlummert bis zum Neustart von Goose oder zu neuer Aktivität"
+  },
   "sessionIndicators.stalled": {
     "defaultMessage": "Hängt: kein Fortschritt seit {minutes, plural, one {# Minute} other {# Minuten}}"
   },
@@ -4763,6 +4769,9 @@
   "snoozeChoices.suggested": {
     "defaultMessage": "Bis {time} (Rückmeldezeit der Sitzung)"
   },
+  "snoozeChoices.suggestedRestart": {
+    "defaultMessage": "Bis Goose neu startet (Rückmeldezeit der Sitzung)"
+  },
   "snoozeChoices.tenMinutes": {
     "defaultMessage": "10 Minuten ({time})"
   },
@@ -4777,6 +4786,9 @@
   },
   "snoozeChoices.untilActivity": {
     "defaultMessage": "Bis zu neuer Aktivität"
+  },
+  "snoozeChoices.untilRestart": {
+    "defaultMessage": "Bis Goose neu startet"
   },
   "spellcheckToggle.description": {
     "defaultMessage": "Rechtschreibung in der Chat-Eingabe prüfen. Erfordert einen Neustart, um wirksam zu werden."

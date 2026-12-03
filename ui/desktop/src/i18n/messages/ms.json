@@ -2735,6 +2735,9 @@
   "navigationPanel.snoozedUntilCheckBack": {
     "defaultMessage": "“{name}” ditunda hingga {time}"
   },
+  "navigationPanel.snoozedUntilRestart": {
+    "defaultMessage": "“{name}” ditunda hingga Goose dimulakan semula"
+  },
   "navigationPanel.snoozedUntilWaitEnds": {
     "defaultMessage": "“{name}” ditunda hingga penantiannya tamat"
   },
@@ -4193,6 +4196,9 @@
   "sessionIndicators.snoozedUntil": {
     "defaultMessage": "Ditunda sehingga {time} atau ada aktiviti baharu"
   },
+  "sessionIndicators.snoozedUntilRestart": {
+    "defaultMessage": "Ditunda sehingga Goose dimulakan semula atau ada aktiviti baharu"
+  },
   "sessionIndicators.stalled": {
     "defaultMessage": "Tersekat: tiada kemajuan selama {minutes, plural, one {# minit} other {# minit}}"
   },
@@ -4763,6 +4769,9 @@
   "snoozeChoices.suggested": {
     "defaultMessage": "Sehingga {time} (masa semakan sesi)"
   },
+  "snoozeChoices.suggestedRestart": {
+    "defaultMessage": "Sehingga Goose dimulakan semula (masa semakan sesi)"
+  },
   "snoozeChoices.tenMinutes": {
     "defaultMessage": "Selama 10 minit ({time})"
   },
@@ -4777,6 +4786,9 @@
   },
   "snoozeChoices.untilActivity": {
     "defaultMessage": "Sehingga ada aktiviti baharu"
+  },
+  "snoozeChoices.untilRestart": {
+    "defaultMessage": "Sehingga Goose dimulakan semula"
   },
   "spellcheckToggle.description": {
     "defaultMessage": "Semak ejaan dalam input sembang. Memerlukan mula semula untuk berkuat kuasa."

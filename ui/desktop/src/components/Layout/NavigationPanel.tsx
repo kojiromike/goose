@@ -73,7 +73,7 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '../ui/dropdown-menu';
-import { snoozeChoices } from '../snoozeChoices';
+import { snoozeChoices, suggestedSnooze } from '../snoozeChoices';
 import { ConfirmationModal } from '../ui/ConfirmationModal';
 import { errorMessage } from '../../utils/conversionUtils';
 import {
@@ -88,9 +88,9 @@ import {
   loadSnoozedMap,
   pruneSnoozedMap,
   snoozeSession,
-  suggestedWakeTime,
   unsnoozeSession,
   type SessionSnooze,
+  type SnoozeWake,
   type SnoozedMap,
 } from '../../utils/sessionSnooze';
 import { cn } from '../../utils';
@@ -272,6 +272,10 @@ const i18n = defineMessages({
     id: 'navigationPanel.snoozedUntilCheckBack',
     defaultMessage: 'Snoozed “{name}” until {time}',
   },
+  snoozedUntilRestart: {
+    id: 'navigationPanel.snoozedUntilRestart',
+    defaultMessage: 'Snoozed “{name}” until Goose restarts',
+  },
   snoozedUntilWaitEnds: {
     id: 'navigationPanel.snoozedUntilWaitEnds',
     defaultMessage: 'Snoozed “{name}” until its wait ends',
@@ -372,7 +376,7 @@ interface SessionRowProps {
   live: LiveSession | undefined;
   /** Present while the user's snooze holds. */
   snooze: SessionSnooze | undefined;
-  onSnooze: (until?: number) => void;
+  onSnooze: (wake?: SnoozeWake) => void;
   onUnsnooze: () => void;
   onClick: () => void;
   onRenamed: () => void;
@@ -648,7 +652,7 @@ const SessionRow: React.FC<SessionRowProps> = ({
                 <DropdownMenuSubContent onClick={(e) => e.stopPropagation()}>
                   {menuOpen &&
                     snoozeChoices(intl, now, session).map((choice) => (
-                      <DropdownMenuItem key={choice.key} onSelect={() => onSnooze(choice.until)}>
+                      <DropdownMenuItem key={choice.key} onSelect={() => onSnooze(choice)}>
                         {choice.label}
                         {choice.key === 'suggested' && (
                           <ShortcutHint accelerator={shortcuts?.snoozeSuggested} />
@@ -906,8 +910,8 @@ export const Navigation: React.FC<{
     [snoozes]
   );
 
-  const snooze = useCallback((sessionId: string, until?: number) => {
-    setSnoozes(snoozeSession(sessionId, until));
+  const snooze = useCallback((sessionId: string, wake?: SnoozeWake) => {
+    setSnoozes(snoozeSession(sessionId, wake));
   }, []);
 
   const unsnooze = useCallback((sessionId: string) => {
@@ -925,8 +929,8 @@ export const Navigation: React.FC<{
       if (!session) return false;
       const name = session.name || intl.formatMessage(i18n.untitledSession);
       const now = Date.now();
-      const until = suggestedWakeTime(session.lastStatusLine, session.lastMessageAt, now);
-      if (until === undefined) {
+      const suggested = suggestedSnooze(intl, now, session);
+      if (suggested === undefined) {
         const activity = deriveSessionActivity({
           live: liveSessions.get(session.id),
           localStreamState: sessionStatuses.get(session.id)?.streamState,
@@ -941,12 +945,14 @@ export const Navigation: React.FC<{
         toast.info(intl.formatMessage(i18n.noCheckBack, { name }));
         return false;
       }
-      snooze(session.id, until);
+      snooze(session.id, suggested);
       toast.success(
-        intl.formatMessage(i18n.snoozedUntilCheckBack, {
-          name,
-          time: formatWakeTime(intl, until, now),
-        })
+        suggested.until === undefined
+          ? intl.formatMessage(i18n.snoozedUntilRestart, { name })
+          : intl.formatMessage(i18n.snoozedUntilCheckBack, {
+              name,
+              time: formatWakeTime(intl, suggested.until, now),
+            })
       );
       return true;
     },
@@ -1342,7 +1348,7 @@ export const Navigation: React.FC<{
                           status={getSessionStatus(session)}
                           live={liveSessions.get(session.id)}
                           snooze={activeSnooze(session)}
-                          onSnooze={(until) => snooze(session.id, until)}
+                          onSnooze={(wake) => snooze(session.id, wake)}
                           onUnsnooze={() => unsnooze(session.id)}
                           onClick={() => openSession(session.id)}
                           onRenamed={fetchSessions}
@@ -1365,7 +1371,7 @@ export const Navigation: React.FC<{
                   status={getSessionStatus(session)}
                   live={liveSessions.get(session.id)}
                   snooze={activeSnooze(session)}
-                  onSnooze={(until) => snooze(session.id, until)}
+                  onSnooze={(wake) => snooze(session.id, wake)}
                   onUnsnooze={() => unsnooze(session.id)}
                   onClick={() => openSession(session.id)}
                   onRenamed={fetchSessions}

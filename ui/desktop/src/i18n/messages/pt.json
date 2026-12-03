@@ -2735,6 +2735,9 @@
   "navigationPanel.snoozedUntilCheckBack": {
     "defaultMessage": "“{name}” adiada até {time}"
   },
+  "navigationPanel.snoozedUntilRestart": {
+    "defaultMessage": "“{name}” adiada até o Goose reiniciar"
+  },
   "navigationPanel.snoozedUntilWaitEnds": {
     "defaultMessage": "“{name}” adiada até a espera terminar"
   },
@@ -4193,6 +4196,9 @@
   "sessionIndicators.snoozedUntil": {
     "defaultMessage": "Adiado até {time} ou até haver nova atividade"
   },
+  "sessionIndicators.snoozedUntilRestart": {
+    "defaultMessage": "Adiado até o Goose reiniciar ou haver nova atividade"
+  },
   "sessionIndicators.stalled": {
     "defaultMessage": "Travada: sem progresso há {minutes, plural, one {# minuto} other {# minutos}}"
   },
@@ -4763,6 +4769,9 @@
   "snoozeChoices.suggested": {
     "defaultMessage": "Até {time} (hora de retorno da sessão)"
   },
+  "snoozeChoices.suggestedRestart": {
+    "defaultMessage": "Até o Goose reiniciar (hora de retorno da sessão)"
+  },
   "snoozeChoices.tenMinutes": {
     "defaultMessage": "Por 10 minutos ({time})"
   },
@@ -4777,6 +4786,9 @@
   },
   "snoozeChoices.untilActivity": {
     "defaultMessage": "Até haver nova atividade"
+  },
+  "snoozeChoices.untilRestart": {
+    "defaultMessage": "Até o Goose reiniciar"
   },
   "spellcheckToggle.description": {
     "defaultMessage": "Verificar a ortografia na entrada de conversa. Requer reinício para entrar em vigor."

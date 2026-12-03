@@ -2735,6 +2735,9 @@
   "navigationPanel.snoozedUntilCheckBack": {
     "defaultMessage": "「{name}」を {time} までスヌーズしました"
   },
+  "navigationPanel.snoozedUntilRestart": {
+    "defaultMessage": "「{name}」を Goose の再起動までスヌーズしました"
+  },
   "navigationPanel.snoozedUntilWaitEnds": {
     "defaultMessage": "「{name}」を待機が終わるまでスヌーズしました"
   },
@@ -4193,6 +4196,9 @@
   "sessionIndicators.snoozedUntil": {
     "defaultMessage": "{time} または新しいアクティビティまでスヌーズ中"
   },
+  "sessionIndicators.snoozedUntilRestart": {
+    "defaultMessage": "Goose の再起動または新しいアクティビティまでスヌーズ中"
+  },
   "sessionIndicators.stalled": {
     "defaultMessage": "停止中: {minutes, plural, one {# 分間進捗なし} other {# 分間進捗なし}}"
   },
@@ -4763,6 +4769,9 @@
   "snoozeChoices.suggested": {
     "defaultMessage": "{time} まで（セッションの確認予定時刻）"
   },
+  "snoozeChoices.suggestedRestart": {
+    "defaultMessage": "Goose の再起動まで（セッションの確認予定）"
+  },
   "snoozeChoices.tenMinutes": {
     "defaultMessage": "10 分（{time}）"
   },
@@ -4777,6 +4786,9 @@
   },
   "snoozeChoices.untilActivity": {
     "defaultMessage": "新しいアクティビティまで"
+  },
+  "snoozeChoices.untilRestart": {
+    "defaultMessage": "Goose の再起動まで"
   },
   "spellcheckToggle.description": {
     "defaultMessage": "チャット入力のスペルをチェックします。反映するには再起動が必要です。"

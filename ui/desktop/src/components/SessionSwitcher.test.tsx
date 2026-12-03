@@ -199,7 +199,7 @@ describe('SessionSwitcher', () => {
     fireEvent.keyDown(input, { key: 'S', metaKey: true, shiftKey: true });
     fireEvent.keyDown(input, { key: 'ArrowDown' });
     fireEvent.keyDown(input, { key: 'Enter' });
-    expect(onSnooze).toHaveBeenCalledWith('b', expect.any(Number));
+    expect(onSnooze).toHaveBeenCalledWith('b', expect.objectContaining({ untilRestart: true }));
     expect(onSelect).not.toHaveBeenCalled();
     expect(screen.queryByText('Until new activity')).not.toBeInTheDocument();
   });

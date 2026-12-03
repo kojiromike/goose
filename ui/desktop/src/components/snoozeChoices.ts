@@ -1,6 +1,12 @@
 import type { IntlShape } from 'react-intl';
 import { defineMessages } from '../i18n';
-import { snoozePresets, suggestedWakeTime, type SnoozePresetKey } from '../utils/sessionSnooze';
+import {
+  snoozePresets,
+  statusAwaitsRelaunch,
+  suggestedWakeTime,
+  type SnoozePresetKey,
+  type SnoozeWake,
+} from '../utils/sessionSnooze';
 import { formatWakeTime } from './SessionIndicators';
 
 const i18n = defineMessages({
@@ -8,9 +14,17 @@ const i18n = defineMessages({
     id: 'snoozeChoices.suggested',
     defaultMessage: "Until {time} (session's check-back)",
   },
+  suggestedRestart: {
+    id: 'snoozeChoices.suggestedRestart',
+    defaultMessage: "Until Goose restarts (session's check-back)",
+  },
   untilActivity: {
     id: 'snoozeChoices.untilActivity',
     defaultMessage: 'Until new activity',
+  },
+  untilRestart: {
+    id: 'snoozeChoices.untilRestart',
+    defaultMessage: 'Until Goose restarts',
   },
   tenMinutes: {
     id: 'snoozeChoices.tenMinutes',
@@ -47,11 +61,9 @@ const PRESET_MESSAGES: Record<SnoozePresetKey, (typeof i18n)[keyof typeof i18n]>
   monday: i18n.monday,
 };
 
-export interface SnoozeChoice {
-  key: SnoozePresetKey | 'untilActivity' | 'suggested';
+export interface SnoozeChoice extends SnoozeWake {
+  key: SnoozePresetKey | 'untilActivity' | 'untilRestart' | 'suggested';
   label: string;
-  /** Absent for a snooze that waits only for new activity. */
-  until?: number;
 }
 
 /** The parts of a session that carry the agent's own check-back time. */
@@ -61,29 +73,55 @@ export interface SnoozeSuggestionSource {
 }
 
 /**
+ * The snooze the agent's closing status line asks for: its check-back time,
+ * or else a Goose restart when it waits on the user relaunching the app.
+ */
+export function suggestedSnooze(
+  intl: IntlShape,
+  now = Date.now(),
+  session?: SnoozeSuggestionSource
+): SnoozeChoice | undefined {
+  const until = suggestedWakeTime(session?.lastStatusLine, session?.lastMessageAt, now);
+  if (until !== undefined) {
+    return {
+      key: 'suggested',
+      until,
+      label: intl.formatMessage(i18n.suggested, { time: formatWakeTime(intl, until, now) }),
+    };
+  }
+  if (statusAwaitsRelaunch(session?.lastStatusLine)) {
+    return {
+      key: 'suggested',
+      untilRestart: true,
+      label: intl.formatMessage(i18n.suggestedRestart),
+    };
+  }
+  return undefined;
+}
+
+/**
  * What a session can be snoozed until, as offered in menus. When the agent's
- * closing status line names a check-back time, that comes first, so the
- * default choice is the one the agent asked for.
+ * closing status line names a check-back time or asks for a relaunch, that
+ * comes first, so the default choice is the one the agent asked for.
  */
 export function snoozeChoices(
   intl: IntlShape,
   now = Date.now(),
   session?: SnoozeSuggestionSource
 ): SnoozeChoice[] {
-  const suggested = suggestedWakeTime(session?.lastStatusLine, session?.lastMessageAt, now);
+  const suggested = suggestedSnooze(intl, now, session);
   return [
-    ...(suggested === undefined
+    ...(suggested === undefined ? [] : [suggested]),
+    { key: 'untilActivity', label: intl.formatMessage(i18n.untilActivity) },
+    ...(suggested?.untilRestart
       ? []
       : [
           {
-            key: 'suggested' as const,
-            until: suggested,
-            label: intl.formatMessage(i18n.suggested, {
-              time: formatWakeTime(intl, suggested, now),
-            }),
+            key: 'untilRestart' as const,
+            untilRestart: true,
+            label: intl.formatMessage(i18n.untilRestart),
           },
         ]),
-    { key: 'untilActivity', label: intl.formatMessage(i18n.untilActivity) },
     ...snoozePresets(now).map(({ key, until }) => ({
       key,
       until,

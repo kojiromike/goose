@@ -2735,6 +2735,9 @@
   "navigationPanel.snoozedUntilCheckBack": {
     "defaultMessage": "Snoozed “{name}” until {time}"
   },
+  "navigationPanel.snoozedUntilRestart": {
+    "defaultMessage": "Snoozed “{name}” until Goose restarts"
+  },
   "navigationPanel.snoozedUntilWaitEnds": {
     "defaultMessage": "Snoozed “{name}” until its wait ends"
   },
@@ -4193,6 +4196,9 @@
   "sessionIndicators.snoozedUntil": {
     "defaultMessage": "Snoozed until {time} or new activity"
   },
+  "sessionIndicators.snoozedUntilRestart": {
+    "defaultMessage": "Snoozed until Goose restarts or there is new activity"
+  },
   "sessionIndicators.stalled": {
     "defaultMessage": "{minutes,plural,one{Stuck: no progress for # minute} other{Stuck: no progress for # minutes}}"
   },
@@ -4763,6 +4769,9 @@
   "snoozeChoices.suggested": {
     "defaultMessage": "Until {time} (session's check-back)"
   },
+  "snoozeChoices.suggestedRestart": {
+    "defaultMessage": "Until Goose restarts (session's check-back)"
+  },
   "snoozeChoices.tenMinutes": {
     "defaultMessage": "For 10 minutes ({time})"
   },
@@ -4777,6 +4786,9 @@
   },
   "snoozeChoices.untilActivity": {
     "defaultMessage": "Until new activity"
+  },
+  "snoozeChoices.untilRestart": {
+    "defaultMessage": "Until Goose restarts"
   },
   "spellcheckToggle.description": {
     "defaultMessage": "Check spelling in the chat input. Requires restart to take effect."

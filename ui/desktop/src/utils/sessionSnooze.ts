@@ -10,6 +10,7 @@
  * map in sessionUnread.
  */
 
+import { launchedAt } from './instanceTint';
 import { parseTimestamp, UNLISTED_ENTRY_TTL_MS } from './sessionUnread';
 
 const STORAGE_KEY = 'session_snoozed';
@@ -24,6 +25,17 @@ export interface SessionSnooze {
   at: number;
   /** When it wakes by itself, in Unix ms; absent to wait for new activity. */
   until?: number;
+  /**
+   * The launch time of the app that snoozed it, set only for a snooze that
+   * waits for Goose to restart: it wakes in any later launch.
+   */
+  launch?: number;
+}
+
+/** What wakes a snooze besides new activity. */
+export interface SnoozeWake {
+  until?: number;
+  untilRestart?: boolean;
 }
 
 export type SnoozedMap = Record<string, SessionSnooze>;
@@ -110,14 +122,36 @@ export function suggestedWakeTime(
   return undefined;
 }
 
+// Agents ask for a relaunch in their STATUS line when a build waits on it:
+// "relaunch Goose to pick up the fix", "after you restart Goose".
+const RELAUNCH =
+  /\b(?:re-?launch|restart)(?:s|ed|ing)?\b[^.;]*\bgoose\b|\bgoose\b[^.;]*\b(?:re-?launch|restart)/i;
+
+/** Whether an agent's closing `STATUS:` line waits on the user relaunching Goose. */
+export function statusAwaitsRelaunch(statusLine: string | undefined): boolean {
+  return statusLine !== undefined && RELAUNCH.test(statusLine);
+}
+
+/**
+ * Whether a snooze has run its course regardless of activity: its wake time
+ * passed, or Goose restarted since a snooze that waits for that. A launch
+ * that started before the snooze's (another instance still running) does not
+ * count, and neither does an unknown launch time.
+ */
+function snoozeExpired(snooze: SessionSnooze, now: number, launch: number | null): boolean {
+  if (snooze.until !== undefined && now >= snooze.until) return true;
+  return snooze.launch !== undefined && launch !== null && launch > snooze.launch;
+}
+
 /** Whether a session with this snooze is still snoozed. */
 export function isSessionSnoozed(
   lastMessageAt: string | number | null | undefined,
   snooze: SessionSnooze | undefined,
-  now = Date.now()
+  now = Date.now(),
+  launch = launchedAt()
 ): boolean {
   if (snooze === undefined) return false;
-  if (snooze.until !== undefined && now >= snooze.until) return false;
+  if (snoozeExpired(snooze, now, launch)) return false;
   const lastMessage = parseTimestamp(lastMessageAt);
   return lastMessage === null || lastMessage <= snooze.at;
 }
@@ -126,9 +160,12 @@ function parseSnooze(value: unknown): SessionSnooze | undefined {
   // The first version stored only the snooze time.
   if (typeof value === 'number') return Number.isFinite(value) ? { at: value } : undefined;
   if (typeof value !== 'object' || value === null) return undefined;
-  const { at, until } = value as Record<string, unknown>;
+  const { at, until, launch } = value as Record<string, unknown>;
   if (typeof at !== 'number' || !Number.isFinite(at)) return undefined;
-  return typeof until === 'number' && Number.isFinite(until) ? { at, until } : { at };
+  const snooze: SessionSnooze = { at };
+  if (typeof until === 'number' && Number.isFinite(until)) snooze.until = until;
+  if (typeof launch === 'number' && Number.isFinite(launch)) snooze.launch = launch;
+  return snooze;
 }
 
 export function loadSnoozedMap(): SnoozedMap {
@@ -158,12 +195,21 @@ function saveSnoozedMap(map: SnoozedMap): void {
 }
 
 /**
- * Snooze a session until it has new activity or, given `until`, that time
- * passes; returns the updated map.
+ * Snooze a session until it has new activity or, given a wake, its time
+ * passes or Goose restarts; returns the updated map. A restart snooze needs
+ * this launch's time, so without one it waits only for activity.
  */
-export function snoozeSession(sessionId: string, until?: number, at = Date.now()): SnoozedMap {
+export function snoozeSession(
+  sessionId: string,
+  { until, untilRestart }: SnoozeWake = {},
+  at = Date.now(),
+  launch = launchedAt()
+): SnoozedMap {
   const map = loadSnoozedMap();
-  map[sessionId] = until === undefined ? { at } : { at, until };
+  const snooze: SessionSnooze = { at };
+  if (until !== undefined) snooze.until = until;
+  if (untilRestart && launch !== null) snooze.launch = launch;
+  map[sessionId] = snooze;
   saveSnoozedMap(map);
   return map;
 }
@@ -182,20 +228,22 @@ export function unsnoozeSession(sessionId: string): SnoozedMap {
  * list holds only the most recent sessions, and a snoozed session is quiet by
  * design, so it drops off the list while still snoozed (and stays in the
  * sidebar if its agent is live). An unlisted entry goes once its wake time
- * passes, or after UNLISTED_ENTRY_TTL_MS when it has none. Returns the
- * updated map.
+ * passes or Goose restarts since a restart snooze, or after
+ * UNLISTED_ENTRY_TTL_MS when it has no wake time. Returns the updated map.
  */
 export function pruneSnoozedMap(
   sessions: readonly { id: string; lastMessageAt?: string | number | null }[],
-  now = Date.now()
+  now = Date.now(),
+  launch = launchedAt()
 ): SnoozedMap {
   const stored = loadSnoozedMap();
   const listed = new Map(sessions.map(({ id, lastMessageAt }) => [id, lastMessageAt]));
   const map: SnoozedMap = {};
   for (const [id, snooze] of Object.entries(stored)) {
     const keep = listed.has(id)
-      ? isSessionSnoozed(listed.get(id), snooze, now)
-      : now < (snooze.until ?? snooze.at + UNLISTED_ENTRY_TTL_MS);
+      ? isSessionSnoozed(listed.get(id), snooze, now, launch)
+      : !snoozeExpired(snooze, now, launch) &&
+        now < (snooze.until ?? snooze.at + UNLISTED_ENTRY_TTL_MS);
     if (keep) map[id] = snooze;
   }
   saveSnoozedMap(map);

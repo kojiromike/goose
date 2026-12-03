@@ -2735,6 +2735,9 @@
   "navigationPanel.snoozedUntilCheckBack": {
     "defaultMessage": "“{name}”을(를) {time}까지 미룸"
   },
+  "navigationPanel.snoozedUntilRestart": {
+    "defaultMessage": "“{name}”을(를) Goose를 다시 시작할 때까지 미룸"
+  },
   "navigationPanel.snoozedUntilWaitEnds": {
     "defaultMessage": "“{name}”을(를) 대기가 끝날 때까지 미룸"
   },
@@ -4193,6 +4196,9 @@
   "sessionIndicators.snoozedUntil": {
     "defaultMessage": "{time} 또는 새 활동이 있을 때까지 다시 알림 설정됨"
   },
+  "sessionIndicators.snoozedUntilRestart": {
+    "defaultMessage": "Goose를 다시 시작하거나 새 활동이 있을 때까지 다시 알림 설정됨"
+  },
   "sessionIndicators.stalled": {
     "defaultMessage": "멈춤: {minutes, plural, one {# 분 동안 진행 없음} other {# 분 동안 진행 없음}}"
   },
@@ -4763,6 +4769,9 @@
   "snoozeChoices.suggested": {
     "defaultMessage": "{time}까지 (세션 확인 시각)"
   },
+  "snoozeChoices.suggestedRestart": {
+    "defaultMessage": "Goose를 다시 시작할 때까지 (세션 확인 시각)"
+  },
   "snoozeChoices.tenMinutes": {
     "defaultMessage": "10분 동안 ({time})"
   },
@@ -4777,6 +4786,9 @@
   },
   "snoozeChoices.untilActivity": {
     "defaultMessage": "새 활동이 있을 때까지"
+  },
+  "snoozeChoices.untilRestart": {
+    "defaultMessage": "Goose를 다시 시작할 때까지"
   },
   "spellcheckToggle.description": {
     "defaultMessage": "채팅 입력창의 맞춤법을 검사합니다. 적용하려면 다시 시작해야 합니다."

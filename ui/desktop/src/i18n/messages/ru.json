@@ -2735,6 +2735,9 @@
   "navigationPanel.snoozedUntilCheckBack": {
     "defaultMessage": "«{name}» отложен до {time}"
   },
+  "navigationPanel.snoozedUntilRestart": {
+    "defaultMessage": "«{name}» отложен до перезапуска Goose"
+  },
   "navigationPanel.snoozedUntilWaitEnds": {
     "defaultMessage": "«{name}» отложен до конца ожидания"
   },
@@ -4193,6 +4196,9 @@
   "sessionIndicators.snoozedUntil": {
     "defaultMessage": "Отложено до {time} или новой активности"
   },
+  "sessionIndicators.snoozedUntilRestart": {
+    "defaultMessage": "Отложено до перезапуска Goose или новой активности"
+  },
   "sessionIndicators.stalled": {
     "defaultMessage": "Зависла: нет прогресса {minutes, plural, one {# минуту} few {# минуты} many {# минут} other {# минуты}}"
   },
@@ -4763,6 +4769,9 @@
   "snoozeChoices.suggested": {
     "defaultMessage": "До {time} (время проверки сеанса)"
   },
+  "snoozeChoices.suggestedRestart": {
+    "defaultMessage": "До перезапуска Goose (время проверки сеанса)"
+  },
   "snoozeChoices.tenMinutes": {
     "defaultMessage": "На 10 минут ({time})"
   },
@@ -4777,6 +4786,9 @@
   },
   "snoozeChoices.untilActivity": {
     "defaultMessage": "До новой активности"
+  },
+  "snoozeChoices.untilRestart": {
+    "defaultMessage": "До перезапуска Goose"
   },
   "spellcheckToggle.description": {
     "defaultMessage": "Проверять орфографию в поле ввода чата. Для применения требуется перезапуск."

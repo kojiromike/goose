@@ -2735,6 +2735,9 @@
   "navigationPanel.snoozedUntilCheckBack": {
     "defaultMessage": "“{name}” posticipata fino alle {time}"
   },
+  "navigationPanel.snoozedUntilRestart": {
+    "defaultMessage": "“{name}” posticipata fino al riavvio di Goose"
+  },
   "navigationPanel.snoozedUntilWaitEnds": {
     "defaultMessage": "“{name}” posticipata fino alla fine dell’attesa"
   },
@@ -4193,6 +4196,9 @@
   "sessionIndicators.snoozedUntil": {
     "defaultMessage": "Posticipata fino alle {time} o a nuova attività"
   },
+  "sessionIndicators.snoozedUntilRestart": {
+    "defaultMessage": "Posticipata fino al riavvio di Goose o a nuova attività"
+  },
   "sessionIndicators.stalled": {
     "defaultMessage": "Bloccata: nessun progresso da {minutes, plural, one {# minuto} other {# minuti}}"
   },
@@ -4763,6 +4769,9 @@
   "snoozeChoices.suggested": {
     "defaultMessage": "Fino alle {time} (ora di verifica della sessione)"
   },
+  "snoozeChoices.suggestedRestart": {
+    "defaultMessage": "Fino al riavvio di Goose (ora di verifica della sessione)"
+  },
   "snoozeChoices.tenMinutes": {
     "defaultMessage": "Per 10 minuti ({time})"
   },
@@ -4777,6 +4786,9 @@
   },
   "snoozeChoices.untilActivity": {
     "defaultMessage": "Fino a nuova attività"
+  },
+  "snoozeChoices.untilRestart": {
+    "defaultMessage": "Fino al riavvio di Goose"
   },
   "spellcheckToggle.description": {
     "defaultMessage": "Controlla l'ortografia nell'input della chat. Richiede il riavvio per avere effetto."

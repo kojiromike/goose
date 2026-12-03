@@ -68,6 +68,10 @@ const i18n = defineMessages({
     id: 'sessionIndicators.snoozedUntil',
     defaultMessage: 'Snoozed until {time} or new activity',
   },
+  snoozedUntilRestart: {
+    id: 'sessionIndicators.snoozedUntilRestart',
+    defaultMessage: 'Snoozed until Goose restarts or there is new activity',
+  },
 });
 
 /**
@@ -106,6 +110,7 @@ export function formatWakeTime(intl: IntlShape, until: number, now: number): str
 }
 
 function describeSnooze(intl: IntlShape, snooze: SessionSnooze, now: number): string {
+  if (snooze.launch !== undefined) return intl.formatMessage(i18n.snoozedUntilRestart);
   if (snooze.until === undefined) return intl.formatMessage(i18n.snoozed);
   return intl.formatMessage(i18n.snoozedUntil, { time: formatWakeTime(intl, snooze.until, now) });
 }

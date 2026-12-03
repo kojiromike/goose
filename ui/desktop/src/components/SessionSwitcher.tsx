@@ -4,6 +4,7 @@ import { Search } from 'lucide-react';
 import { defineMessages, useIntl } from '../i18n';
 import { cn } from '../utils';
 import { getProjectLabel } from '../utils/projectSessions';
+import type { SnoozeWake } from '../utils/sessionSnooze';
 import { filterSwitcherEntries, type SwitcherEntry } from '../utils/sessionSwitcher';
 import { matchesAccelerator } from '../utils/acceleratorMatch';
 import type { KeyboardShortcuts } from '../utils/settings';
@@ -60,8 +61,8 @@ interface SessionSwitcherProps {
   onSelect: (sessionId: string) => void;
   /** Snooze the session, or wake it if it is snoozed. */
   onToggleSnooze: (sessionId: string) => void;
-  /** Snooze the session until new activity or, given `until`, that time. */
-  onSnooze: (sessionId: string, until?: number) => void;
+  /** Snooze the session until new activity or, given a wake, its time or a restart. */
+  onSnooze: (sessionId: string, wake?: SnoozeWake) => void;
   /**
    * Snooze the session until its agent's check-back time. Returns whether the
    * session had one to snooze to.
@@ -142,7 +143,7 @@ export const SessionSwitcher: React.FC<SessionSwitcherProps> = ({
       event.preventDefault();
       setSnoozeTarget(undefined);
       stepPastSelected();
-      onSnooze(target.session.id, choices[choiceIndex]?.until);
+      onSnooze(target.session.id, choices[choiceIndex]);
     }
   };
 
@@ -247,7 +248,7 @@ export const SessionSwitcher: React.FC<SessionSwitcherProps> = ({
                     onClick={() => {
                       setSnoozeTarget(undefined);
                       stepPastSelected();
-                      onSnooze(snoozeTarget.session.id, choice.until);
+                      onSnooze(snoozeTarget.session.id, choice);
                     }}
                     className={cn(
                       'cursor-pointer rounded-lg px-3 py-1.5 text-sm text-text-primary',

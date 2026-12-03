@@ -2735,6 +2735,9 @@
   "navigationPanel.snoozedUntilCheckBack": {
     "defaultMessage": "“{name}” ditunda sampai {time}"
   },
+  "navigationPanel.snoozedUntilRestart": {
+    "defaultMessage": "“{name}” ditunda sampai Goose dimulai ulang"
+  },
   "navigationPanel.snoozedUntilWaitEnds": {
     "defaultMessage": "“{name}” ditunda sampai penantiannya selesai"
   },
@@ -4193,6 +4196,9 @@
   "sessionIndicators.snoozedUntil": {
     "defaultMessage": "Ditunda hingga {time} atau ada aktivitas baru"
   },
+  "sessionIndicators.snoozedUntilRestart": {
+    "defaultMessage": "Ditunda hingga Goose dimulai ulang atau ada aktivitas baru"
+  },
   "sessionIndicators.stalled": {
     "defaultMessage": "Macet: tidak ada kemajuan selama {minutes, plural, one {# menit} other {# menit}}"
   },
@@ -4763,6 +4769,9 @@
   "snoozeChoices.suggested": {
     "defaultMessage": "Hingga {time} (waktu cek ulang sesi)"
   },
+  "snoozeChoices.suggestedRestart": {
+    "defaultMessage": "Hingga Goose dimulai ulang (waktu cek ulang sesi)"
+  },
   "snoozeChoices.tenMinutes": {
     "defaultMessage": "Selama 10 menit ({time})"
   },
@@ -4777,6 +4786,9 @@
   },
   "snoozeChoices.untilActivity": {
     "defaultMessage": "Hingga ada aktivitas baru"
+  },
+  "snoozeChoices.untilRestart": {
+    "defaultMessage": "Hingga Goose dimulai ulang"
   },
   "spellcheckToggle.description": {
     "defaultMessage": "Periksa ejaan di input obrolan. Memerlukan mulai ulang agar berlaku."

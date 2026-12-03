@@ -2735,6 +2735,9 @@
   "navigationPanel.snoozedUntilCheckBack": {
     "defaultMessage": "“{name}” {time} saatine kadar ertelendi"
   },
+  "navigationPanel.snoozedUntilRestart": {
+    "defaultMessage": "“{name}” Goose yeniden başlatılana kadar ertelendi"
+  },
   "navigationPanel.snoozedUntilWaitEnds": {
     "defaultMessage": "“{name}” bekleme bitene kadar ertelendi"
   },
@@ -4193,6 +4196,9 @@
   "sessionIndicators.snoozedUntil": {
     "defaultMessage": "{time} saatine veya yeni etkinliğe kadar ertelendi"
   },
+  "sessionIndicators.snoozedUntilRestart": {
+    "defaultMessage": "Goose yeniden başlatılana veya yeni etkinliğe kadar ertelendi"
+  },
   "sessionIndicators.stalled": {
     "defaultMessage": "Takıldı: {minutes, plural, one {# dakikadır ilerleme yok} other {# dakikadır ilerleme yok}}"
   },
@@ -4763,6 +4769,9 @@
   "snoozeChoices.suggested": {
     "defaultMessage": "{time} saatine kadar (oturumun kontrol saati)"
   },
+  "snoozeChoices.suggestedRestart": {
+    "defaultMessage": "Goose yeniden başlatılana kadar (oturumun kontrol saati)"
+  },
   "snoozeChoices.tenMinutes": {
     "defaultMessage": "10 dakika ({time})"
   },
@@ -4777,6 +4786,9 @@
   },
   "snoozeChoices.untilActivity": {
     "defaultMessage": "Yeni etkinliğe kadar"
+  },
+  "snoozeChoices.untilRestart": {
+    "defaultMessage": "Goose yeniden başlatılana kadar"
   },
   "spellcheckToggle.description": {
     "defaultMessage": "Sohbet girişinde yazımı kontrol edin. Etkili olması için yeniden başlatma gerekir."
