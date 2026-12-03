@@ -114,9 +114,12 @@ impl ProviderManager {
         };
         // An ACP agent session the user asked to resume is recorded on the session,
         // so every provider rebuilt for it (model or backend change) resumes it too.
-        let provider = crate::acp::resume_context::with_resume_session_id(
-            AcpResumeState::session_id_from(&session.extension_data),
-            entry.create_with_working_dir(extensions, session.working_dir.clone()),
+        let provider = crate::acp::resume_context::with_goose_session_id(
+            session.id.clone(),
+            crate::acp::resume_context::with_resume_session_id(
+                AcpResumeState::session_id_from(&session.extension_data),
+                entry.create_with_working_dir(extensions, session.working_dir.clone()),
+            ),
         )
         .await?;
         let model_config = entry.normalize_model_config(model_config_for(session)?)?;

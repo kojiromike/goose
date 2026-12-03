@@ -1,7 +1,7 @@
 use anyhow::Result;
 use futures::future::BoxFuture;
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use crate::acp::llm_backend::load_settings;
 use crate::acp::{
@@ -17,6 +17,8 @@ use crate::providers::catalog::ProviderSetupMetadata;
 
 pub(crate) const CLAUDE_ACP_PROVIDER_NAME: &str = "claude-acp";
 const CLAUDE_ACP_DOC_URL: &str = "https://github.com/agentclientprotocol/claude-agent-acp";
+const GOOSE_SESSION_ID_ENV: &str = "GOOSE_SESSION_ID";
+const CLAUDE_SESSION_NAME_ENV: &str = "CLAUDE_CODE_SESSION_NAME";
 pub(crate) const CLAUDE_ACP_BINARY: &str = "claude-agent-acp";
 
 pub struct ClaudeAcpProvider;
@@ -59,6 +61,15 @@ fn mode_mapping() -> HashMap<GooseMode, Vec<String>> {
     ])
 }
 
+/// Claude Code derives peer names from the working directory's name, so keep
+/// that prefix and replace its random suffix with the goose session id.
+fn peer_name(working_dir: &Path, session_id: &str) -> String {
+    match working_dir.file_name().and_then(|name| name.to_str()) {
+        Some(dir) if !dir.is_empty() => format!("{}-{session_id}", dir.to_lowercase()),
+        _ => session_id.to_string(),
+    }
+}
+
 fn provider_config(
     extensions: &[crate::config::ExtensionConfig],
     working_dir: PathBuf,
@@ -85,10 +96,21 @@ fn provider_config(
 
     let settings = load_settings(Config::global(), CLAUDE_ACP_PROVIDER_NAME);
     let backend = settings.resolve()?;
-    let env = backend
+    let mut env = backend
         .as_ref()
         .map(|backend| backend.spawn_env())
         .unwrap_or_default();
+    // The adapter serves one goose session, and Claude Code inherits its
+    // environment. Naming the peer after the chat lets other sessions find it
+    // in ListAgents by the id the sidebar shows, even after goose has lost the
+    // connection.
+    if let Some(session_id) = crate::acp::resume_context::current_goose_session_id() {
+        env.push((
+            CLAUDE_SESSION_NAME_ENV.to_string(),
+            peer_name(&working_dir, &session_id),
+        ));
+        env.push((GOOSE_SESSION_ID_ENV.to_string(), session_id));
+    }
     // A backend carried by the environment is already in effect once the agent
     // starts; asking for it again over the wire would install the endpoint
     // override that made it unusable.
@@ -165,5 +187,27 @@ impl ProviderDef for ClaudeAcpProvider {
                 None => AcpProvider::connect(metadata.name, goose_mode, provider_config).await,
             }
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn peer_name_keeps_directory_prefix() {
+        assert_eq!(
+            peer_name(Path::new("/Users/me/dev/oce-ops-infra"), "20261203_12"),
+            "oce-ops-infra-20261203_12"
+        );
+        assert_eq!(
+            peer_name(Path::new("/Users/me/dev/Goose"), "20261203_12"),
+            "goose-20261203_12"
+        );
+    }
+
+    #[test]
+    fn peer_name_without_directory_is_session_id() {
+        assert_eq!(peer_name(Path::new("/"), "20261203_12"), "20261203_12");
     }
 }
