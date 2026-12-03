@@ -2639,6 +2639,15 @@
   "navigationPanel.chats": {
     "defaultMessage": "Chats"
   },
+  "navigationPanel.copySessionId": {
+    "defaultMessage": "Copy session ID"
+  },
+  "navigationPanel.copySessionIdFailed": {
+    "defaultMessage": "Failed to copy session ID: {error}"
+  },
+  "navigationPanel.copySessionIdSuccess": {
+    "defaultMessage": "Copied session ID {id}"
+  },
   "navigationPanel.delete": {
     "defaultMessage": "Delete"
   },
@@ -2680,6 +2689,9 @@
   },
   "navigationPanel.metaModel": {
     "defaultMessage": "Model"
+  },
+  "navigationPanel.metaSessionId": {
+    "defaultMessage": "Session"
   },
   "navigationPanel.metaStatus": {
     "defaultMessage": "Status"

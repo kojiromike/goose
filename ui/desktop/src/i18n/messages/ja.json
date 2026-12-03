@@ -2687,6 +2687,18 @@
   "navigationPanel.metaUpdated": {
     "defaultMessage": "更新"
   },
+  "navigationPanel.metaSessionId": {
+    "defaultMessage": "セッション"
+  },
+  "navigationPanel.copySessionId": {
+    "defaultMessage": "セッションIDをコピー"
+  },
+  "navigationPanel.copySessionIdSuccess": {
+    "defaultMessage": "セッションID {id} をコピーしました"
+  },
+  "navigationPanel.copySessionIdFailed": {
+    "defaultMessage": "セッションIDをコピーできませんでした: {error}"
+  },
   "navigationPanel.noChats": {
     "defaultMessage": "最近のチャットはありません"
   },

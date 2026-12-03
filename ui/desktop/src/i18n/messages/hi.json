@@ -2687,6 +2687,18 @@
   "navigationPanel.metaUpdated": {
     "defaultMessage": "अपडेट किया गया"
   },
+  "navigationPanel.metaSessionId": {
+    "defaultMessage": "सत्र"
+  },
+  "navigationPanel.copySessionId": {
+    "defaultMessage": "सत्र ID कॉपी करें"
+  },
+  "navigationPanel.copySessionIdSuccess": {
+    "defaultMessage": "सत्र ID {id} कॉपी की गई"
+  },
+  "navigationPanel.copySessionIdFailed": {
+    "defaultMessage": "सत्र ID कॉपी नहीं हो सकी: {error}"
+  },
   "navigationPanel.noChats": {
     "defaultMessage": "कोई हालिया चैट नहीं"
   },

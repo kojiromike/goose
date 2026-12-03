@@ -2687,6 +2687,18 @@
   "navigationPanel.metaUpdated": {
     "defaultMessage": "Đã cập nhật"
   },
+  "navigationPanel.metaSessionId": {
+    "defaultMessage": "Phiên"
+  },
+  "navigationPanel.copySessionId": {
+    "defaultMessage": "Sao chép ID phiên"
+  },
+  "navigationPanel.copySessionIdSuccess": {
+    "defaultMessage": "Đã sao chép ID phiên {id}"
+  },
+  "navigationPanel.copySessionIdFailed": {
+    "defaultMessage": "Không thể sao chép ID phiên: {error}"
+  },
   "navigationPanel.noChats": {
     "defaultMessage": "Không có cuộc trò chuyện gần đây"
   },

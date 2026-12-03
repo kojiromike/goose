@@ -2687,6 +2687,18 @@
   "navigationPanel.metaUpdated": {
     "defaultMessage": "Aggiornato"
   },
+  "navigationPanel.metaSessionId": {
+    "defaultMessage": "Sessione"
+  },
+  "navigationPanel.copySessionId": {
+    "defaultMessage": "Copia ID sessione"
+  },
+  "navigationPanel.copySessionIdSuccess": {
+    "defaultMessage": "ID sessione {id} copiato"
+  },
+  "navigationPanel.copySessionIdFailed": {
+    "defaultMessage": "Impossibile copiare l’ID sessione: {error}"
+  },
   "navigationPanel.noChats": {
     "defaultMessage": "Nessuna chat recente"
   },

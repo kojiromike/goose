@@ -2687,6 +2687,18 @@
   "navigationPanel.metaUpdated": {
     "defaultMessage": "Diperbarui"
   },
+  "navigationPanel.metaSessionId": {
+    "defaultMessage": "Sesi"
+  },
+  "navigationPanel.copySessionId": {
+    "defaultMessage": "Salin ID sesi"
+  },
+  "navigationPanel.copySessionIdSuccess": {
+    "defaultMessage": "ID sesi {id} disalin"
+  },
+  "navigationPanel.copySessionIdFailed": {
+    "defaultMessage": "Gagal menyalin ID sesi: {error}"
+  },
   "navigationPanel.noChats": {
     "defaultMessage": "Tidak ada obrolan terbaru"
   },

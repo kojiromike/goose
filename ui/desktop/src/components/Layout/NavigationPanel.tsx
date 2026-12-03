@@ -10,6 +10,7 @@ import {
   MessageSquarePlus,
   Bell,
   BellOff,
+  Copy,
   MoreHorizontal,
   Pencil,
   Power,
@@ -149,6 +150,22 @@ const i18n = defineMessages({
   metaUpdated: {
     id: 'navigationPanel.metaUpdated',
     defaultMessage: 'Updated',
+  },
+  metaSessionId: {
+    id: 'navigationPanel.metaSessionId',
+    defaultMessage: 'Session',
+  },
+  copySessionId: {
+    id: 'navigationPanel.copySessionId',
+    defaultMessage: 'Copy session ID',
+  },
+  copySessionIdSuccess: {
+    id: 'navigationPanel.copySessionIdSuccess',
+    defaultMessage: 'Copied session ID {id}',
+  },
+  copySessionIdFailed: {
+    id: 'navigationPanel.copySessionIdFailed',
+    defaultMessage: 'Failed to copy session ID: {error}',
   },
   sessionActions: {
     id: 'navigationPanel.sessionActions',
@@ -415,6 +432,7 @@ const SessionTooltipContent: React.FC<SessionTooltipContentProps> = ({ session, 
         <MetaRow label={intl.formatMessage(i18n.metaStatus)} value={statusLabel} />
         {created && <MetaRow label={intl.formatMessage(i18n.metaCreated)} value={created} />}
         {updated && <MetaRow label={intl.formatMessage(i18n.metaUpdated)} value={updated} />}
+        <MetaRow label={intl.formatMessage(i18n.metaSessionId)} value={session.id} />
       </div>
     </div>
   );
@@ -504,6 +522,20 @@ const SessionRow: React.FC<SessionRowProps> = ({
     } finally {
       setIsRetitling(false);
     }
+  };
+
+  const handleCopySessionId = async () => {
+    try {
+      await navigator.clipboard.writeText(session.id);
+    } catch (error) {
+      toast.error(
+        intl.formatMessage(i18n.copySessionIdFailed, {
+          error: errorMessage(error, 'Unknown error'),
+        })
+      );
+      return;
+    }
+    toast.success(intl.formatMessage(i18n.copySessionIdSuccess, { id: session.id }));
   };
 
   return (
@@ -603,6 +635,10 @@ const SessionRow: React.FC<SessionRowProps> = ({
               <DropdownMenuItem disabled={isRetitling} onSelect={() => void handleRetitle()}>
                 <Sparkles className="w-4 h-4" />
                 {intl.formatMessage(i18n.retitle)}
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => void handleCopySessionId()}>
+                <Copy className="w-4 h-4" />
+                {intl.formatMessage(i18n.copySessionId)}
               </DropdownMenuItem>
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger>

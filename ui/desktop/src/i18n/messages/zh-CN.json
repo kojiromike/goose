@@ -2687,6 +2687,18 @@
   "navigationPanel.metaUpdated": {
     "defaultMessage": "更新时间"
   },
+  "navigationPanel.metaSessionId": {
+    "defaultMessage": "会话"
+  },
+  "navigationPanel.copySessionId": {
+    "defaultMessage": "复制会话 ID"
+  },
+  "navigationPanel.copySessionIdSuccess": {
+    "defaultMessage": "已复制会话 ID {id}"
+  },
+  "navigationPanel.copySessionIdFailed": {
+    "defaultMessage": "无法复制会话 ID：{error}"
+  },
   "navigationPanel.noChats": {
     "defaultMessage": "没有最近的聊天"
   },

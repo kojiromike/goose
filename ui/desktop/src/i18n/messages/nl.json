@@ -2687,6 +2687,18 @@
   "navigationPanel.metaUpdated": {
     "defaultMessage": "Bijgewerkt"
   },
+  "navigationPanel.metaSessionId": {
+    "defaultMessage": "Sessie"
+  },
+  "navigationPanel.copySessionId": {
+    "defaultMessage": "Sessie-ID kopiëren"
+  },
+  "navigationPanel.copySessionIdSuccess": {
+    "defaultMessage": "Sessie-ID {id} gekopieerd"
+  },
+  "navigationPanel.copySessionIdFailed": {
+    "defaultMessage": "Kan sessie-ID niet kopiëren: {error}"
+  },
   "navigationPanel.noChats": {
     "defaultMessage": "Geen recente chats"
   },

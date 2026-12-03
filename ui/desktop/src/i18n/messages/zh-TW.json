@@ -2687,6 +2687,18 @@
   "navigationPanel.metaUpdated": {
     "defaultMessage": "更新時間"
   },
+  "navigationPanel.metaSessionId": {
+    "defaultMessage": "工作階段"
+  },
+  "navigationPanel.copySessionId": {
+    "defaultMessage": "複製工作階段 ID"
+  },
+  "navigationPanel.copySessionIdSuccess": {
+    "defaultMessage": "已複製工作階段 ID {id}"
+  },
+  "navigationPanel.copySessionIdFailed": {
+    "defaultMessage": "無法複製工作階段 ID：{error}"
+  },
   "navigationPanel.noChats": {
     "defaultMessage": "沒有最近的交談"
   },

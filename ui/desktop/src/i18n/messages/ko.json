@@ -2687,6 +2687,18 @@
   "navigationPanel.metaUpdated": {
     "defaultMessage": "업데이트됨"
   },
+  "navigationPanel.metaSessionId": {
+    "defaultMessage": "세션"
+  },
+  "navigationPanel.copySessionId": {
+    "defaultMessage": "세션 ID 복사"
+  },
+  "navigationPanel.copySessionIdSuccess": {
+    "defaultMessage": "세션 ID {id}을(를) 복사했습니다"
+  },
+  "navigationPanel.copySessionIdFailed": {
+    "defaultMessage": "세션 ID를 복사하지 못했습니다: {error}"
+  },
   "navigationPanel.noChats": {
     "defaultMessage": "최근 채팅 없음"
   },

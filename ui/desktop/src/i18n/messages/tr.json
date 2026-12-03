@@ -2687,6 +2687,18 @@
   "navigationPanel.metaUpdated": {
     "defaultMessage": "Güncellendi"
   },
+  "navigationPanel.metaSessionId": {
+    "defaultMessage": "Oturum"
+  },
+  "navigationPanel.copySessionId": {
+    "defaultMessage": "Oturum kimliğini kopyala"
+  },
+  "navigationPanel.copySessionIdSuccess": {
+    "defaultMessage": "Oturum kimliği {id} kopyalandı"
+  },
+  "navigationPanel.copySessionIdFailed": {
+    "defaultMessage": "Oturum kimliği kopyalanamadı: {error}"
+  },
   "navigationPanel.noChats": {
     "defaultMessage": "Son sohbet yok"
   },

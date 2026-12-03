@@ -2687,6 +2687,18 @@
   "navigationPanel.metaUpdated": {
     "defaultMessage": "Обновлено"
   },
+  "navigationPanel.metaSessionId": {
+    "defaultMessage": "Сеанс"
+  },
+  "navigationPanel.copySessionId": {
+    "defaultMessage": "Копировать ID сеанса"
+  },
+  "navigationPanel.copySessionIdSuccess": {
+    "defaultMessage": "ID сеанса {id} скопирован"
+  },
+  "navigationPanel.copySessionIdFailed": {
+    "defaultMessage": "Не удалось скопировать ID сеанса: {error}"
+  },
   "navigationPanel.noChats": {
     "defaultMessage": "Нет недавних чатов"
   },
