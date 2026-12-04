@@ -10,6 +10,7 @@ import {
   type SessionListItem,
 } from '../acp/sessions';
 import { acpListLiveSessions, type LiveSession } from '../acp/liveSessions';
+import { replaceSessions, sessionsHeldElsewhere } from '../utils/sessionsElsewhere';
 import { compareNewestCreatedFirst, groupSessionsByProject } from '../utils/projectSessions';
 import type { ViewOptions } from '../utils/navigationUtils';
 
@@ -144,14 +145,35 @@ export function useNavigationSessions() {
     }
   }, [currentSessionId]);
 
+  const recentSessionsRef = useRef(recentSessions);
+  recentSessionsRef.current = recentSessions;
+
+  // This window gets no events for a chat whose agent runs in another goose
+  // instance, so what the list said about it (running, unread) goes stale.
+  // Refresh just those chats alongside the live-session poll; listing every
+  // session is too slow to poll.
+  const refreshSessionsHeldElsewhere = useCallback(async (live: Map<string, LiveSession>) => {
+    const ids = sessionsHeldElsewhere(recentSessionsRef.current, live);
+    if (ids.length === 0) return;
+    const items = await Promise.all(
+      ids.map((sessionId) => acpGetSessionListItem(sessionId).catch(() => null))
+    );
+    const fetched = items.filter((item): item is SessionListItem => item !== null);
+    if (fetched.length > 0) setRecentSessions((prev) => replaceSessions(prev, fetched));
+  }, []);
+
   const refreshLiveSessions = useCallback(async () => {
+    let live: Map<string, LiveSession>;
     try {
-      setLiveSessions(await acpListLiveSessions());
+      live = await acpListLiveSessions();
     } catch (error) {
       console.error('Failed to fetch live sessions:', error);
       setLiveSessions(new Map());
+      return;
     }
-  }, []);
+    setLiveSessions(live);
+    await refreshSessionsHeldElsewhere(live);
+  }, [refreshSessionsHeldElsewhere]);
 
   const fetchSessions = useCallback(async () => {
     const fetchId = ++latestFetchIdRef.current;
