@@ -1,3 +1,4 @@
+import { AppWindow } from 'lucide-react';
 import React from 'react';
 import type { IntlShape } from 'react-intl';
 import { defineMessages, useIntl } from '../i18n';
@@ -27,21 +28,25 @@ export function describeAgentElsewhere(intl: IntlShape, owner: AgentOwner): stri
   return intl.formatMessage(i18n.inInstance, { time });
 }
 
-/** A dot in the other instance's tint hue, so it matches that window's color. */
+/**
+ * A window icon in the other instance's tint hue, so it matches that window's
+ * color. Its shape keeps it apart from the status dots, whose colors a hue can match.
+ */
 export const AgentElsewhereMarker: React.FC<{ owner: AgentOwner }> = ({ owner }) => {
   const intl = useIntl();
   const label = describeAgentElsewhere(intl, owner);
   const color =
     owner.launchedAt === undefined
       ? 'var(--color-text-tertiary)'
-      : `hsl(${launchHue(owner.launchedAt)} 70% 50%)`;
+      : `hsl(${launchHue(owner.launchedAt)} 70% 45%)`;
   return (
-    <span
+    <AppWindow
       role="img"
       aria-label={label}
-      title={label}
-      className="inline-block h-2 w-2 flex-shrink-0 rounded-full"
-      style={{ backgroundColor: color }}
-    />
+      className="h-3.5 w-3.5 flex-shrink-0"
+      style={{ color }}
+    >
+      <title>{label}</title>
+    </AppWindow>
   );
 };

@@ -77,7 +77,7 @@ describe('SessionSwitcher', () => {
     const elsewhere = entry('x', 'Running elsewhere');
     elsewhere.session.agentElsewhere = { pid: 42 };
     renderSwitcher({ entries: [elsewhere] });
-    expect(screen.getByText('Live in another goose')).toBeInTheDocument();
+    expect(screen.getByText('Live in another goose', { selector: 'span' })).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Live in another goose' })).toBeInTheDocument();
   });
 

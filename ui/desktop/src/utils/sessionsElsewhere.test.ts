@@ -1,0 +1,40 @@
+import { describe, expect, it } from 'vitest';
+import type { SessionListItem } from '../acp/sessions';
+import { replaceSessions, sessionsHeldElsewhere } from './sessionsElsewhere';
+
+function session(id: string, extra: Partial<SessionListItem> = {}): SessionListItem {
+  return {
+    id,
+    name: id,
+    workingDir: '/work',
+    updatedAt: '2026-12-04T17:00:00Z',
+    createdAt: '2026-12-04T17:00:00Z',
+    messageCount: 1,
+    ...extra,
+  };
+}
+
+describe('sessionsHeldElsewhere', () => {
+  it('picks chats another instance holds, by agent lock or running turn', () => {
+    const sessions = [
+      session('idle'),
+      session('locked', { agentElsewhere: { pid: 1 } }),
+      session('running', { activeRun: true }),
+      session('runningHere', { activeRun: true }),
+    ];
+    const live = new Map([['runningHere', {}]]);
+    expect(sessionsHeldElsewhere(sessions, live)).toEqual(['locked', 'running']);
+  });
+});
+
+describe('replaceSessions', () => {
+  it('replaces matching sessions in place and keeps the rest', () => {
+    const stale = [session('a', { activeRun: true }), session('b')];
+    const fresh = [session('a', { agentElsewhere: { pid: 1 } }), session('gone')];
+    const result = replaceSessions(stale, fresh);
+    expect(result.map(({ id }) => id)).toEqual(['a', 'b']);
+    expect(result[0].activeRun).toBeUndefined();
+    expect(result[0].agentElsewhere).toEqual({ pid: 1 });
+    expect(result[1]).toBe(stale[1]);
+  });
+});
