@@ -101,6 +101,7 @@ impl AcpServer {
 
     /// The most recently connected local client, which is the one the user is
     /// looking at. Roaming connections are left out: their user is elsewhere.
+    #[cfg(feature = "acp-http")]
     pub(crate) fn client_connection(&self) -> Option<Arc<AcpConnection>> {
         self.connections
             .lock()

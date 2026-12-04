@@ -125,6 +125,7 @@ mod manage_sessions;
 mod message_meta;
 mod new_session;
 mod onboarding;
+#[cfg(feature = "acp-http")]
 mod peer_sessions;
 mod prompts;
 mod providers;
