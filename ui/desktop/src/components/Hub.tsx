@@ -32,6 +32,7 @@ import {
 import { formatAcpError } from '../acp/errors';
 import { toastError } from '../toasts';
 import { formatClockDisplay } from '../utils/timeUtils';
+import { useNow } from '../hooks/useNow';
 import { acpGetLiveVoiceAvailability } from '../acp/liveVoice';
 import type { LiveVoiceAvailabilityResponse_unstable } from '@aaif/goose-acp-client';
 import { subscribeToAcpRecovery } from '../acp/acpConnection';
@@ -49,16 +50,6 @@ const i18n = defineMessages({
 
 /** The only provider whose agent can hand goose an existing session so far. */
 const RESUMABLE_PROVIDER_ID = 'claude-acp';
-
-function useClock() {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const interval = setInterval(() => setNow(new Date()), 30_000);
-    return () => clearInterval(interval);
-  }, []);
-
-  return formatClockDisplay(now);
-}
 
 export default function Hub({
   setView,
@@ -86,7 +77,7 @@ export default function Hub({
   // A pick here belongs to the chat about to start. Only Settings changes the default model.
   const [nextChatModel, setNextChatModel] = useState<Model | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
-  const { time, meridiem, hour } = useClock();
+  const { time, meridiem, hour } = formatClockDisplay(useNow());
 
   // Re-resolve the working dir on mount: GOOSE_WORKING_DIR is fixed at window
   // creation, so a configured remote directory may have changed since then.
