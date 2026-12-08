@@ -86,6 +86,15 @@ async fn persist_jobs(
     Ok(())
 }
 
+fn next_run_order(a: &Option<DateTime<Utc>>, b: &Option<DateTime<Utc>>) -> std::cmp::Ordering {
+    match (a, b) {
+        (Some(a), Some(b)) => a.cmp(b),
+        (Some(_), None) => std::cmp::Ordering::Less,
+        (None, Some(_)) => std::cmp::Ordering::Greater,
+        (None, None) => std::cmp::Ordering::Equal,
+    }
+}
+
 fn clear_running_state(job: &mut ScheduledJob) -> bool {
     let changed = job.currently_running
         || job.current_session_id.is_some()
@@ -570,15 +579,20 @@ impl Scheduler {
 
     pub async fn list_scheduled_jobs(&self) -> Vec<ScheduledJob> {
         self.sync_from_storage().await;
-        let mut jobs: Vec<ScheduledJob> = self
-            .jobs
-            .lock()
-            .await
-            .values()
-            .map(|(_, j)| j.clone())
-            .collect();
-        jobs.sort_by(|a, b| a.id.cmp(&b.id));
-        jobs
+        let entries: Vec<(JobId, ScheduledJob)> =
+            self.jobs.lock().await.values().cloned().collect();
+
+        // List jobs in the order they will next run; jobs with no upcoming run go last, by id.
+        let mut scheduler = self.tokio_scheduler.clone();
+        let mut keyed = Vec::with_capacity(entries.len());
+        for (uuid, job) in entries {
+            let next_run = scheduler.next_tick_for_job(uuid).await.ok().flatten();
+            keyed.push((next_run, job));
+        }
+        keyed.sort_by(|(a_next, a), (b_next, b)| {
+            next_run_order(a_next, b_next).then_with(|| a.id.cmp(&b.id))
+        });
+        keyed.into_iter().map(|(_, job)| job).collect()
     }
 
     pub async fn remove_scheduled_job(
@@ -1356,6 +1370,46 @@ mod tests {
             fs::metadata(&destination).unwrap().permissions().mode() & 0o777,
             0o600
         );
+    }
+
+    #[tokio::test]
+    async fn test_list_orders_jobs_by_next_run() {
+        let temp_dir = tempdir().unwrap();
+        let storage_path = temp_dir.path().join("schedule.json");
+        let session_manager = Arc::new(SessionManager::new(temp_dir.path().to_path_buf()));
+        let scheduler = Scheduler::new(storage_path, session_manager).await.unwrap();
+        // Ids sort the opposite way from run times: December, July, then January.
+        for (id, cron) in [
+            ("a_december", "0 0 0 1 12 *"),
+            ("b_july", "0 0 0 1 7 *"),
+            ("c_january", "0 0 0 1 1 *"),
+        ] {
+            let recipe_path = create_test_recipe(temp_dir.path(), id);
+            let job = ScheduledJob {
+                id: id.to_string(),
+                source: recipe_path.to_string_lossy().into_owned(),
+                cron: cron.to_string(),
+                last_run: None,
+                currently_running: false,
+                paused: false,
+                current_session_id: None,
+                process_start_time: None,
+                parameters: vec![],
+                recipe_base_dir: None,
+            };
+            scheduler.add_scheduled_job(job, false).await.unwrap();
+        }
+
+        let mut cron_scheduler = scheduler.tokio_scheduler.clone();
+        let mut next_runs = Vec::new();
+        for job in scheduler.list_scheduled_jobs().await {
+            let uuid = scheduler.jobs.lock().await[&job.id].0;
+            let next = cron_scheduler.next_tick_for_job(uuid).await.unwrap();
+            next_runs.push(next.expect("every job has a next run"));
+        }
+
+        assert_eq!(next_runs.len(), 3);
+        assert!(next_runs.is_sorted());
     }
 
     #[tokio::test]
