@@ -1,12 +1,14 @@
 use crate::agents::extension::PlatformExtensionContext;
 use crate::agents::platform_extensions::PlatformExtension;
 use crate::agents::platform_extensions::SessionDriver;
+use crate::agents::provider_manager::{model_config_for, provider_name_for};
 use crate::agents::tool_execution::ToolCallContext;
-use crate::config::GooseMode;
+use crate::config::{Config, GooseMode};
 use crate::context_mgmt::format_message_for_compacting;
 use crate::conversation::message::Message;
 use crate::conversation::Conversation;
 use crate::providers::base::Provider;
+use crate::providers::get_from_registry;
 use crate::session::extension_data::EnabledExtensionsState;
 use crate::session::session_manager::{Session, SessionType};
 use crate::session::{ExtensionState, StagedPromptState};
@@ -58,9 +60,13 @@ struct StartAgentParams {
     /// list with the prompt waiting in its input, and nothing runs until the user sends it.
     #[serde(default)]
     stage: bool,
-    // TODO: add a "model_tier" parameter (e.g. "fast" vs "normal") to let the orchestrator
-    // choose between a fast/cheap model and the default one. For now we inherit the
-    // orchestrator's own provider and model.
+    /// Provider for the new session (e.g. "claude-acp", "anthropic", "openai").
+    /// Defaults to the caller's provider.
+    provider: Option<String>,
+    /// Model for the new session. Defaults to the caller's model when the provider is
+    /// the caller's, otherwise to the model configured for that provider, otherwise
+    /// to the provider's default model.
+    model: Option<String>,
 }
 
 #[derive(Debug, Serialize, Deserialize, JsonSchema)]
@@ -385,6 +391,14 @@ impl OrchestratorClient {
         }
 
         let driver = self.require_session_driver(session_id)?;
+        // Resolve before creating the session, so a bad provider or model leaves nothing behind.
+        let (provider_name, model_config) = self
+            .child_provider_and_model(
+                session_id,
+                optional_string(&args, "provider"),
+                optional_string(&args, "model"),
+            )
+            .await?;
         let mode = GooseMode::default();
 
         let session = self
@@ -396,8 +410,6 @@ impl OrchestratorClient {
 
         // The client activates the session from what is saved, so save the
         // provider, model, and extensions this session runs with.
-        let parent_provider = self.get_provider(session_id).await?;
-        let model_config = self.parent_model_config(session_id).await?;
         // Copy only the caller's extension set. The rest of its extension data is
         // per-session state (todos, the provider's resumable session id) that
         // belongs to the caller alone.
@@ -417,8 +429,8 @@ impl OrchestratorClient {
         self.context
             .session_manager
             .update(&session.id)
-            .provider_name(parent_provider.get_name())
-            .model_config(model_config)
+            .provider_name(&provider_name)
+            .model_config(model_config.clone())
             .extension_data(extension_data)
             .apply()
             .await
@@ -426,17 +438,62 @@ impl OrchestratorClient {
         driver.announce_session(&session.id).await;
         if staged.is_some() {
             return Ok(CallToolResult::success(vec![ContentBlock::text(format!(
-                "Staged session '{}' with ID: {}. It appears in the user's session list with the prompt waiting in its input; nothing runs until the user sends it.",
-                name, session.id
+                "Staged session '{}' with ID: {} on {}/{}. It appears in the user's session list with the prompt waiting in its input; nothing runs until the user sends it.",
+                name, session.id, provider_name, model_config.model_name
             ))]));
         }
         if let Some(prompt) = prompt {
             prompt_in_background(driver, session.id.clone(), prompt);
         }
         Ok(CallToolResult::success(vec![ContentBlock::text(format!(
-            "Started agent session '{}' with ID: {}. It appears in the user's session list.\n\nUse send_message with this session_id to interact with it.",
-            name, session.id
+            "Started agent session '{}' with ID: {} on {}/{}. It appears in the user's session list.\n\nUse send_message with this session_id to interact with it.",
+            name, session.id, provider_name, model_config.model_name
         ))]))
+    }
+
+    async fn child_provider_and_model(
+        &self,
+        session_id: &str,
+        provider: Option<String>,
+        model: Option<String>,
+    ) -> Result<(String, oi_kit_providers::model::ModelConfig), String> {
+        let caller = self.caller_session(session_id).await?;
+        let caller_provider = provider_name_for(&caller).map_err(|e| e.to_string())?;
+        let caller_model_config = model_config_for(&caller).map_err(|e| e.to_string())?;
+        let provider = provider.unwrap_or_else(|| caller_provider.clone());
+
+        if provider == caller_provider {
+            let Some(model) = model else {
+                return Ok((provider, caller_model_config));
+            };
+            // Same provider: keep the caller's session settings (thinking effort and the like).
+            let model_config =
+                crate::model_config::model_config_from_user_config_with_session_settings(
+                    &provider,
+                    &model,
+                    Some(&caller_model_config),
+                    None,
+                    None,
+                )
+                .map_err(|e| format!("Invalid model '{model}' for provider '{provider}': {e}"))?;
+            return Ok((provider, model_config));
+        }
+
+        let entry = get_from_registry(&provider).await.map_err(|e| {
+            let configured =
+                crate::config::providers::configured_provider_names(Config::global()).join(", ");
+            format!("{e}. Configured providers: {configured}")
+        })?;
+        let model = model
+            .or_else(|| {
+                crate::config::providers::get_provider_entry(Config::global(), &provider)
+                    .map(|entry| entry.model)
+                    .filter(|model| !model.is_empty())
+            })
+            .unwrap_or_else(|| entry.metadata().default_model.clone());
+        let model_config = crate::model_config::model_config_from_user_config(&provider, &model)
+            .map_err(|e| format!("Invalid model '{model}' for provider '{provider}': {e}"))?;
+        Ok((provider, model_config))
     }
 
     async fn authorize_start_agent(&self, session_id: &str) -> Result<(), String> {
@@ -590,7 +647,7 @@ impl PlatformExtension for OrchestratorClient {
         if self.authorize_start_agent(session_id).await.is_ok() {
             tools.push(Tool::new(
                 "start_agent".to_string(),
-                "Start a new agent session with its own working directory. Inherits the current provider and model. Returns a session_id for future interaction."
+                "Start a new agent session with its own working directory. Runs on the current provider and model unless you pass provider and/or model. Returns a session_id for future interaction."
                     .to_string(),
                 schema::<StartAgentParams>(),
             ));
@@ -657,6 +714,14 @@ fn schema<T: JsonSchema>() -> JsonObject {
     obj.entry("properties")
         .or_insert_with(|| serde_json::json!({}));
     obj
+}
+
+fn optional_string(args: &JsonObject, key: &str) -> Option<String> {
+    args.get(key)
+        .and_then(|v| v.as_str())
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_string)
 }
 
 fn extract_string(args: &JsonObject, key: &str) -> Result<String, String> {
@@ -970,6 +1035,93 @@ mod tests {
             .authorize_send_message(&caller.id, &target.id)
             .await
             .is_ok());
+    }
+
+    async fn caller_on(
+        session_manager: &SessionManager,
+        working_dir: &std::path::Path,
+        provider: &str,
+        model: &str,
+    ) -> crate::session::Session {
+        let session = create_session(session_manager, working_dir, SessionType::User).await;
+        session_manager
+            .update(&session.id)
+            .provider_name(provider)
+            .model_config(oi_kit_providers::model::ModelConfig::new(model))
+            .apply()
+            .await
+            .unwrap();
+        session
+    }
+
+    #[tokio::test]
+    async fn child_inherits_caller_provider_and_model_by_default() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let session_manager = Arc::new(SessionManager::new(temp_dir.path().to_path_buf()));
+        let caller = caller_on(&session_manager, temp_dir.path(), "openai", "gpt-caller").await;
+        let client = client_for(Arc::clone(&session_manager), None);
+
+        let (provider, model_config) = client
+            .child_provider_and_model(&caller.id, None, None)
+            .await
+            .unwrap();
+
+        assert_eq!(provider, "openai");
+        assert_eq!(model_config.model_name, "gpt-caller");
+    }
+
+    #[tokio::test]
+    async fn child_can_choose_another_model_on_the_caller_provider() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let session_manager = Arc::new(SessionManager::new(temp_dir.path().to_path_buf()));
+        let caller = caller_on(&session_manager, temp_dir.path(), "openai", "gpt-caller").await;
+        let client = client_for(Arc::clone(&session_manager), None);
+
+        let (provider, model_config) = client
+            .child_provider_and_model(&caller.id, None, Some("gpt-child".to_string()))
+            .await
+            .unwrap();
+
+        assert_eq!(provider, "openai");
+        assert_eq!(model_config.model_name, "gpt-child");
+    }
+
+    #[tokio::test]
+    async fn child_can_choose_another_provider_and_model() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let session_manager = Arc::new(SessionManager::new(temp_dir.path().to_path_buf()));
+        let caller = caller_on(&session_manager, temp_dir.path(), "openai", "gpt-caller").await;
+        let client = client_for(Arc::clone(&session_manager), None);
+
+        let (provider, model_config) = client
+            .child_provider_and_model(
+                &caller.id,
+                Some("anthropic".to_string()),
+                Some("claude-child".to_string()),
+            )
+            .await
+            .unwrap();
+
+        assert_eq!(provider, "anthropic");
+        assert_eq!(model_config.model_name, "claude-child");
+    }
+
+    #[tokio::test]
+    async fn child_rejects_unknown_provider() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let session_manager = Arc::new(SessionManager::new(temp_dir.path().to_path_buf()));
+        let caller = caller_on(&session_manager, temp_dir.path(), "openai", "gpt-caller").await;
+        let client = client_for(Arc::clone(&session_manager), None);
+
+        let error = client
+            .child_provider_and_model(&caller.id, Some("no-such-provider".to_string()), None)
+            .await
+            .unwrap_err();
+
+        assert!(
+            error.contains("Unknown provider: no-such-provider"),
+            "{error}"
+        );
     }
 
     #[tokio::test]

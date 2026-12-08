@@ -48,6 +48,14 @@ pub fn get_provider_entry(config: &Config, name: &str) -> Option<ProviderEntry> 
     get_providers_map(config).get(name).cloned()
 }
 
+pub fn configured_provider_names(config: &Config) -> Vec<String> {
+    get_providers_map(config)
+        .into_iter()
+        .filter(|(_, entry)| entry.configured)
+        .map(|(name, _)| name)
+        .collect()
+}
+
 pub fn set_provider_entry(
     config: &Config,
     name: &str,
