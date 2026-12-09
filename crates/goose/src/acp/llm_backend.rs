@@ -24,7 +24,7 @@ use std::collections::HashMap;
 use crate::config::{Config, ConfigError};
 
 pub use goose_providers::llm_backend::{
-    LlmBackend, LlmBackendKind, LlmBackendState, VertexRouting,
+    LlmBackend, LlmBackendKind, LlmBackendState, SecondAccount, VertexRouting,
 };
 
 /// The single mutually exclusive backend slot claude-agent-acp exposes.
@@ -59,7 +59,7 @@ pub fn set_provider_request(backend: &LlmBackend) -> SetProvider {
         backend.base_url(),
     );
     SetProvider(match backend {
-        LlmBackend::AnthropicGateway { .. } => request,
+        LlmBackend::AnthropicGateway { .. } | LlmBackend::SecondAccount(_) => request,
         LlmBackend::Vertex(vertex) => request.meta(vertex_meta(vertex)),
     })
 }
@@ -72,7 +72,9 @@ pub fn disable_request() -> DisableProvider {
 
 fn protocol(backend: &LlmBackend) -> LlmProtocol {
     match backend {
-        LlmBackend::AnthropicGateway { .. } => LlmProtocol::Anthropic,
+        LlmBackend::AnthropicGateway { .. } | LlmBackend::SecondAccount(_) => {
+            LlmProtocol::Anthropic
+        }
         LlmBackend::Vertex(_) => LlmProtocol::Vertex,
     }
 }
@@ -109,6 +111,10 @@ pub struct LlmBackendSettings {
     pub anthropic_base_url: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub vertex: Option<VertexRouting>,
+    /// A second Claude subscription to fall back on when the main login nears
+    /// its usage limit. Offered only once this is set.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub second_account: Option<SecondAccount>,
     /// Model to re-pin after a switch, per backend: a Vertex project enables
     /// models one by one, so carrying one model across a switch can strand the
     /// session on an id the new backend does not have.
@@ -145,6 +151,14 @@ impl LlmBackendSettings {
                 }
                 _ => bail!("Vertex AI is selected but its project and region are not configured"),
             },
+            LlmBackendKind::SecondAccount => match self.second_account.clone() {
+                Some(account) if !account.token_ref.trim().is_empty() => {
+                    Ok(Some(LlmBackend::SecondAccount(account)))
+                }
+                _ => bail!(
+                    "The second Claude account is selected but its token reference is not configured"
+                ),
+            },
         }
     }
 
@@ -172,6 +186,7 @@ fn model_key(kind: LlmBackendKind) -> &'static str {
     match kind {
         LlmBackendKind::Anthropic => "anthropic",
         LlmBackendKind::Vertex => "vertex",
+        LlmBackendKind::SecondAccount => "second_account",
     }
 }
 
@@ -224,6 +239,7 @@ mod tests {
                 region: "us-east5".to_string(),
                 base_url: None,
             }),
+            second_account: None,
             models: HashMap::new(),
         }
     }
@@ -333,6 +349,33 @@ mod tests {
     fn selecting_vertex_without_a_project_is_an_error() {
         let settings = LlmBackendSettings {
             active: Some(LlmBackendKind::Vertex),
+            ..Default::default()
+        };
+
+        assert!(settings.resolve().is_err());
+    }
+
+    /// Only the reference is stored; the agent is started with the token it
+    /// names, so the backend never goes over the wire.
+    #[test]
+    fn a_second_account_starts_the_agent_with_its_token() {
+        let settings = LlmBackendSettings {
+            active: Some(LlmBackendKind::SecondAccount),
+            second_account: Some(SecondAccount {
+                token_ref: "op://vault/item/token".to_string(),
+            }),
+            ..Default::default()
+        };
+
+        let backend = settings.resolve().unwrap().expect("second account");
+        assert!(!backend.is_routable());
+        assert!(!settings.requires_model(LlmBackendKind::SecondAccount));
+    }
+
+    #[test]
+    fn selecting_a_second_account_without_a_token_reference_is_an_error() {
+        let settings = LlmBackendSettings {
+            active: Some(LlmBackendKind::SecondAccount),
             ..Default::default()
         };
 

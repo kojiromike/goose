@@ -4,8 +4,10 @@
 //! client choose the backend the harness talks to, without reconfiguring and
 //! restarting that harness.
 //!
-//! Note what is *not* here: the harness's own credentials. Handing routing back
-//! to the agent is the absence of a backend, not a variant — see
+//! Note what is *not* here: the harness's own credentials, and any secret at
+//! all — a second account is named by a reference to its token, which is read
+//! only when the harness starts. Handing routing back to the agent is the
+//! absence of a backend, not a variant — see
 //! `providers/disable` in the ACP client. A harness told to route "to Anthropic"
 //! is being told to use a gateway, and blanks its local credentials to do it.
 
@@ -21,7 +23,25 @@ pub enum LlmBackend {
         base_url: String,
     },
     Vertex(VertexRouting),
+    /// A second Claude subscription, reached by starting the agent with that
+    /// account's long-lived `claude setup-token` token instead of the login in
+    /// its keychain. Everything else the agent reads from its config directory
+    /// (settings, hooks, skills, memory) stays shared with the main account.
+    SecondAccount(SecondAccount),
 }
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SecondAccount {
+    /// Where the token lives, as a secret reference such as an
+    /// `op://vault/item/field` 1Password URI. Only the reference is stored;
+    /// the token itself is read when an agent starts on this account.
+    pub token_ref: String,
+}
+
+/// The variable Claude Code reads a `claude setup-token` token from. It ranks
+/// above the keychain login, so setting it is enough to switch accounts.
+pub const CLAUDE_OAUTH_TOKEN_ENV: &str = "CLAUDE_CODE_OAUTH_TOKEN";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -39,6 +59,7 @@ pub enum LlmBackendKind {
     /// installing routing of its own.
     Anthropic,
     Vertex,
+    SecondAccount,
 }
 
 /// A provider's current backend routing. `active: None` means the harness is
@@ -77,19 +98,34 @@ impl LlmBackend {
                 ),
                 ("CLOUD_ML_REGION".to_string(), vertex.region.clone()),
             ],
+            Self::SecondAccount(_) => vec![],
+        }
+    }
+
+    /// Environment the harness must be started with whose values are secrets,
+    /// as `(variable, secret reference)` pairs. The caller resolves each
+    /// reference when it spawns the harness, so no secret is held in settings.
+    pub fn spawn_secret_env(&self) -> Vec<(String, String)> {
+        match self {
+            Self::SecondAccount(account) => vec![(
+                CLAUDE_OAUTH_TOKEN_ENV.to_string(),
+                account.token_ref.clone(),
+            )],
+            Self::AnthropicGateway { .. } | Self::Vertex(_) => vec![],
         }
     }
 
     /// Whether this backend is installed with `providers/set` rather than with
     /// the environment the agent starts in.
     pub fn is_routable(&self) -> bool {
-        self.spawn_env().is_empty()
+        self.spawn_env().is_empty() && self.spawn_secret_env().is_empty()
     }
 
     pub fn kind(&self) -> LlmBackendKind {
         match self {
             Self::AnthropicGateway { .. } => LlmBackendKind::Anthropic,
             Self::Vertex(_) => LlmBackendKind::Vertex,
+            Self::SecondAccount(_) => LlmBackendKind::SecondAccount,
         }
     }
 
@@ -100,6 +136,7 @@ impl LlmBackend {
                 .base_url
                 .clone()
                 .unwrap_or_else(|| vertex_base_url(&vertex.region)),
+            Self::SecondAccount(_) => ANTHROPIC_API_URL.to_string(),
         }
     }
 
@@ -108,9 +145,13 @@ impl LlmBackend {
         match self {
             Self::AnthropicGateway { .. } => "anthropic gateway",
             Self::Vertex(_) => "vertex",
+            Self::SecondAccount(_) => "second account",
         }
     }
 }
+
+/// The first-party API, which a second account reaches with its own token.
+pub const ANTHROPIC_API_URL: &str = "https://api.anthropic.com";
 
 /// The endpoint Claude Code derives for a Vertex region when
 /// `ANTHROPIC_VERTEX_BASE_URL` is unset. Reproduced here because the wire
@@ -158,5 +199,25 @@ mod tests {
 
         assert_eq!(backend.base_url(), "https://proxy.internal");
         assert_eq!(backend.kind(), LlmBackendKind::Vertex);
+    }
+
+    /// The token is a secret, so the backend carries only where to find it,
+    /// and it reaches the agent at spawn rather than over the wire.
+    #[test]
+    fn a_second_account_is_started_with_its_token_reference() {
+        let backend = LlmBackend::SecondAccount(SecondAccount {
+            token_ref: "op://vault/item/token".to_string(),
+        });
+
+        assert!(backend.spawn_env().is_empty());
+        assert_eq!(
+            backend.spawn_secret_env(),
+            vec![(
+                "CLAUDE_CODE_OAUTH_TOKEN".to_string(),
+                "op://vault/item/token".to_string()
+            )]
+        );
+        assert!(!backend.is_routable());
+        assert_eq!(backend.kind(), LlmBackendKind::SecondAccount);
     }
 }

@@ -6,6 +6,7 @@ use crate::providers::gcloud_adc::{self, AdcStatus};
 
 const ANTHROPIC_ID: &str = "anthropic";
 const VERTEX_ID: &str = "vertex";
+const SECOND_ACCOUNT_ID: &str = "second_account";
 
 impl GooseAcpAgent {
     pub(super) async fn on_read_llm_backend(
@@ -69,6 +70,7 @@ impl GooseAcpAgent {
             None => None,
             Some(ANTHROPIC_ID) => Some(LlmBackendKind::Anthropic),
             Some(VERTEX_ID) => Some(LlmBackendKind::Vertex),
+            Some(SECOND_ACCOUNT_ID) => Some(LlmBackendKind::SecondAccount),
             Some(other) => {
                 return Err(agent_client_protocol::Error::invalid_params()
                     .data(format!("Unknown LLM backend: {other}")))
@@ -255,6 +257,7 @@ fn backend_id(kind: LlmBackendKind) -> String {
     match kind {
         LlmBackendKind::Anthropic => ANTHROPIC_ID.to_string(),
         LlmBackendKind::Vertex => VERTEX_ID.to_string(),
+        LlmBackendKind::SecondAccount => SECOND_ACCOUNT_ID.to_string(),
     }
 }
 
@@ -278,36 +281,50 @@ fn status(
 ) -> LlmBackendStatusResponse {
     let vertex_configured = settings.backend(LlmBackendKind::Vertex).is_ok()
         && !settings.requires_model(LlmBackendKind::Vertex);
+    let mut options = vec![
+        LlmBackendOptionDto {
+            id: ANTHROPIC_ID.to_string(),
+            label: "Anthropic API".to_string(),
+            configured: true,
+            detail: Some(
+                settings
+                    .anthropic_base_url
+                    .clone()
+                    .unwrap_or_else(|| "Your Claude Code login".to_string()),
+            ),
+            model: settings
+                .model_for(LlmBackendKind::Anthropic)
+                .map(str::to_string),
+        },
+        LlmBackendOptionDto {
+            id: VERTEX_ID.to_string(),
+            label: "Vertex AI".to_string(),
+            configured: vertex_configured,
+            detail: vertex_detail(settings, vertex_configured),
+            model: settings
+                .model_for(LlmBackendKind::Vertex)
+                .map(str::to_string),
+        },
+    ];
+    // Most users have one subscription, so the option appears only once a
+    // token reference for a second one is in config.yaml.
+    if settings.backend(LlmBackendKind::SecondAccount).is_ok() {
+        options.push(LlmBackendOptionDto {
+            id: SECOND_ACCOUNT_ID.to_string(),
+            label: "Anthropic API (second account)".to_string(),
+            configured: true,
+            detail: Some("A second Claude login, by its setup-token".to_string()),
+            model: settings
+                .model_for(LlmBackendKind::SecondAccount)
+                .map(str::to_string),
+        });
+    }
     LlmBackendStatusResponse {
         supported: true,
         applies_next_session: settings.active != in_use,
         active: in_use.map(backend_id),
         selected: settings.active.map(backend_id),
-        options: vec![
-            LlmBackendOptionDto {
-                id: ANTHROPIC_ID.to_string(),
-                label: "Anthropic API".to_string(),
-                configured: true,
-                detail: Some(
-                    settings
-                        .anthropic_base_url
-                        .clone()
-                        .unwrap_or_else(|| "Your Claude Code login".to_string()),
-                ),
-                model: settings
-                    .model_for(LlmBackendKind::Anthropic)
-                    .map(str::to_string),
-            },
-            LlmBackendOptionDto {
-                id: VERTEX_ID.to_string(),
-                label: "Vertex AI".to_string(),
-                configured: vertex_configured,
-                detail: vertex_detail(settings, vertex_configured),
-                model: settings
-                    .model_for(LlmBackendKind::Vertex)
-                    .map(str::to_string),
-            },
-        ],
+        options,
         vertex: settings.vertex.as_ref().map(|vertex| VertexRoutingDto {
             project_id: vertex.project_id.clone(),
             region: vertex.region.clone(),
@@ -368,6 +385,7 @@ mod tests {
                 region: "us-east5".to_string(),
                 base_url: None,
             }),
+            second_account: None,
             models: Default::default(),
         }
     }
@@ -425,6 +443,45 @@ mod tests {
         let anthropic = &response.options[0];
         assert!(anthropic.configured);
         assert_eq!(anthropic.detail.as_deref(), Some("Your Claude Code login"));
+    }
+
+    #[test]
+    fn a_second_account_is_offered_only_once_configured() {
+        let unconfigured = status(&LlmBackendSettings::default(), None, None);
+        assert!(unconfigured
+            .options
+            .iter()
+            .all(|option| option.id != SECOND_ACCOUNT_ID));
+
+        let settings = LlmBackendSettings {
+            second_account: Some(crate::acp::llm_backend::SecondAccount {
+                token_ref: "op://vault/item/token".to_string(),
+            }),
+            ..LlmBackendSettings::default()
+        };
+        let response = status(&settings, None, None);
+        let second = response
+            .options
+            .iter()
+            .find(|option| option.id == SECOND_ACCOUNT_ID)
+            .expect("second account option");
+        assert!(second.configured);
+        assert!(!second.detail.as_deref().unwrap().contains("op://"));
+    }
+
+    /// Leaving the second account for the main login has to drop the token
+    /// from the agent's environment, which only a new agent can do.
+    #[test]
+    fn leaving_the_second_account_restarts_the_session() {
+        let settings = LlmBackendSettings {
+            active: Some(LlmBackendKind::SecondAccount),
+            second_account: Some(crate::acp::llm_backend::SecondAccount {
+                token_ref: "op://vault/item/token".to_string(),
+            }),
+            ..LlmBackendSettings::default()
+        };
+
+        assert!(requires_restart(&settings, None));
     }
 
     #[test]
