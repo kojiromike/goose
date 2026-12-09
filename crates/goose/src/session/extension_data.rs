@@ -122,6 +122,32 @@ impl AcpResumeState {
     }
 }
 
+/// The LLM backend this session runs on when it is not the provider's saved
+/// default: chosen when the session was spawned, then kept through restarts and
+/// resumes so a switch of the default elsewhere does not move it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LlmBackendChoice {
+    pub backend: crate::acp::llm_backend::LlmBackendKind,
+}
+
+impl ExtensionState for LlmBackendChoice {
+    const EXTENSION_NAME: &'static str = "llm_backend";
+    const VERSION: &'static str = "v0";
+}
+
+impl LlmBackendChoice {
+    pub fn of(extension_data: &ExtensionData) -> Option<crate::acp::llm_backend::LlmBackendKind> {
+        <Self as ExtensionState>::from_extension_data(extension_data).map(|choice| choice.backend)
+    }
+
+    pub fn remove_from(extension_data: &mut ExtensionData) -> bool {
+        extension_data
+            .extension_states
+            .remove(&format!("{}.{}", Self::EXTENSION_NAME, Self::VERSION))
+            .is_some()
+    }
+}
+
 /// A first prompt drafted for a session that has not run yet, kept on the session so a
 /// client can show the session and prefill its input for the user to review and send.
 #[derive(Debug, Clone, Serialize, Deserialize)]

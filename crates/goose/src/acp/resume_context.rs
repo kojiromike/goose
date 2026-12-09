@@ -1,5 +1,6 @@
 //! Side channel carrying session identity into provider construction: the
-//! agent-side session id to resume, and the goose session the provider serves.
+//! agent-side session id to resume, the goose session the provider serves, and
+//! the LLM backend that session chose for itself.
 //!
 //! `ProviderDef::from_env_with_working_dir` has a trait-fixed signature shared
 //! by every ACP provider wrapper, so neither id can be threaded through as an
@@ -10,6 +11,7 @@
 tokio::task_local! {
     static RESUME_SESSION_ID: Option<String>;
     static GOOSE_SESSION_ID: String;
+    static SESSION_BACKEND: Option<crate::acp::llm_backend::LlmBackendKind>;
 }
 
 pub async fn with_resume_session_id<F>(session_id: Option<String>, f: F) -> F::Output
@@ -32,6 +34,22 @@ where
 
 pub fn current_goose_session_id() -> Option<String> {
     GOOSE_SESSION_ID.try_with(|id| id.clone()).ok()
+}
+
+pub async fn with_session_backend<F>(
+    backend: Option<crate::acp::llm_backend::LlmBackendKind>,
+    f: F,
+) -> F::Output
+where
+    F: std::future::Future,
+{
+    SESSION_BACKEND.scope(backend, f).await
+}
+
+/// The backend the session being built chose for itself, overriding the
+/// provider's saved default.
+pub fn current_session_backend() -> Option<crate::acp::llm_backend::LlmBackendKind> {
+    SESSION_BACKEND.try_with(|backend| *backend).ok().flatten()
 }
 
 #[cfg(test)]

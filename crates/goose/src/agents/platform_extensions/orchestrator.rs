@@ -1,3 +1,4 @@
+use crate::acp::llm_backend::{backend_id, backend_kind, load_settings, LlmBackendKind};
 use crate::agents::extension::PlatformExtensionContext;
 use crate::agents::platform_extensions::PlatformExtension;
 use crate::agents::platform_extensions::SessionDriver;
@@ -8,10 +9,11 @@ use crate::context_mgmt::format_message_for_compacting;
 use crate::conversation::message::Message;
 use crate::conversation::Conversation;
 use crate::providers::base::Provider;
+use crate::providers::claude_acp::CLAUDE_ACP_PROVIDER_NAME;
 use crate::providers::get_from_registry;
 use crate::session::extension_data::EnabledExtensionsState;
 use crate::session::session_manager::{Session, SessionType};
-use crate::session::{ExtensionState, StagedPromptState};
+use crate::session::{ExtensionState, LlmBackendChoice, StagedPromptState};
 use anyhow::Result;
 use async_trait::async_trait;
 use oi_kit_agent::mcp::client::Error;
@@ -67,6 +69,11 @@ struct StartAgentParams {
     /// the caller's, otherwise to the model configured for that provider, otherwise
     /// to the provider's default model.
     model: Option<String>,
+    /// LLM backend for a claude-acp session: "anthropic" (the Claude Code login),
+    /// "second_account" (a second Claude subscription), or "vertex". Defaults to the
+    /// caller's own backend choice, else the saved default. Without a model, the
+    /// session runs the model last used on that backend.
+    backend: Option<String>,
 }
 
 #[derive(Debug, Serialize, Deserialize, JsonSchema)]
@@ -391,13 +398,23 @@ impl OrchestratorClient {
         }
 
         let driver = self.require_session_driver(session_id)?;
-        // Resolve before creating the session, so a bad provider or model leaves nothing behind.
+        // Resolve before creating the session, so a bad provider, model or backend
+        // leaves nothing behind.
+        let caller = self.caller_session(session_id).await?;
+        let provider = optional_string(&args, "provider");
+        let child_provider = match &provider {
+            Some(provider) => provider.clone(),
+            None => provider_name_for(&caller).map_err(|e| e.to_string())?,
+        };
+        let model = optional_string(&args, "model");
+        let (backend, backend_model) = child_backend(
+            &caller,
+            &child_provider,
+            optional_string(&args, "backend"),
+            model.is_some(),
+        )?;
         let (provider_name, model_config) = self
-            .child_provider_and_model(
-                session_id,
-                optional_string(&args, "provider"),
-                optional_string(&args, "model"),
-            )
+            .child_provider_and_model(session_id, provider, model.or(backend_model))
             .await?;
         let mode = GooseMode::default();
 
@@ -413,12 +430,16 @@ impl OrchestratorClient {
         // Copy only the caller's extension set. The rest of its extension data is
         // per-session state (todos, the provider's resumable session id) that
         // belongs to the caller alone.
-        let caller = self.caller_session(session_id).await?;
         let mut extension_data = session.extension_data.clone();
         if let Some(enabled) = EnabledExtensionsState::from_extension_data(&caller.extension_data) {
             enabled
                 .to_extension_data(&mut extension_data)
                 .map_err(|e| format!("Failed to copy extensions: {}", e))?;
+        }
+        if let Some(backend) = backend {
+            LlmBackendChoice { backend }
+                .to_extension_data(&mut extension_data)
+                .map_err(|e| format!("Failed to record the backend: {}", e))?;
         }
         let staged = prompt.as_ref().filter(|_| stage);
         if let Some(text) = staged {
@@ -436,18 +457,27 @@ impl OrchestratorClient {
             .await
             .map_err(|e| format!("Failed to configure session: {}", e))?;
         driver.announce_session(&session.id).await;
+        let runs_on = match backend {
+            Some(backend) => format!(
+                "{}/{} (backend {})",
+                provider_name,
+                model_config.model_name,
+                backend_id(backend)
+            ),
+            None => format!("{}/{}", provider_name, model_config.model_name),
+        };
         if staged.is_some() {
             return Ok(CallToolResult::success(vec![ContentBlock::text(format!(
-                "Staged session '{}' with ID: {} on {}/{}. It appears in the user's session list with the prompt waiting in its input; nothing runs until the user sends it.",
-                name, session.id, provider_name, model_config.model_name
+                "Staged session '{}' with ID: {} on {}. It appears in the user's session list with the prompt waiting in its input; nothing runs until the user sends it.",
+                name, session.id, runs_on
             ))]));
         }
         if let Some(prompt) = prompt {
             prompt_in_background(driver, session.id.clone(), prompt);
         }
         Ok(CallToolResult::success(vec![ContentBlock::text(format!(
-            "Started agent session '{}' with ID: {} on {}/{}. It appears in the user's session list.\n\nUse send_message with this session_id to interact with it.",
-            name, session.id, provider_name, model_config.model_name
+            "Started agent session '{}' with ID: {} on {}. It appears in the user's session list.\n\nUse send_message with this session_id to interact with it.",
+            name, session.id, runs_on
         ))]))
     }
 
@@ -647,7 +677,7 @@ impl PlatformExtension for OrchestratorClient {
         if self.authorize_start_agent(session_id).await.is_ok() {
             tools.push(Tool::new(
                 "start_agent".to_string(),
-                "Start a new agent session with its own working directory. Runs on the current provider and model unless you pass provider and/or model. Returns a session_id for future interaction."
+                "Start a new agent session with its own working directory. Runs on the current provider, model and backend unless you pass provider, model and/or backend. Returns a session_id for future interaction."
                     .to_string(),
                 schema::<StartAgentParams>(),
             ));
@@ -714,6 +744,43 @@ fn schema<T: JsonSchema>() -> JsonObject {
     obj.entry("properties")
         .or_insert_with(|| serde_json::json!({}));
     obj
+}
+
+/// The backend a new claude-acp session records as its own, and the model last
+/// used on it when one was asked for by name.
+///
+/// Without a request, a child on the caller's provider inherits the caller's own
+/// choice, so a session spawned from one on the second account stays there; a
+/// caller that made no choice leaves the child on the saved default too.
+fn child_backend(
+    caller: &Session,
+    child_provider: &str,
+    requested: Option<String>,
+    model_given: bool,
+) -> Result<(Option<LlmBackendKind>, Option<String>), String> {
+    let Some(id) = requested else {
+        let inherited = (provider_name_for(caller).ok().as_deref() == Some(child_provider))
+            .then(|| LlmBackendChoice::of(&caller.extension_data))
+            .flatten();
+        return Ok((inherited, None));
+    };
+    if child_provider != CLAUDE_ACP_PROVIDER_NAME {
+        return Err(format!(
+            "backend applies only to {CLAUDE_ACP_PROVIDER_NAME} sessions, not {child_provider}"
+        ));
+    }
+    let kind = backend_kind(&id).ok_or_else(|| {
+        format!("Unknown backend '{id}'. Use \"anthropic\", \"second_account\" or \"vertex\".")
+    })?;
+    let settings = load_settings(Config::global(), child_provider);
+    settings.backend(kind).map_err(|e| e.to_string())?;
+    let remembered = settings.model_for(kind).map(str::to_string);
+    if !model_given && remembered.is_none() && settings.requires_model(kind) {
+        return Err(format!(
+            "Pass a model for backend '{id}': it serves only the models enabled for it"
+        ));
+    }
+    Ok((Some(kind), remembered.filter(|_| !model_given)))
 }
 
 fn optional_string(args: &JsonObject, key: &str) -> Option<String> {
@@ -1122,6 +1189,80 @@ mod tests {
             error.contains("Unknown provider: no-such-provider"),
             "{error}"
         );
+    }
+
+    async fn claude_caller(
+        session_manager: &SessionManager,
+        working_dir: &std::path::Path,
+        choice: Option<LlmBackendKind>,
+    ) -> crate::session::Session {
+        let session = caller_on(session_manager, working_dir, "claude-acp", "opus").await;
+        if let Some(backend) = choice {
+            let mut extension_data = session.extension_data.clone();
+            LlmBackendChoice { backend }
+                .to_extension_data(&mut extension_data)
+                .unwrap();
+            session_manager
+                .update(&session.id)
+                .extension_data(extension_data)
+                .apply()
+                .await
+                .unwrap();
+        }
+        session_manager
+            .get_session(&session.id, false)
+            .await
+            .unwrap()
+    }
+
+    /// A session spawned from one on the second account stays on it, so a
+    /// fan-out started while the main login is spent does not land back there.
+    #[tokio::test]
+    async fn child_inherits_the_callers_backend_choice() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let session_manager = SessionManager::new(temp_dir.path().to_path_buf());
+        let caller = claude_caller(
+            &session_manager,
+            temp_dir.path(),
+            Some(LlmBackendKind::SecondAccount),
+        )
+        .await;
+
+        assert_eq!(
+            child_backend(&caller, "claude-acp", None, false).unwrap(),
+            (Some(LlmBackendKind::SecondAccount), None)
+        );
+        assert_eq!(
+            child_backend(&caller, "openai", None, false).unwrap(),
+            (None, None)
+        );
+    }
+
+    #[tokio::test]
+    async fn a_caller_without_a_choice_leaves_the_child_on_the_default() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let session_manager = SessionManager::new(temp_dir.path().to_path_buf());
+        let caller = claude_caller(&session_manager, temp_dir.path(), None).await;
+
+        assert_eq!(
+            child_backend(&caller, "claude-acp", None, false).unwrap(),
+            (None, None)
+        );
+    }
+
+    #[tokio::test]
+    async fn a_backend_applies_only_to_claude_acp() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let session_manager = SessionManager::new(temp_dir.path().to_path_buf());
+        let caller = claude_caller(&session_manager, temp_dir.path(), None).await;
+
+        let error =
+            child_backend(&caller, "openai", Some("vertex".to_string()), false).unwrap_err();
+        assert!(error.contains("only to claude-acp"), "{error}");
+
+        let error =
+            child_backend(&caller, "claude-acp", Some("bedrock".to_string()), false).unwrap_err();
+        assert!(error.contains("Unknown backend 'bedrock'"), "{error}");
     }
 
     #[tokio::test]

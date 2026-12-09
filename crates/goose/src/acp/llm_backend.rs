@@ -30,6 +30,25 @@ pub use oi_kit_providers::llm_backend::{
 /// The single mutually exclusive backend slot claude-agent-acp exposes.
 pub const MAIN_PROVIDER_ID: &str = "main";
 
+/// The id a backend goes by on the wire and in tool arguments.
+pub fn backend_id(kind: LlmBackendKind) -> &'static str {
+    match kind {
+        LlmBackendKind::Anthropic => "anthropic",
+        LlmBackendKind::Vertex => "vertex",
+        LlmBackendKind::SecondAccount => "second_account",
+    }
+}
+
+pub fn backend_kind(id: &str) -> Option<LlmBackendKind> {
+    [
+        LlmBackendKind::Anthropic,
+        LlmBackendKind::Vertex,
+        LlmBackendKind::SecondAccount,
+    ]
+    .into_iter()
+    .find(|kind| backend_id(*kind) == id)
+}
+
 /// `config.yaml` key holding one [`LlmBackendSettings`] per ACP provider.
 const CONFIG_KEY: &str = "acp_llm_backends";
 

@@ -95,7 +95,13 @@ fn provider_config(
     };
 
     let settings = load_settings(Config::global(), CLAUDE_ACP_PROVIDER_NAME);
-    let backend = settings.resolve()?;
+    // A session that chose its own backend (at spawn, say) keeps it; the
+    // saved selection is only the default for sessions that did not.
+    let active = crate::acp::resume_context::current_session_backend().or(settings.active);
+    let backend = match active {
+        Some(kind) => settings.backend(kind)?,
+        None => None,
+    };
     let mut env = backend
         .as_ref()
         .map(|backend| backend.spawn_env())
@@ -139,7 +145,7 @@ fn provider_config(
         model_config_option_id: Some("model".to_string()),
         mode_mapping,
         llm_backend,
-        spawn_backend: settings.active,
+        spawn_backend: active,
         notification_callback: None,
         negotiate_terminal_output: true,
     })

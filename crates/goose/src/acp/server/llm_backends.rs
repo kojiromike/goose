@@ -1,8 +1,10 @@
 use super::*;
 use crate::acp::llm_backend::{
-    load_settings, save_settings, LlmBackend, LlmBackendKind, LlmBackendSettings, VertexRouting,
+    backend_kind, load_settings, save_settings, LlmBackend, LlmBackendKind, LlmBackendSettings,
+    VertexRouting,
 };
 use crate::providers::gcloud_adc::{self, AdcStatus};
+use crate::session::{ExtensionState, LlmBackendChoice};
 
 const ANTHROPIC_ID: &str = "anthropic";
 const VERTEX_ID: &str = "vertex";
@@ -19,6 +21,7 @@ impl AcpConnection {
         };
 
         let settings = load_settings(Config::global(), provider.get_name());
+        let settings = for_session(&settings, self.backend_choice(&req.session_id).await?);
         Ok(status(
             &settings,
             state.in_use,
@@ -47,6 +50,7 @@ impl AcpConnection {
         }
         save_settings(config, provider.get_name(), &settings).internal_err()?;
 
+        let settings = for_session(&settings, self.backend_choice(&req.session_id).await?);
         Ok(status(
             &settings,
             state.in_use,
@@ -68,17 +72,18 @@ impl AcpConnection {
 
         let kind = match req.backend.as_deref() {
             None => None,
-            Some(ANTHROPIC_ID) => Some(LlmBackendKind::Anthropic),
-            Some(VERTEX_ID) => Some(LlmBackendKind::Vertex),
-            Some(SECOND_ACCOUNT_ID) => Some(LlmBackendKind::SecondAccount),
-            Some(other) => {
-                return Err(agent_client_protocol::Error::invalid_params()
-                    .data(format!("Unknown LLM backend: {other}")))
-            }
+            Some(id) => Some(backend_kind(id).ok_or_else(|| {
+                agent_client_protocol::Error::invalid_params()
+                    .data(format!("Unknown LLM backend: {id}"))
+            })?),
         };
 
         let config = Config::global();
-        let mut settings = load_settings(config, provider.get_name());
+        let saved = load_settings(config, provider.get_name());
+        // A session that chose its own backend switches only itself; any other
+        // session's switch moves the default, as it always has.
+        let choice = self.backend_choice(&req.session_id).await?;
+        let mut settings = for_session(&saved, choice);
         let backend = match kind {
             Some(kind) => {
                 if settings.requires_model(kind) {
@@ -111,11 +116,21 @@ impl AcpConnection {
             settings.remember_model(leaving, model);
         }
         settings.active = kind;
-        save_settings(config, provider.get_name(), &settings).internal_err()?;
+        match choice {
+            Some(_) => {
+                self.set_backend_choice(&req.session_id, kind).await?;
+                let remembered = LlmBackendSettings {
+                    active: saved.active,
+                    ..settings.clone()
+                };
+                save_settings(config, provider.get_name(), &remembered).internal_err()?;
+            }
+            None => save_settings(config, provider.get_name(), &settings).internal_err()?,
+        }
 
         if needs_restart {
             // After the save: the replacement agent reads its backend from the
-            // stored selection.
+            // stored selection, or from the session's own choice.
             self.restart_session_on_backend(&req.session_id, &settings, kind)
                 .await?;
         } else {
@@ -202,11 +217,69 @@ impl AcpConnection {
         Ok(())
     }
 
+    /// The backend this session chose for itself, if it did.
+    async fn backend_choice(
+        &self,
+        session_id: &str,
+    ) -> Result<Option<LlmBackendKind>, agent_client_protocol::Error> {
+        let session = self
+            .services
+            .session_manager
+            .get_session(session_id, false)
+            .await
+            .internal_err()?;
+        Ok(LlmBackendChoice::of(&session.extension_data))
+    }
+
+    async fn set_backend_choice(
+        &self,
+        session_id: &str,
+        kind: Option<LlmBackendKind>,
+    ) -> Result<(), agent_client_protocol::Error> {
+        let session = self
+            .services
+            .session_manager
+            .get_session(session_id, false)
+            .await
+            .internal_err()?;
+        let mut extension_data = session.extension_data;
+        match kind {
+            Some(backend) => LlmBackendChoice { backend }
+                .to_extension_data(&mut extension_data)
+                .internal_err()?,
+            None => {
+                LlmBackendChoice::remove_from(&mut extension_data);
+            }
+        }
+        self.services
+            .session_manager
+            .update(session_id)
+            .extension_data(extension_data)
+            .apply()
+            .await
+            .internal_err()
+    }
+
     async fn session_provider(
         &self,
         session_id: &str,
     ) -> Result<Arc<dyn Provider>, agent_client_protocol::Error> {
         self.services.provider(session_id).await.internal_err()
+    }
+}
+
+/// The settings as one session sees them: its own backend choice, if it made
+/// one, stands in for the saved default.
+fn for_session(
+    settings: &LlmBackendSettings,
+    choice: Option<LlmBackendKind>,
+) -> LlmBackendSettings {
+    match choice {
+        Some(kind) => LlmBackendSettings {
+            active: Some(kind),
+            ..settings.clone()
+        },
+        None => settings.clone(),
     }
 }
 
@@ -244,11 +317,7 @@ fn model_for_switch<'a>(
 }
 
 fn backend_id(kind: LlmBackendKind) -> String {
-    match kind {
-        LlmBackendKind::Anthropic => ANTHROPIC_ID.to_string(),
-        LlmBackendKind::Vertex => VERTEX_ID.to_string(),
-        LlmBackendKind::SecondAccount => SECOND_ACCOUNT_ID.to_string(),
-    }
+    crate::acp::llm_backend::backend_id(kind).to_string()
 }
 
 /// Only report credential state once Vertex is on the table: an Anthropic-only
@@ -569,6 +638,19 @@ mod tests {
         );
 
         assert_eq!(model, "claude-opus-5[1m]");
+    }
+
+    /// A session spawned on the second account reports that account as its
+    /// selection, not the default the other chats start on.
+    #[test]
+    fn a_sessions_own_choice_stands_in_for_the_default() {
+        let saved = vertex_settings();
+
+        let session = for_session(&saved, Some(LlmBackendKind::SecondAccount));
+        assert_eq!(session.active, Some(LlmBackendKind::SecondAccount));
+        assert_eq!(session.vertex, saved.vertex);
+
+        assert_eq!(for_session(&saved, None), saved);
     }
 
     #[tokio::test]

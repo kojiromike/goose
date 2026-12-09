@@ -11,7 +11,7 @@ use crate::agents::StateMachineServices;
 use crate::config::Config;
 use crate::providers::base::Provider;
 use crate::providers::provider_registry::ProviderEntry;
-use crate::session::extension_data::{AcpResumeState, EnabledExtensionsState};
+use crate::session::extension_data::{AcpResumeState, EnabledExtensionsState, LlmBackendChoice};
 use crate::session::Session;
 
 type SessionSlot = Arc<tokio::sync::Mutex<Option<Arc<dyn Provider>>>>;
@@ -118,7 +118,10 @@ impl ProviderManager {
             session.id.clone(),
             crate::acp::resume_context::with_resume_session_id(
                 AcpResumeState::session_id_from(&session.extension_data),
-                entry.create_with_working_dir(extensions, session.working_dir.clone()),
+                crate::acp::resume_context::with_session_backend(
+                    LlmBackendChoice::of(&session.extension_data),
+                    entry.create_with_working_dir(extensions, session.working_dir.clone()),
+                ),
             ),
         )
         .await?;
