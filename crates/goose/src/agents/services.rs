@@ -680,6 +680,7 @@ impl StateMachineServices {
 
     /// For a connection that went away without closing: its sessions keep running.
     pub async fn detach_connection(&self, connection: u64) {
+        self.runtime.forget_client(connection);
         for session_id in self.runtime.sessions_for_connection(connection) {
             let _lifetime = self.runtime.lock_lifetime(&session_id).await;
             if let Some(latest) = self.runtime.detach(&session_id, connection) {

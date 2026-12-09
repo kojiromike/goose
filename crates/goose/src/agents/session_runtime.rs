@@ -36,6 +36,8 @@ pub struct SessionRuntime {
     resident: Mutex<lru::LruCache<String, ()>>,
     /// Per session, in attach order; the last one is who the session currently talks to.
     attachments: Mutex<HashMap<String, IndexMap<u64, Attachment>>>,
+    /// Connections that can drive a session, in order of their last attach.
+    clients: Mutex<IndexMap<u64, Arc<dyn SessionDriver>>>,
     steer_queues: Mutex<HashMap<String, SteerQueue>>,
     lifetimes: Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>,
     pub(super) confirmations: ToolConfirmationCoordinator,
@@ -48,6 +50,7 @@ impl SessionRuntime {
             max_sessions: max_sessions.max(1),
             resident: Mutex::new(lru::LruCache::unbounded()),
             attachments: Mutex::new(HashMap::new()),
+            clients: Mutex::new(IndexMap::new()),
             steer_queues: Mutex::new(HashMap::new()),
             lifetimes: Mutex::new(HashMap::new()),
             confirmations: ToolConfirmationCoordinator::new(),
@@ -107,6 +110,11 @@ impl SessionRuntime {
     }
 
     pub(super) fn attach(&self, session_id: &str, connection: u64, attachment: Attachment) {
+        if let Some(driver) = &attachment.session_driver {
+            let mut clients = self.clients.lock().expect("session runtime poisoned");
+            clients.shift_remove(&connection);
+            clients.insert(connection, Arc::clone(driver));
+        }
         let mut attachments = self.attachments.lock().expect("session runtime poisoned");
         let connections = attachments.entry(session_id.to_string()).or_default();
         connections.shift_remove(&connection);
@@ -139,6 +147,22 @@ impl SessionRuntime {
             attachments.remove(session_id);
         }
         latest
+    }
+
+    /// The client that most recently opened a session, for turns no client started.
+    pub fn latest_client(&self) -> Option<Arc<dyn SessionDriver>> {
+        self.clients
+            .lock()
+            .expect("session runtime poisoned")
+            .last()
+            .map(|(_, driver)| Arc::clone(driver))
+    }
+
+    pub(super) fn forget_client(&self, connection: u64) {
+        self.clients
+            .lock()
+            .expect("session runtime poisoned")
+            .shift_remove(&connection);
     }
 
     pub(super) fn sessions_for_connection(&self, connection: u64) -> Vec<String> {

@@ -13,10 +13,10 @@ use tokio::sync::Mutex;
 use tokio_cron_scheduler::{job::JobId, Job, JobScheduler as TokioJobScheduler};
 use tokio_util::sync::CancellationToken;
 
-use crate::agents::{AgentEvent, SessionConfig, StateMachineServices};
+use crate::agents::platform_extensions::SessionDriver;
+use crate::agents::{SessionConfig, StateMachineServices};
 use crate::config::{resolve_extensions_for_new_session, Config, GooseMode};
 use crate::conversation::message::Message;
-use crate::conversation::Conversation;
 use crate::model_config::resolve_provider_and_model_config;
 #[cfg(feature = "telemetry")]
 use crate::posthog;
@@ -1207,9 +1207,6 @@ async fn execute_job(
                 anyhow!("Recipe must specify at least one of `instructions` or `prompt`.")
             })?;
 
-        let user_message = Message::user().with_text(prompt_text);
-        let mut conversation = Conversation::new_unvalidated(vec![user_message.clone()]);
-
         services
             .session_manager
             .update(&session.id)
@@ -1218,42 +1215,30 @@ async fn execute_job(
             .apply()
             .await?;
 
-        let session_config = SessionConfig {
-            id: session.id.clone(),
-            schedule_id: Some(job.id.clone()),
-            max_turns: recipe
-                .settings
-                .as_ref()
-                .and_then(|s| s.max_turns)
-                .map(|turns| u32::try_from(turns).unwrap_or(u32::MAX)),
-        };
+        let max_turns = recipe
+            .settings
+            .as_ref()
+            .and_then(|s| s.max_turns)
+            .map(|turns| u32::try_from(turns).unwrap_or(u32::MAX));
 
-        let stream = services
-            .reply(user_message, session_config, Some(cancel_token.clone()))
-            .await?;
-
-        use futures::StreamExt;
-        let mut stream = std::pin::pin!(stream);
-
-        let mut stream_error = false;
-        while let Some(message_result) = stream.next().await {
-            tokio::task::yield_now().await;
-
-            match message_result {
-                Ok(AgentEvent::Message(msg)) => {
-                    conversation.push(msg);
-                }
-                Ok(AgentEvent::HistoryReplaced(updated)) => {
-                    conversation = updated;
-                }
-                Ok(_) => {}
-                Err(e) => {
-                    tracing::error!("Error in services stream: {}", e);
-                    stream_error = true;
-                    break;
-                }
+        // A client prompt takes no turn limit, so a recipe that sets one runs here.
+        let client = services
+            .runtime
+            .latest_client()
+            .filter(|_| max_turns.is_none());
+        let stream_error = match client {
+            Some(client) => {
+                run_through_client(client, &session.id, prompt_text, &cancel_token).await
             }
-        }
+            None => {
+                let session_config = SessionConfig {
+                    id: session.id.clone(),
+                    schedule_id: Some(job.id.clone()),
+                    max_turns,
+                };
+                run_directly(&services, prompt_text, session_config, &cancel_token).await?
+            }
+        };
 
         {
             let session_duration = start_time.elapsed();
@@ -1321,6 +1306,52 @@ async fn execute_job(
     .await;
     services.release_session_if_closed(&session.id).await;
     result
+}
+
+/// Runs the job's turn through a connected client, so the run is registered like any
+/// prompt and its window shows the reply as it streams. Returns whether the turn failed.
+async fn run_through_client(
+    client: Arc<dyn SessionDriver>,
+    session_id: &str,
+    prompt: &str,
+    cancel_token: &CancellationToken,
+) -> bool {
+    client.announce_session(session_id).await;
+    match client
+        .prompt(session_id, prompt, cancel_token.clone())
+        .await
+    {
+        Ok(_) => false,
+        Err(_) if cancel_token.is_cancelled() => false,
+        Err(e) => {
+            tracing::error!("Scheduled turn failed: {}", e);
+            true
+        }
+    }
+}
+
+/// Runs the job's turn with no client watching. Returns whether the turn failed.
+async fn run_directly(
+    services: &Arc<StateMachineServices>,
+    prompt: &str,
+    session_config: SessionConfig,
+    cancel_token: &CancellationToken,
+) -> Result<bool> {
+    use futures::StreamExt;
+
+    let user_message = Message::user().with_text(prompt);
+    let stream = services
+        .reply(user_message, session_config, Some(cancel_token.clone()))
+        .await?;
+    let mut stream = std::pin::pin!(stream);
+    while let Some(message_result) = stream.next().await {
+        tokio::task::yield_now().await;
+        if let Err(e) = message_result {
+            tracing::error!("Error in services stream: {}", e);
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }
 
 #[async_trait]
@@ -2346,6 +2377,99 @@ mod tests {
                 ("unset".to_string(), home),
             ]
         );
+    }
+
+    #[derive(Default)]
+    struct RecordingClient {
+        announced: std::sync::Mutex<Vec<String>>,
+        prompted: std::sync::Mutex<Vec<(String, String)>>,
+    }
+
+    #[async_trait]
+    impl SessionDriver for RecordingClient {
+        async fn announce_session(&self, session_id: &str) {
+            self.announced.lock().unwrap().push(session_id.to_string());
+        }
+
+        async fn prompt(
+            &self,
+            session_id: &str,
+            message: &str,
+            _cancel: CancellationToken,
+        ) -> std::result::Result<String, String> {
+            self.prompted
+                .lock()
+                .unwrap()
+                .push((session_id.to_string(), message.to_string()));
+            Ok(String::new())
+        }
+
+        fn is_running(&self, _session_id: &str) -> bool {
+            false
+        }
+
+        fn is_loaded(&self, _session_id: &str) -> bool {
+            false
+        }
+
+        async fn interrupt(&self, _session_id: &str) -> std::result::Result<(), String> {
+            Ok(())
+        }
+    }
+
+    #[tokio::test]
+    async fn scheduled_turn_runs_through_the_latest_connected_client() {
+        let temp_dir = tempdir().unwrap();
+        let _guard = offline_provider_env(temp_dir.path());
+        let session_manager = Arc::new(SessionManager::new(temp_dir.path().to_path_buf()));
+        let scheduler = Scheduler::new(
+            temp_dir.path().join("schedule.json"),
+            session_manager.clone(),
+        )
+        .await
+        .unwrap();
+        let services = attach_services(&scheduler, &session_manager);
+
+        let client = Arc::new(RecordingClient::default());
+        let attachment = |driver: Option<Arc<dyn SessionDriver>>| crate::agents::Attachment {
+            client: crate::agents::extension_manager::client_context(
+                &crate::agents::GoosePlatform::GooseDesktop,
+                None,
+            ),
+            session_names: None,
+            out_of_band_messages: None,
+            session_driver: driver,
+        };
+        let gone = Arc::new(RecordingClient::default());
+        services
+            .attach_session("open-chat", 1, attachment(Some(client.clone())))
+            .await;
+        services
+            .attach_session("other-chat", 2, attachment(Some(gone.clone())))
+            .await;
+        services.detach_connection(2).await;
+
+        let run_at = Utc::now() + chrono::Duration::seconds(1);
+        let job = one_time_job(
+            "through-client",
+            &create_test_recipe(temp_dir.path(), "through-client"),
+            run_at,
+        );
+        scheduler.add_scheduled_job(job, true).await.unwrap();
+        wait_until_retired(&scheduler, &session_manager).await;
+
+        let session_id = session_manager
+            .list_sessions_by_types(&[SessionType::Scheduled])
+            .await
+            .unwrap()
+            .remove(0)
+            .id;
+        assert_eq!(*client.announced.lock().unwrap(), vec![session_id.clone()]);
+        assert_eq!(
+            *client.prompted.lock().unwrap(),
+            vec![(session_id, "test".to_string())]
+        );
+        assert!(gone.prompted.lock().unwrap().is_empty());
     }
 
     #[tokio::test]
