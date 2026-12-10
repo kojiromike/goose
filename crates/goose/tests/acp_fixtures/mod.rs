@@ -104,6 +104,7 @@ impl SchedulerTrait for FixtureScheduler {
                 currently_running: false,
                 paused: false,
                 current_session_id: None,
+                session_id: None,
                 process_start_time: None,
                 parameters: Vec::new(),
                 recipe_base_dir: recipe_path

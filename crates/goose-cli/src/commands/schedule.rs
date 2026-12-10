@@ -131,6 +131,7 @@ pub async fn handle_schedule_add(
         currently_running: false,
         paused: false,
         current_session_id: None,
+        session_id: None,
         process_start_time: None,
         parameters: params,
         recipe_base_dir: None,

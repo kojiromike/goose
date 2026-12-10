@@ -530,6 +530,7 @@ impl Scheduler {
                         currently_running: false,
                         paused: false,
                         current_session_id: None,
+                        session_id: None,
                         process_start_time: None,
                         parameters: vec![],
                         recipe_base_dir: None,
@@ -1117,6 +1118,19 @@ async fn execute_job(
     )
     .map_err(|e| anyhow!(e.to_string()))?;
 
+    if let Some(session_id) = job.session_id.as_deref() {
+        let prompt = recipe_prompt(&recipe)?;
+        return prompt_existing_session(
+            &services,
+            &jobs,
+            &job_id,
+            session_id,
+            prompt,
+            &cancel_token,
+        )
+        .await;
+    }
+
     let (provider_name, model_config) =
         resolve_provider_and_model_config(Config::global(), None, recipe.settings.as_ref()).await?;
     let model_config = model_config.with_cache_ttl_clamped();
@@ -1193,19 +1207,7 @@ async fn execute_job(
             }
         });
 
-        let prompt_text = recipe
-            .prompt
-            .as_deref()
-            .filter(|s| !s.trim().is_empty())
-            .or_else(|| {
-                recipe
-                    .instructions
-                    .as_deref()
-                    .filter(|s| !s.trim().is_empty())
-            })
-            .ok_or_else(|| {
-                anyhow!("Recipe must specify at least one of `instructions` or `prompt`.")
-            })?;
+        let prompt_text = recipe_prompt(&recipe)?;
 
         services
             .session_manager
@@ -1306,6 +1308,85 @@ async fn execute_job(
     .await;
     services.release_session_if_closed(&session.id).await;
     result
+}
+
+fn recipe_prompt(recipe: &Recipe) -> Result<&str> {
+    recipe
+        .prompt
+        .as_deref()
+        .filter(|s| !s.trim().is_empty())
+        .or_else(|| {
+            recipe
+                .instructions
+                .as_deref()
+                .filter(|s| !s.trim().is_empty())
+        })
+        .ok_or_else(|| anyhow!("Recipe must specify at least one of `instructions` or `prompt`."))
+}
+
+const IDLE_POLL_INTERVAL: std::time::Duration = std::time::Duration::from_secs(5);
+
+/// Sends the job's prompt into an existing session as its next user turn. The session keeps
+/// its provider, extensions, and directory, and is left loaded afterward, like a session the
+/// orchestrator messages. A turn running there when the job comes due finishes first.
+async fn prompt_existing_session(
+    services: &Arc<StateMachineServices>,
+    jobs: &Arc<Mutex<JobsMap>>,
+    job_id: &str,
+    session_id: &str,
+    prompt: &str,
+    cancel_token: &CancellationToken,
+) -> Result<String> {
+    services
+        .session_manager
+        .get_session(session_id, false)
+        .await
+        .map_err(|e| anyhow!("Session '{session_id}' of scheduled job '{job_id}': {e}"))?;
+    if let Some((_, job_def)) = jobs.lock().await.get_mut(job_id) {
+        job_def.current_session_id = Some(session_id.to_string());
+    }
+
+    loop {
+        let Some(client) = idle_client(services, session_id, cancel_token).await else {
+            return Ok(session_id.to_string());
+        };
+        client.announce_session(session_id).await;
+        match client
+            .prompt(session_id, prompt, cancel_token.clone())
+            .await
+        {
+            Ok(_) => return Ok(session_id.to_string()),
+            Err(_) if cancel_token.is_cancelled() => return Ok(session_id.to_string()),
+            // The user started a turn between the idle check and this prompt.
+            Err(_) if client.is_running(session_id) => continue,
+            Err(e) => {
+                return Err(anyhow!(
+                    "Scheduled turn in session '{session_id}' failed: {e}"
+                ))
+            }
+        }
+    }
+}
+
+/// Waits for a connected client and for `session_id` to have no turn running, and returns
+/// that client, or `None` if the job is cancelled first. The prompt has to go through a
+/// client: a turn the scheduler ran itself would not reach the session's window.
+async fn idle_client(
+    services: &Arc<StateMachineServices>,
+    session_id: &str,
+    cancel_token: &CancellationToken,
+) -> Option<Arc<dyn SessionDriver>> {
+    loop {
+        if let Some(client) = services.runtime.latest_client() {
+            if !client.is_running(session_id) {
+                return Some(client);
+            }
+        }
+        tokio::select! {
+            () = tokio::time::sleep(IDLE_POLL_INTERVAL) => {}
+            () = cancel_token.cancelled() => return None,
+        }
+    }
 }
 
 /// Runs the job's turn through a connected client, so the run is registered like any
@@ -1514,6 +1595,7 @@ mod tests {
             currently_running: false,
             paused: false,
             current_session_id: None,
+            session_id: None,
             process_start_time: None,
             parameters: vec![],
             recipe_base_dir: None,
@@ -1574,6 +1656,7 @@ mod tests {
             currently_running: false,
             paused: false,
             current_session_id: None,
+            session_id: None,
             process_start_time: None,
             parameters: vec![],
             recipe_base_dir: None,
@@ -1608,6 +1691,7 @@ mod tests {
             currently_running: false,
             paused: false,
             current_session_id: None,
+            session_id: None,
             process_start_time: None,
             parameters: vec![],
             recipe_base_dir: None,
@@ -1665,6 +1749,7 @@ mod tests {
                 currently_running: false,
                 paused: false,
                 current_session_id: None,
+                session_id: None,
                 process_start_time: None,
                 parameters: vec![],
                 recipe_base_dir: None,
@@ -1704,6 +1789,7 @@ mod tests {
             currently_running: false,
             paused: false,
             current_session_id: None,
+            session_id: None,
             process_start_time: None,
             parameters: vec![],
             recipe_base_dir: None,
@@ -1774,6 +1860,7 @@ mod tests {
             currently_running: false,
             paused: false,
             current_session_id: None,
+            session_id: None,
             process_start_time: None,
             parameters: vec![],
             recipe_base_dir: None,
@@ -1838,6 +1925,7 @@ mod tests {
             currently_running: false,
             paused: false,
             current_session_id: None,
+            session_id: None,
             process_start_time: None,
             parameters: vec![],
             recipe_base_dir: None,
@@ -1908,6 +1996,7 @@ mod tests {
             currently_running: false,
             paused: false,
             current_session_id: None,
+            session_id: None,
             process_start_time: None,
             parameters: vec![],
             recipe_base_dir: None,
@@ -1964,6 +2053,7 @@ mod tests {
             currently_running: false,
             paused: false,
             current_session_id: None,
+            session_id: None,
             process_start_time: None,
             parameters: vec![],
             recipe_base_dir: None,
@@ -1995,6 +2085,7 @@ mod tests {
             currently_running: false,
             paused: false,
             current_session_id: None,
+            session_id: None,
             process_start_time: None,
             parameters: vec![],
             recipe_base_dir: None,
@@ -2089,6 +2180,7 @@ mod tests {
             currently_running: false,
             paused: false,
             current_session_id: None,
+            session_id: None,
             process_start_time: None,
             parameters: vec![],
             recipe_base_dir: None,
@@ -2144,6 +2236,7 @@ mod tests {
             currently_running: true,
             paused: false,
             current_session_id: Some("stale-session-id".to_string()),
+            session_id: None,
             process_start_time: Some(started_at),
             parameters: vec![],
             recipe_base_dir: None,
@@ -2203,6 +2296,7 @@ mod tests {
             currently_running: false,
             paused: false,
             current_session_id: None,
+            session_id: None,
             process_start_time: None,
             parameters: vec![],
             recipe_base_dir: None,
@@ -2229,6 +2323,7 @@ mod tests {
             currently_running: false,
             paused: false,
             current_session_id: None,
+            session_id: None,
             process_start_time: None,
             parameters: vec![],
             recipe_base_dir: None,
@@ -2383,6 +2478,7 @@ mod tests {
     struct RecordingClient {
         announced: std::sync::Mutex<Vec<String>>,
         prompted: std::sync::Mutex<Vec<(String, String)>>,
+        busy: std::sync::atomic::AtomicBool,
     }
 
     #[async_trait]
@@ -2405,7 +2501,7 @@ mod tests {
         }
 
         fn is_running(&self, _session_id: &str) -> bool {
-            false
+            self.busy.load(std::sync::atomic::Ordering::SeqCst)
         }
 
         fn is_loaded(&self, _session_id: &str) -> bool {
@@ -2470,6 +2566,84 @@ mod tests {
             vec![(session_id, "test".to_string())]
         );
         assert!(gone.prompted.lock().unwrap().is_empty());
+    }
+
+    #[tokio::test]
+    async fn job_for_an_existing_session_prompts_it_once_its_turn_ends() {
+        let temp_dir = tempdir().unwrap();
+        let _guard = offline_provider_env(temp_dir.path());
+        let session_manager = Arc::new(SessionManager::new(temp_dir.path().to_path_buf()));
+        let scheduler = Scheduler::new(
+            temp_dir.path().join("schedule.json"),
+            session_manager.clone(),
+        )
+        .await
+        .unwrap();
+        let services = attach_services(&scheduler, &session_manager);
+        let chat = session_manager
+            .create_session(
+                temp_dir.path().to_path_buf(),
+                "chat".to_string(),
+                SessionType::User,
+                GooseMode::Auto,
+            )
+            .await
+            .unwrap();
+
+        let client = Arc::new(RecordingClient::default());
+        client.busy.store(true, std::sync::atomic::Ordering::SeqCst);
+        services
+            .attach_session(
+                &chat.id,
+                1,
+                crate::agents::Attachment {
+                    client: crate::agents::extension_manager::client_context(
+                        &crate::agents::GoosePlatform::GooseDesktop,
+                        None,
+                    ),
+                    session_names: None,
+                    out_of_band_messages: None,
+                    session_driver: Some(client.clone()),
+                },
+            )
+            .await;
+
+        let mut job = one_time_job(
+            "wake",
+            &create_test_recipe(temp_dir.path(), "wake"),
+            Utc::now(),
+        );
+        job.session_id = Some(chat.id.clone());
+        scheduler.add_scheduled_job(job, true).await.unwrap();
+
+        tokio::time::sleep(Duration::from_secs(2)).await;
+        assert!(client.prompted.lock().unwrap().is_empty());
+        assert_eq!(scheduler.list_scheduled_jobs().await.len(), 1);
+
+        client
+            .busy
+            .store(false, std::sync::atomic::Ordering::SeqCst);
+        tokio::time::timeout(Duration::from_secs(10), async {
+            while !scheduler.list_scheduled_jobs().await.is_empty() {
+                tokio::time::sleep(Duration::from_millis(200)).await;
+            }
+        })
+        .await
+        .expect("the job should prompt the session and be removed");
+
+        assert_eq!(
+            *client.prompted.lock().unwrap(),
+            vec![(chat.id.clone(), "test".to_string())]
+        );
+        assert_eq!(scheduled_session_count(&session_manager).await, 0);
+        assert_eq!(
+            session_manager
+                .get_session(&chat.id, false)
+                .await
+                .unwrap()
+                .schedule_id,
+            None
+        );
     }
 
     #[tokio::test]

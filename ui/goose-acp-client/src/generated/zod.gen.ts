@@ -1636,6 +1636,7 @@ export const zScheduledJobDto = z.object({
     currentSessionId: z.string().nullish(),
     jobStartTime: z.string().nullish(),
     workingDir: z.string().nullish(),
+    sessionId: z.string().nullish(),
     title: z.string().nullish(),
     description: z.string().nullish(),
     prompt: z.string().nullish()
@@ -1687,7 +1688,8 @@ export const zCreateScheduleRequest_unstable = z.object({
     recipe: zRecipeDto,
     cron: z.string().nullish(),
     runAt: z.string().nullish(),
-    workingDir: z.string().nullish()
+    workingDir: z.string().nullish(),
+    sessionId: z.string().nullish()
 });
 
 export const zCreateScheduleResponse_unstable = z.object({

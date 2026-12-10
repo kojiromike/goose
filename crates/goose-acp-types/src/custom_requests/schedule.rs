@@ -26,6 +26,9 @@ pub struct ScheduledJobDto {
     /// Directory the job's sessions start in. Unset means the home directory.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub working_dir: Option<String>,
+    /// The existing session the job prompts. Unset means each run starts a new session.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub session_id: Option<String>,
     /// The recipe's title. Unset when the recipe has none or can't be read without parameters.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub title: Option<String>,
@@ -67,9 +70,14 @@ pub struct CreateScheduleRequest {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub run_at: Option<String>,
     /// Absolute path of an existing directory for the job's sessions to start in. Unset means
-    /// the home directory.
+    /// the home directory. Not allowed with `sessionId`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub working_dir: Option<String>,
+    /// An existing session to send the prompt to, as its next user turn, instead of starting a
+    /// new session. If a turn is running there when the job comes due, the prompt waits for it
+    /// to end. The recipe's prompt is all the job uses; the session keeps its own settings.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub session_id: Option<String>,
 }
 
 #[derive(Debug, Default, Clone, Serialize, Deserialize, JsonSchema, JsonRpcResponse)]

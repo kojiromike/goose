@@ -202,6 +202,7 @@ impl ScheduleTool {
             currently_running: false,
             paused: false,
             current_session_id: None,
+            session_id: None,
             process_start_time: None,
             parameters: vec![],
             recipe_base_dir,

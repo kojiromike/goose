@@ -205,6 +205,11 @@ pub struct ScheduledJob {
     pub paused: bool,
     #[serde(default)]
     pub current_session_id: Option<String>,
+    /// An existing session the job prompts, instead of starting a new session for each run.
+    /// The session keeps its own provider, extensions, and working directory, and the job
+    /// waits for any turn running there to end before it sends its prompt.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub session_id: Option<String>,
     #[serde(default)]
     pub process_start_time: Option<DateTime<Utc>>,
     #[serde(default)]

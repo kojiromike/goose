@@ -93,6 +93,33 @@ fn parse_working_dir(
     Ok(Some(path))
 }
 
+/// Checks that a job's target session exists. Such a job runs in that session, so it takes
+/// no directory of its own.
+async fn parse_target_session(
+    connection: &AcpConnection,
+    session_id: Option<String>,
+    working_dir: &Option<PathBuf>,
+) -> Result<Option<String>, agent_client_protocol::Error> {
+    let Some(session_id) = session_id
+        .map(|id| id.trim().to_string())
+        .filter(|id| !id.is_empty())
+    else {
+        return Ok(None);
+    };
+    if working_dir.is_some() {
+        return Err(agent_client_protocol::Error::invalid_params().data(
+            "Set at most one of sessionId and workingDir; the session has its own directory",
+        ));
+    }
+    connection
+        .services
+        .session_manager
+        .get_session(&session_id, false)
+        .await
+        .map_err(|_| agent_client_protocol::Error::resource_not_found(Some(session_id.clone())))?;
+    Ok(Some(session_id))
+}
+
 fn schedule_not_found_or_internal(error: SchedulerError) -> agent_client_protocol::Error {
     match error {
         SchedulerError::JobNotFound(id) => {
@@ -176,6 +203,7 @@ fn scheduled_job_to_dto(job: ScheduledJob) -> ScheduledJobDto {
         working_dir: job
             .working_dir
             .map(|dir| dir.to_string_lossy().into_owned()),
+        session_id: job.session_id,
         title: summary.title,
         description: summary.description,
         prompt: summary.prompt,
@@ -236,6 +264,7 @@ impl AcpConnection {
         validate_schedule_id(&id)?;
         let (cron, run_at) = parse_schedule_timing(req.cron, req.run_at)?;
         let working_dir = parse_working_dir(req.working_dir)?;
+        let session_id = parse_target_session(self, req.session_id, &working_dir).await?;
 
         let recipe = Recipe::try_from(req.recipe).map_err(|e| {
             agent_client_protocol::Error::invalid_params().data(format!("recipe: {e}"))
@@ -258,6 +287,7 @@ impl AcpConnection {
             currently_running: false,
             paused: false,
             current_session_id: None,
+            session_id,
             process_start_time: None,
             parameters: vec![],
             recipe_base_dir: None,
@@ -486,6 +516,7 @@ mod tests {
             cron: Some("0 0 0 * * *".to_string()),
             run_at: None,
             working_dir: None,
+            session_id: None,
         }
     }
 
@@ -525,6 +556,71 @@ mod tests {
             agent_client_protocol::Error::invalid_params().code
         );
         assert_eq!(std::fs::read(recipe_path).unwrap(), original_recipe);
+    }
+
+    #[cfg(feature = "scheduler")]
+    #[tokio::test]
+    #[serial]
+    async fn schedule_for_a_session_needs_that_session_and_no_working_dir() {
+        let root = tempfile::tempdir().unwrap();
+        let _guard = env_lock::lock_env([
+            ("GOOSE_DISABLE_KEYRING", Some("true")),
+            ("GOOSE_PATH_ROOT", root.path().to_str()),
+        ]);
+        let server = AcpServer::new(AcpServerFactoryConfig {
+            builtins: AcpBuiltinSelection::default(),
+            config_dir: root.path().join("config"),
+            goose_platform: GoosePlatform::GooseCli,
+            additional_source_roots: Vec::new(),
+            session_cwd: None,
+            enable_scheduler: true,
+        });
+        let connection = server.create_connection().await.unwrap();
+        let chat = connection
+            .services
+            .session_manager
+            .create_session(
+                root.path().to_path_buf(),
+                "chat".to_string(),
+                crate::session::session_manager::SessionType::User,
+                crate::config::GooseMode::Auto,
+            )
+            .await
+            .unwrap();
+        let request =
+            |id: &str, session_id: &str, working_dir: Option<String>| CreateScheduleRequest {
+                session_id: Some(session_id.to_string()),
+                working_dir,
+                ..create_schedule_request(id, "check the build")
+            };
+
+        let missing = connection
+            .on_create_schedule(request("missing", "no-such-session", None))
+            .await
+            .expect_err("an unknown session must be rejected");
+        assert_eq!(
+            missing.code,
+            agent_client_protocol::Error::resource_not_found(None).code
+        );
+
+        let with_dir = connection
+            .on_create_schedule(request(
+                "with-dir",
+                &chat.id,
+                Some(root.path().to_string_lossy().into_owned()),
+            ))
+            .await
+            .expect_err("a session job takes no working directory");
+        assert_eq!(
+            with_dir.code,
+            agent_client_protocol::Error::invalid_params().code
+        );
+
+        let created = connection
+            .on_create_schedule(request("wake", &chat.id, None))
+            .await
+            .unwrap();
+        assert_eq!(created.job.session_id, Some(chat.id));
     }
 
     #[cfg(feature = "scheduler")]
@@ -632,6 +728,7 @@ mod tests {
                 cron: Some("0 0 0 * * *".to_string()),
                 run_at: None,
                 working_dir: None,
+                session_id: None,
             })
             .await
             .expect_err("schedule creation must be unsupported");

@@ -2143,6 +2143,10 @@ export type ScheduledJobDto = {
      */
     workingDir?: string | null;
     /**
+     * The existing session the job prompts. Unset means each run starts a new session.
+     */
+    sessionId?: string | null;
+    /**
      * The recipe's title. Unset when the recipe has none or can't be read without parameters.
      */
     title?: string | null;
@@ -2232,9 +2236,15 @@ export type CreateScheduleRequest_unstable = {
     runAt?: string | null;
     /**
      * Absolute path of an existing directory for the job's sessions to start in. Unset means
-     * the home directory.
+     * the home directory. Not allowed with `sessionId`.
      */
     workingDir?: string | null;
+    /**
+     * An existing session to send the prompt to, as its next user turn, instead of starting a
+     * new session. If a turn is running there when the job comes due, the prompt waits for it
+     * to end. The recipe's prompt is all the job uses; the session keeps its own settings.
+     */
+    sessionId?: string | null;
 };
 
 export type CreateScheduleResponse_unstable = {

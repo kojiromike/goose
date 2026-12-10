@@ -5147,6 +5147,13 @@
           ],
           "description": "Directory the job's sessions start in. Unset means the home directory."
         },
+        "sessionId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The existing session the job prompts. Unset means each run starts a new session."
+        },
         "title": {
           "type": [
             "string",
@@ -5295,7 +5302,14 @@
             "string",
             "null"
           ],
-          "description": "Absolute path of an existing directory for the job's sessions to start in. Unset means\nthe home directory."
+          "description": "Absolute path of an existing directory for the job's sessions to start in. Unset means\nthe home directory. Not allowed with `sessionId`."
+        },
+        "sessionId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "An existing session to send the prompt to, as its next user turn, instead of starting a\nnew session. If a turn is running there when the job comes due, the prompt waits for it\nto end. The recipe's prompt is all the job uses; the session keeps its own settings."
         }
       },
       "required": [
