@@ -1635,7 +1635,10 @@ export const zScheduledJobDto = z.object({
     paused: z.boolean(),
     currentSessionId: z.string().nullish(),
     jobStartTime: z.string().nullish(),
-    workingDir: z.string().nullish()
+    workingDir: z.string().nullish(),
+    title: z.string().nullish(),
+    description: z.string().nullish(),
+    prompt: z.string().nullish()
 });
 
 export const zListSchedulesResponse_unstable = z.object({

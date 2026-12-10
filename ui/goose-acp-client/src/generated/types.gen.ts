@@ -2142,6 +2142,18 @@ export type ScheduledJobDto = {
      * Directory the job's sessions start in. Unset means the home directory.
      */
     workingDir?: string | null;
+    /**
+     * The recipe's title. Unset when the recipe has none or can't be read without parameters.
+     */
+    title?: string | null;
+    /**
+     * The recipe's description. Unset when the recipe has none or can't be read.
+     */
+    description?: string | null;
+    /**
+     * The prompt the job sends, unrendered. Unset when the recipe has none or can't be read.
+     */
+    prompt?: string | null;
 };
 
 /**

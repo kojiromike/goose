@@ -1,5 +1,5 @@
 use std::fs::{self, File, OpenOptions};
-use std::io::{self, Write};
+use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
 
 use anyhow::Result;
@@ -89,6 +89,30 @@ pub(super) fn write_schedule_recipe_bytes(
     }
 
     Ok(())
+}
+
+/// What a scheduled job's recipe says it does, so a list of jobs can show more than their ids.
+#[derive(Debug, Default, Clone, PartialEq, Eq, Deserialize)]
+pub struct ScheduleRecipeSummary {
+    #[serde(default)]
+    pub title: Option<String>,
+    #[serde(default)]
+    pub description: Option<String>,
+    #[serde(default)]
+    pub prompt: Option<String>,
+}
+
+/// Read the title, description, and prompt of a scheduled recipe file without rendering it.
+///
+/// Returns `None` when the file can't be read or doesn't parse (a template that needs its
+/// parameters, say), so one unreadable recipe never fails a listing.
+pub fn read_schedule_recipe_summary(path: &Path) -> Option<ScheduleRecipeSummary> {
+    let file = open_regular_schedule_recipe(path).ok()?;
+    let mut content = String::new();
+    file.take(MAX_SCHEDULE_RECIPE_BYTES)
+        .read_to_string(&mut content)
+        .ok()?;
+    serde_yaml::from_str(&content).ok()
 }
 
 pub fn get_default_scheduler_storage_path() -> Result<PathBuf, io::Error> {
@@ -199,5 +223,43 @@ pub struct ScheduledJob {
 impl ScheduledJob {
     pub fn is_one_time(&self) -> bool {
         self.run_at.is_some()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn recipe_summary_reads_title_description_and_prompt() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("pickup.yaml");
+        fs::write(
+            &path,
+            "version: 1.0.0\ntitle: Pickup\ndescription: Rebase the PR\nprompt: |-\n  Do it.\n  Then ask.\n",
+        )
+        .unwrap();
+
+        assert_eq!(
+            read_schedule_recipe_summary(&path),
+            Some(ScheduleRecipeSummary {
+                title: Some("Pickup".to_string()),
+                description: Some("Rebase the PR".to_string()),
+                prompt: Some("Do it.\nThen ask.".to_string()),
+            })
+        );
+    }
+
+    #[test]
+    fn recipe_summary_is_none_for_a_missing_or_unparseable_recipe() {
+        let dir = tempfile::tempdir().unwrap();
+        assert_eq!(
+            read_schedule_recipe_summary(&dir.path().join("gone.yaml")),
+            None
+        );
+
+        let path = dir.path().join("template.yaml");
+        fs::write(&path, "title: {% if x %}a{% endif %}\n").unwrap();
+        assert_eq!(read_schedule_recipe_summary(&path), None);
     }
 }

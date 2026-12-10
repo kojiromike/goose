@@ -3770,6 +3770,9 @@
   "scheduleDetailView.processStarted": {
     "defaultMessage": "Процесс запущен:"
   },
+  "scheduleDetailView.prompt": {
+    "defaultMessage": "Промпт:"
+  },
   "scheduleDetailView.recentSessions": {
     "defaultMessage": "Недавние сеансы"
   },

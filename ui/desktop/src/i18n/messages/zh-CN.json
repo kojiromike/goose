@@ -3770,6 +3770,9 @@
   "scheduleDetailView.processStarted": {
     "defaultMessage": "进程已启动："
   },
+  "scheduleDetailView.prompt": {
+    "defaultMessage": "提示词："
+  },
   "scheduleDetailView.recentSessions": {
     "defaultMessage": "近期会话"
   },

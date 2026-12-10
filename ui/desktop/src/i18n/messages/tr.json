@@ -3770,6 +3770,9 @@
   "scheduleDetailView.processStarted": {
     "defaultMessage": "İşlem Başlatıldı:"
   },
+  "scheduleDetailView.prompt": {
+    "defaultMessage": "İstem:"
+  },
   "scheduleDetailView.recentSessions": {
     "defaultMessage": "Son Oturumlar"
   },

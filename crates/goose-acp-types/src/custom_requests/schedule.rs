@@ -26,6 +26,15 @@ pub struct ScheduledJobDto {
     /// Directory the job's sessions start in. Unset means the home directory.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub working_dir: Option<String>,
+    /// The recipe's title. Unset when the recipe has none or can't be read without parameters.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+    /// The recipe's description. Unset when the recipe has none or can't be read.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    /// The prompt the job sends, unrendered. Unset when the recipe has none or can't be read.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub prompt: Option<String>,
 }
 
 /// List scheduled recipe jobs.

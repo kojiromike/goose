@@ -116,8 +116,8 @@ const ScheduleCard: React.FC<{
       <div className="flex justify-between items-start gap-4">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 mb-1">
-            <h3 className="text-base truncate max-w-[50vw]" title={job.id}>
-              {job.id}
+            <h3 className="text-base truncate max-w-[50vw]" title={job.title || job.id}>
+              {job.title || job.id}
             </h3>
             {job.currentlyRunning && (
               <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300">
@@ -132,10 +132,16 @@ const ScheduleCard: React.FC<{
               </span>
             )}
           </div>
+          {job.description && (
+            <p className="text-text-primary text-sm mb-1 line-clamp-2" title={job.description}>
+              {job.description}
+            </p>
+          )}
           <p className="text-text-secondary text-sm mb-2 line-clamp-2" title={readableCron}>
             {readableCron}
           </p>
-          <div className="flex items-center text-xs text-text-secondary">
+          <div className="flex items-center gap-3 text-xs text-text-secondary">
+            {job.title && <span className="truncate">{job.id}</span>}
             <span>{intl.formatMessage(i18n.lastRun, { date: formattedLastRun })}</span>
           </div>
         </div>

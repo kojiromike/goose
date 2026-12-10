@@ -3770,6 +3770,9 @@
   "scheduleDetailView.processStarted": {
     "defaultMessage": "Tiến trình đã bắt đầu:"
   },
+  "scheduleDetailView.prompt": {
+    "defaultMessage": "Lời nhắc:"
+  },
   "scheduleDetailView.recentSessions": {
     "defaultMessage": "Phiên gần đây"
   },

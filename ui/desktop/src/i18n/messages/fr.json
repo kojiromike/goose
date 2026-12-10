@@ -3770,6 +3770,9 @@
   "scheduleDetailView.processStarted": {
     "defaultMessage": "Processus démarré :"
   },
+  "scheduleDetailView.prompt": {
+    "defaultMessage": "Invite :"
+  },
   "scheduleDetailView.recentSessions": {
     "defaultMessage": "Sessions récentes"
   },

@@ -56,6 +56,7 @@ const i18n = defineMessages({
   cronExpression: { id: 'scheduleDetailView.cronExpression', defaultMessage: 'Cron Expression:' },
   runsOnce: { id: 'scheduleDetailView.runsOnce', defaultMessage: 'Once at {date}' },
   recipeSource: { id: 'scheduleDetailView.recipeSource', defaultMessage: 'Recipe Source:' },
+  prompt: { id: 'scheduleDetailView.prompt', defaultMessage: 'Prompt:' },
   lastRun: { id: 'scheduleDetailView.lastRun', defaultMessage: 'Last Run:' },
   currentSession: { id: 'scheduleDetailView.currentSession', defaultMessage: 'Current Session:' },
   processStarted: { id: 'scheduleDetailView.processStarted', defaultMessage: 'Process Started:' },
@@ -408,7 +409,7 @@ const ScheduleDetailView: React.FC<ScheduleDetailViewProps> = ({ scheduleId, onN
                 <div className="space-y-2">
                   <div className="flex flex-col md:flex-row md:items-center justify-between">
                     <h3 className="text-base font-semibold text-text-primary">
-                      {scheduleDetails.id}
+                      {scheduleDetails.title || scheduleDetails.id}
                     </h3>
                     <div className="mt-2 md:mt-0 flex items-center gap-2">
                       {scheduleDetails.currentlyRunning && (
@@ -425,6 +426,15 @@ const ScheduleDetailView: React.FC<ScheduleDetailViewProps> = ({ scheduleId, onN
                       )}
                     </div>
                   </div>
+                  {scheduleDetails.description && (
+                    <p className="text-sm text-text-primary">{scheduleDetails.description}</p>
+                  )}
+                  {scheduleDetails.title && (
+                    <p className="text-sm text-text-primary">
+                      <span className="font-semibold">{intl.formatMessage(i18n.idLabel)}</span>{' '}
+                      {scheduleDetails.id}
+                    </p>
+                  )}
                   <p className="text-sm text-text-primary">
                     <span className="font-semibold">{intl.formatMessage(i18n.scheduleLabel)}</span>{' '}
                     {readableCron}
@@ -441,6 +451,14 @@ const ScheduleDetailView: React.FC<ScheduleDetailViewProps> = ({ scheduleId, onN
                     <span className="font-semibold">{intl.formatMessage(i18n.recipeSource)}</span>{' '}
                     {scheduleDetails.source}
                   </p>
+                  {scheduleDetails.prompt && (
+                    <div className="text-sm text-text-primary">
+                      <span className="font-semibold">{intl.formatMessage(i18n.prompt)}</span>
+                      <pre className="mt-1 max-h-80 overflow-auto whitespace-pre-wrap break-words rounded bg-background-secondary p-2 font-mono text-xs">
+                        {scheduleDetails.prompt}
+                      </pre>
+                    </div>
+                  )}
                   <p className="text-sm text-text-primary">
                     <span className="font-semibold">{intl.formatMessage(i18n.lastRun)}</span>{' '}
                     {formatToLocalDateWithTimezone(scheduleDetails.lastRun)}

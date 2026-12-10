@@ -3770,6 +3770,9 @@
   "scheduleDetailView.processStarted": {
     "defaultMessage": "Proses Dimulakan:"
   },
+  "scheduleDetailView.prompt": {
+    "defaultMessage": "Gesaan:"
+  },
   "scheduleDetailView.recentSessions": {
     "defaultMessage": "Sesi Terkini"
   },
