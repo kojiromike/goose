@@ -3515,6 +3515,9 @@
   "scheduleDetailView.processStarted": {
     "defaultMessage": "Proces gestart:"
   },
+  "scheduleDetailView.prompt": {
+    "defaultMessage": "Prompt:"
+  },
   "scheduleDetailView.recentSessions": {
     "defaultMessage": "Recente sessies"
   },

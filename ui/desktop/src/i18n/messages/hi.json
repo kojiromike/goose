@@ -3410,6 +3410,9 @@
   "scheduleDetailView.processStarted": {
     "defaultMessage": "प्रक्रिया प्रारंभ:"
   },
+  "scheduleDetailView.prompt": {
+    "defaultMessage": "संकेत:"
+  },
   "scheduleDetailView.recentSessions": {
     "defaultMessage": "हाल के सत्र"
   },

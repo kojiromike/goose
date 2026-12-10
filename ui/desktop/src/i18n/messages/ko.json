@@ -3410,6 +3410,9 @@
   "scheduleDetailView.processStarted": {
     "defaultMessage": "프로세스 시작:"
   },
+  "scheduleDetailView.prompt": {
+    "defaultMessage": "프롬프트:"
+  },
   "scheduleDetailView.recentSessions": {
     "defaultMessage": "최근 세션"
   },

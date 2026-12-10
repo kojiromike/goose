@@ -3410,6 +3410,9 @@
   "scheduleDetailView.processStarted": {
     "defaultMessage": "程序已啟動："
   },
+  "scheduleDetailView.prompt": {
+    "defaultMessage": "提示："
+  },
   "scheduleDetailView.recentSessions": {
     "defaultMessage": "最近的工作階段"
   },

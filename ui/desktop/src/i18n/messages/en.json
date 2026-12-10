@@ -3512,6 +3512,9 @@
   "scheduleDetailView.processStarted": {
     "defaultMessage": "Process Started:"
   },
+  "scheduleDetailView.prompt": {
+    "defaultMessage": "Prompt:"
+  },
   "scheduleDetailView.recentSessions": {
     "defaultMessage": "Recent Sessions"
   },

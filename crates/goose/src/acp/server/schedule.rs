@@ -10,10 +10,12 @@ use goose_acp_types::custom_requests::{
 use super::{build_session_info, AcpConnection, ResultExt};
 use crate::recipe::validate_recipe::validate_recipe_template_from_content;
 use crate::recipe::Recipe;
-use crate::scheduler::{ScheduledJob, SchedulerError, ValidatedScheduleRecipe};
+use crate::scheduler::{
+    read_schedule_recipe_summary, ScheduledJob, SchedulerError, ValidatedScheduleRecipe,
+};
 use crate::scheduler_trait::SchedulerTrait;
 use chrono::{DateTime, Utc};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 fn validate_schedule_id(id: &str) -> Result<(), agent_client_protocol::Error> {
@@ -160,6 +162,7 @@ fn run_schedule_now_error(
 }
 
 fn scheduled_job_to_dto(job: ScheduledJob) -> ScheduledJobDto {
+    let summary = read_schedule_recipe_summary(Path::new(&job.source)).unwrap_or_default();
     ScheduledJobDto {
         id: job.id,
         source: job.source,
@@ -173,6 +176,9 @@ fn scheduled_job_to_dto(job: ScheduledJob) -> ScheduledJobDto {
         working_dir: job
             .working_dir
             .map(|dir| dir.to_string_lossy().into_owned()),
+        title: summary.title,
+        description: summary.description,
+        prompt: summary.prompt,
     }
 }
 

@@ -3410,6 +3410,9 @@
   "scheduleDetailView.processStarted": {
     "defaultMessage": "プロセス開始:"
   },
+  "scheduleDetailView.prompt": {
+    "defaultMessage": "プロンプト:"
+  },
   "scheduleDetailView.recentSessions": {
     "defaultMessage": "最近のセッション"
   },

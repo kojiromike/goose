@@ -4733,6 +4733,27 @@
             "null"
           ],
           "description": "Directory the job's sessions start in. Unset means the home directory."
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The recipe's title. Unset when the recipe has none or can't be read without parameters."
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The recipe's description. Unset when the recipe has none or can't be read."
+        },
+        "prompt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The prompt the job sends, unrendered. Unset when the recipe has none or can't be read."
         }
       },
       "required": [
