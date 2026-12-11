@@ -4187,6 +4187,12 @@
   "sessionIndicators.failing": {
     "defaultMessage": "卡住：連續 {count} 輪失敗"
   },
+  "sessionIndicators.handRaised": {
+    "defaultMessage": "希望你看看這裡"
+  },
+  "sessionIndicators.handRaisedWithReason": {
+    "defaultMessage": "希望你看看這裡：{reason}"
+  },
   "sessionIndicators.idle": {
     "defaultMessage": "閒置"
   },

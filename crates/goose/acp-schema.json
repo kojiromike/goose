@@ -569,6 +569,14 @@
           "items": {
             "$ref": "#/$defs/LiveSessionDto"
           }
+        },
+        "raisedHands": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RaisedHandDto"
+          },
+          "description": "Sessions an agent asked the user to look at, whether or not this\nconnection holds them. The client shows each until the user opens the\nsession after `raised_at`.",
+          "default": []
         }
       },
       "required": [
@@ -672,6 +680,30 @@
         "startedAt"
       ],
       "description": "A background task that only waits, such as a CI watch or a timer."
+    },
+    "RaisedHandDto": {
+      "type": "object",
+      "properties": {
+        "sessionId": {
+          "type": "string"
+        },
+        "raisedAt": {
+          "type": "integer",
+          "description": "Unix milliseconds."
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Why, in the agent's words."
+        }
+      },
+      "required": [
+        "sessionId",
+        "raisedAt"
+      ],
+      "description": "A session an agent asked the user to look at."
     },
     "ConfigureLlmBackendRequest_unstable": {
       "type": "object",

@@ -4187,6 +4187,12 @@
   "sessionIndicators.failing": {
     "defaultMessage": "Hängt: {count} Durchläufe in Folge fehlgeschlagen"
   },
+  "sessionIndicators.handRaised": {
+    "defaultMessage": "Möchte, dass du hier hinschaust"
+  },
+  "sessionIndicators.handRaisedWithReason": {
+    "defaultMessage": "Möchte, dass du hier hinschaust: {reason}"
+  },
   "sessionIndicators.idle": {
     "defaultMessage": "Inaktiv"
   },

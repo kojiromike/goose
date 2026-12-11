@@ -368,6 +368,26 @@
   animation-fill-mode: forwards;
 }
 
+/* A session asking the user to look at it: a sharp on-off blink, unlike the
+   steady spin of a working session. */
+@keyframes raised-hand-blink {
+  0%,
+  55% {
+    opacity: 1;
+  }
+  60%,
+  95% {
+    opacity: 0.15;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.raised-hand-blink {
+  animation: raised-hand-blink 1.1s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sidebar-item {
     animation: none;

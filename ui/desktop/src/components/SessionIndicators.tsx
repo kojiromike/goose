@@ -6,6 +6,14 @@ import type { SessionActivity } from '../utils/sessionActivity';
 import type { SessionSnooze } from '../utils/sessionSnooze';
 
 const i18n = defineMessages({
+  handRaised: {
+    id: 'sessionIndicators.handRaised',
+    defaultMessage: 'Wants you to look here',
+  },
+  handRaisedWithReason: {
+    id: 'sessionIndicators.handRaisedWithReason',
+    defaultMessage: 'Wants you to look here: {reason}',
+  },
   working: {
     id: 'sessionIndicators.working',
     defaultMessage: 'Working',
@@ -130,6 +138,10 @@ export function describeSessionActivity(
 ): string {
   if (showsSnoozed(activity, snooze)) return describeSnooze(intl, snooze, now);
   switch (activity.reason) {
+    case 'handRaised':
+      return activity.handReason
+        ? intl.formatMessage(i18n.handRaisedWithReason, { reason: truncate(activity.handReason) })
+        : intl.formatMessage(i18n.handRaised);
     case 'turn':
       return intl.formatMessage(i18n.working);
     case 'background':
@@ -177,7 +189,8 @@ interface SessionIndicatorsProps {
 }
 
 /**
- * One marker per session state: a blue spinner while it works, a slower amber
+ * One marker per session state: a blinking hand when its agent asked the user
+ * to look at it in particular, a blue spinner while it works, a slower amber
  * one while the work is in the background, an hourglass when all it has
  * running is a wait, amber when it needs the user, red when it is stuck,
  * nothing when idle, and a muted bell when the user snoozed it.
@@ -191,6 +204,13 @@ export const SessionIndicators = React.memo<SessionIndicatorsProps>(({ activity,
       return <BellOff className="w-3 h-3 text-text-tertiary" aria-label={label} />;
     }
     switch (activity.reason) {
+      case 'handRaised':
+        return (
+          <Hand
+            className="w-4 h-4 text-amber-500 fill-amber-500/30 raised-hand-blink"
+            aria-label={label}
+          />
+        );
       case 'turn':
         return <Loader2 className="w-3 h-3 text-blue-500 animate-spin" aria-label={label} />;
       case 'background':

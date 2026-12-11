@@ -15,8 +15,10 @@ const SNOOZED_TIER = 6;
 const ELSEWHERE_TIER = 7;
 
 /**
- * How urgently a session wants the user, lowest first: an open permission
- * request blocks the agent outright, a stuck session needs a decision, an
+ * How urgently a session wants the user, lowest first: one whose agent raised
+ * its hand asked the user to look at that session in particular, and an
+ * earlier snooze does not answer that; an open permission request blocks the
+ * agent outright, a stuck session needs a decision, an
  * unread one has news, and an idle one is waiting on the user's next prompt.
  * A session that is still working needs nothing yet, however much unread
  * output it has. One whose only activity is a background wait needs nothing
@@ -26,6 +28,7 @@ const ELSEWHERE_TIER = 7;
  */
 function attentionTier({ session, activity, snooze }: SwitcherEntry): number {
   if (session.agentElsewhere) return ELSEWHERE_TIER;
+  if (activity.reason === 'handRaised') return 0;
   if (activity.reason === 'approval') return 0;
   if (snooze) return SNOOZED_TIER;
   if (activity.state === 'stuck') return 1;

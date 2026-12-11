@@ -4187,6 +4187,12 @@
   "sessionIndicators.failing": {
     "defaultMessage": "Bloccata: {count} turni falliti di fila"
   },
+  "sessionIndicators.handRaised": {
+    "defaultMessage": "Vuole che guardi qui"
+  },
+  "sessionIndicators.handRaisedWithReason": {
+    "defaultMessage": "Vuole che guardi qui: {reason}"
+  },
   "sessionIndicators.idle": {
     "defaultMessage": "Inattiva"
   },

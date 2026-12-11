@@ -9,7 +9,7 @@ import {
   acpListRecentSessions,
   type SessionListItem,
 } from '../acp/sessions';
-import { acpListLiveSessions, type LiveSession } from '../acp/liveSessions';
+import { acpListLiveSessions, type LiveSession, type RaisedHand } from '../acp/liveSessions';
 import { replaceSessions, sessionsHeldElsewhere } from '../utils/sessionsElsewhere';
 import { compareNewestCreatedFirst, groupSessionsByProject } from '../utils/projectSessions';
 import type { ViewOptions } from '../utils/navigationUtils';
@@ -99,6 +99,7 @@ export function useNavigationSessions() {
 
   const [recentSessions, setRecentSessions] = useState<SessionListItem[]>([]);
   const [liveSessions, setLiveSessions] = useState<Map<string, LiveSession>>(new Map());
+  const [raisedHands, setRaisedHands] = useState<Map<string, RaisedHand>>(new Map());
   // Sessions the server is holding open that fell outside the recency window.
   // Their agent — and for a CLI agent, its subprocess — is still running, so
   // hiding them would hide the only place to see or end them.
@@ -165,7 +166,9 @@ export function useNavigationSessions() {
   const refreshLiveSessions = useCallback(async () => {
     let live: Map<string, LiveSession>;
     try {
-      live = await acpListLiveSessions();
+      const report = await acpListLiveSessions();
+      live = report.sessions;
+      setRaisedHands(report.raisedHands);
     } catch (error) {
       console.error('Failed to fetch live sessions:', error);
       setLiveSessions(new Map());
@@ -432,6 +435,7 @@ export function useNavigationSessions() {
     visibleSessions,
     visibleSessionsByProject,
     liveSessions,
+    raisedHands,
     isLoadingSessions,
     activeSessionId,
     fetchSessions,

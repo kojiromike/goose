@@ -99,7 +99,9 @@ import { defineMessages, useIntl } from '../../i18n';
 import {
   deriveSessionActivity,
   logStuckTransition,
+  unseenRaisedHand,
   type LocalStreamState,
+  type RaisedHandSignal,
 } from '../../utils/sessionActivity';
 
 type StreamState = LocalStreamState;
@@ -376,6 +378,8 @@ interface SessionRowProps {
   live: LiveSession | undefined;
   /** Present while the user's snooze holds. */
   snooze: SessionSnooze | undefined;
+  /** Present while an agent's request that the user look here is unanswered. */
+  raisedHand: RaisedHandSignal | undefined;
   onSnooze: (wake?: SnoozeWake) => void;
   onUnsnooze: () => void;
   onClick: () => void;
@@ -449,6 +453,7 @@ const SessionRow: React.FC<SessionRowProps> = ({
   status,
   live,
   snooze,
+  raisedHand,
   onSnooze,
   onUnsnooze,
   onClick,
@@ -488,6 +493,7 @@ const SessionRow: React.FC<SessionRowProps> = ({
     localStreamState: status?.streamState,
     hasUnread: status?.hasUnreadActivity ?? false,
     now,
+    raisedHand,
   });
   const statusLabel = describeSessionActivity(intl, activity, now, snooze);
   const localStreamState = status?.streamState;
@@ -800,6 +806,7 @@ export const Navigation: React.FC<{
     visibleSessions: liveVisibleSessions,
     visibleSessionsByProject: liveVisibleSessionsByProject,
     liveSessions,
+    raisedHands,
     isLoadingSessions,
     activeSessionId,
     fetchSessions,
@@ -990,6 +997,26 @@ export const Navigation: React.FC<{
     });
   }, []);
 
+  const pendingRaisedHand = useCallback(
+    (sessionId: string): RaisedHandSignal | undefined =>
+      unseenRaisedHand(
+        raisedHands.get(sessionId),
+        lastViewed[sessionId],
+        sessionId === activeSessionId
+      ),
+    [raisedHands, lastViewed, activeSessionId]
+  );
+
+  // A hand raised in the chat the user has open is answered already; record
+  // that, or it would go up the moment the user switched away.
+  useEffect(() => {
+    if (!activeSessionId) return;
+    const hand = raisedHands.get(activeSessionId);
+    if (hand && hand.raisedAt > (lastViewed[activeSessionId] ?? 0)) {
+      setLastViewed(markSessionViewed(activeSessionId));
+    }
+  }, [raisedHands, activeSessionId, lastViewed]);
+
   const getSessionStatus = useCallback(
     (session: SessionListItem): SessionStatus | undefined => {
       // Live in-window status events win; until one arrives for a session
@@ -1091,6 +1118,7 @@ export const Navigation: React.FC<{
           localStreamState: status?.streamState,
           hasUnread: status?.hasUnreadActivity ?? false,
           now,
+          raisedHand: pendingRaisedHand(session.id),
         }),
       };
     });
@@ -1101,6 +1129,7 @@ export const Navigation: React.FC<{
     getSessionStatus,
     activeSnooze,
     liveSessions,
+    pendingRaisedHand,
     activeSessionId,
     recentlyOpened,
   ]);
@@ -1348,6 +1377,7 @@ export const Navigation: React.FC<{
                           status={getSessionStatus(session)}
                           live={liveSessions.get(session.id)}
                           snooze={activeSnooze(session)}
+                          raisedHand={pendingRaisedHand(session.id)}
                           onSnooze={(wake) => snooze(session.id, wake)}
                           onUnsnooze={() => unsnooze(session.id)}
                           onClick={() => openSession(session.id)}
@@ -1371,6 +1401,7 @@ export const Navigation: React.FC<{
                   status={getSessionStatus(session)}
                   live={liveSessions.get(session.id)}
                   snooze={activeSnooze(session)}
+                  raisedHand={pendingRaisedHand(session.id)}
                   onSnooze={(wake) => snooze(session.id, wake)}
                   onUnsnooze={() => unsnooze(session.id)}
                   onClick={() => openSession(session.id)}

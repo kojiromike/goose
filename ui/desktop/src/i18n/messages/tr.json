@@ -4187,6 +4187,12 @@
   "sessionIndicators.failing": {
     "defaultMessage": "Takıldı: art arda {count} tur başarısız oldu"
   },
+  "sessionIndicators.handRaised": {
+    "defaultMessage": "Buraya bakmanızı istiyor"
+  },
+  "sessionIndicators.handRaisedWithReason": {
+    "defaultMessage": "Buraya bakmanızı istiyor: {reason}"
+  },
   "sessionIndicators.idle": {
     "defaultMessage": "Boşta"
   },

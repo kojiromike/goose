@@ -4187,6 +4187,12 @@
   "sessionIndicators.failing": {
     "defaultMessage": "Vastgelopen: {count} beurten op rij mislukt"
   },
+  "sessionIndicators.handRaised": {
+    "defaultMessage": "Wil dat je hier kijkt"
+  },
+  "sessionIndicators.handRaisedWithReason": {
+    "defaultMessage": "Wil dat je hier kijkt: {reason}"
+  },
   "sessionIndicators.idle": {
     "defaultMessage": "Niets te doen"
   },

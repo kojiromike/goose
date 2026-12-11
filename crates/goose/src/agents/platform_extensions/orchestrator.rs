@@ -12,6 +12,7 @@ use crate::providers::base::Provider;
 use crate::providers::claude_acp::CLAUDE_ACP_PROVIDER_NAME;
 use crate::providers::get_from_registry;
 use crate::session::extension_data::EnabledExtensionsState;
+use crate::session::raised_hands;
 use crate::session::session_manager::{Session, SessionType};
 use crate::session::{ExtensionState, LlmBackendChoice, StagedPromptState};
 use anyhow::Result;
@@ -91,6 +92,20 @@ struct SendMessageParams {
 struct InterruptAgentParams {
     /// The session ID of the agent to interrupt
     session_id: String,
+}
+
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
+struct RaiseHandParams {
+    /// Why the user should look, in a few words; shown when the user points at the hand.
+    reason: Option<String>,
+    /// The session whose hand to raise. Defaults to your own session.
+    session_id: Option<String>,
+}
+
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
+struct LowerHandParams {
+    /// The session whose hand to lower. Defaults to your own session.
+    session_id: Option<String>,
 }
 
 pub struct OrchestratorClient {
@@ -608,6 +623,52 @@ impl OrchestratorClient {
         Ok(reply_result(&session_id, reply))
     }
 
+    async fn hand_target(
+        &self,
+        caller_session_id: &str,
+        args: &JsonObject,
+    ) -> Result<String, String> {
+        let Some(session_id) = optional_string(args, "session_id") else {
+            return Ok(caller_session_id.to_string());
+        };
+        if session_id != caller_session_id {
+            self.context
+                .session_manager
+                .get_session(&session_id, false)
+                .await
+                .map_err(|error| format!("Failed to get session '{session_id}': {error}"))?;
+        }
+        Ok(session_id)
+    }
+
+    async fn handle_raise_hand(
+        &self,
+        caller_session_id: &str,
+        arguments: Option<JsonObject>,
+    ) -> Result<CallToolResult, String> {
+        let args = arguments.unwrap_or_default();
+        let session_id = self.hand_target(caller_session_id, &args).await?;
+        raised_hands::raise(&session_id, optional_string(&args, "reason"));
+        Ok(CallToolResult::success(vec![ContentBlock::text(format!(
+            "Raised the hand of session {session_id}. The user sees a blinking hand on it until they open it."
+        ))]))
+    }
+
+    async fn handle_lower_hand(
+        &self,
+        caller_session_id: &str,
+        arguments: Option<JsonObject>,
+    ) -> Result<CallToolResult, String> {
+        let args = arguments.unwrap_or_default();
+        let session_id = self.hand_target(caller_session_id, &args).await?;
+        let text = if raised_hands::lower(&session_id) {
+            format!("Lowered the hand of session {session_id}.")
+        } else {
+            format!("Session {session_id} had no hand raised.")
+        };
+        Ok(CallToolResult::success(vec![ContentBlock::text(text)]))
+    }
+
     async fn handle_interrupt_agent(
         &self,
         caller_session_id: &str,
@@ -696,6 +757,18 @@ impl PlatformExtension for OrchestratorClient {
                     .to_string(),
                 schema::<InterruptAgentParams>(),
             ),
+            Tool::new(
+                "raise_hand".to_string(),
+                "Ask the user to look at a session: its marker in the user's session list becomes a blinking hand until the user opens it. Use it when the user, or another session, asks you to get the user's attention, or when the user must act in this session in particular. Raises your own session's hand unless you pass session_id."
+                    .to_string(),
+                schema::<RaiseHandParams>(),
+            ),
+            Tool::new(
+                "lower_hand".to_string(),
+                "Lower a hand raised with raise_hand before the user opens the session, once it no longer needs the user. Lowers your own session's hand unless you pass session_id."
+                    .to_string(),
+                schema::<LowerHandParams>(),
+            ),
         ]);
 
         Ok(tools)
@@ -720,6 +793,8 @@ impl PlatformExtension for OrchestratorClient {
                 self.handle_interrupt_agent(&ctx.session_id, arguments)
                     .await
             }
+            "raise_hand" => self.handle_raise_hand(&ctx.session_id, arguments).await,
+            "lower_hand" => self.handle_lower_hand(&ctx.session_id, arguments).await,
             _ => Err(format!("Unknown tool: {}", name)),
         };
 
@@ -1278,5 +1353,98 @@ mod tests {
             .unwrap_err();
 
         assert!(error.starts_with("Failed to get caller session:"));
+    }
+
+    async fn call(
+        client: &OrchestratorClient,
+        caller: &str,
+        tool: &str,
+        arguments: serde_json::Value,
+    ) -> CallToolResult {
+        client
+            .call_tool(
+                &ToolCallContext::new(caller.to_string(), None, None),
+                tool,
+                arguments.as_object().cloned(),
+                CancellationToken::default(),
+            )
+            .await
+            .unwrap()
+    }
+
+    fn hand_of(session_id: &str) -> Option<raised_hands::RaisedHand> {
+        raised_hands::all()
+            .into_iter()
+            .find(|hand| hand.session_id == session_id)
+    }
+
+    #[tokio::test]
+    async fn raise_hand_defaults_to_the_caller_and_lower_hand_takes_it_down() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let session_manager = Arc::new(SessionManager::new(temp_dir.path().to_path_buf()));
+        let caller = create_session(&session_manager, temp_dir.path(), SessionType::User).await;
+        let client = client_for(Arc::clone(&session_manager), None);
+
+        let raised = call(
+            &client,
+            &caller.id,
+            "raise_hand",
+            serde_json::json!({ "reason": "session 7 asked for you" }),
+        )
+        .await;
+        assert_ne!(raised.is_error, Some(true));
+        assert_eq!(
+            hand_of(&caller.id).and_then(|hand| hand.reason).as_deref(),
+            Some("session 7 asked for you")
+        );
+
+        call(&client, &caller.id, "lower_hand", serde_json::json!({})).await;
+        assert_eq!(hand_of(&caller.id), None);
+    }
+
+    #[tokio::test]
+    async fn raise_hand_reaches_another_session_but_not_a_missing_one() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let session_manager = Arc::new(SessionManager::new(temp_dir.path().to_path_buf()));
+        let caller = create_session(&session_manager, temp_dir.path(), SessionType::User).await;
+        let target = create_session(&session_manager, temp_dir.path(), SessionType::User).await;
+        let client = client_for(Arc::clone(&session_manager), None);
+
+        call(
+            &client,
+            &caller.id,
+            "raise_hand",
+            serde_json::json!({ "session_id": target.id }),
+        )
+        .await;
+        assert!(hand_of(&target.id).is_some());
+        assert_eq!(hand_of(&caller.id), None);
+        raised_hands::lower(&target.id);
+
+        let missing = call(
+            &client,
+            &caller.id,
+            "raise_hand",
+            serde_json::json!({ "session_id": "no-such-session" }),
+        )
+        .await;
+        assert_eq!(missing.is_error, Some(true));
+        assert_eq!(hand_of("no-such-session"), None);
+    }
+
+    #[tokio::test]
+    async fn every_caller_can_raise_a_hand() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let session_manager = Arc::new(SessionManager::new(temp_dir.path().to_path_buf()));
+        let user = create_session(&session_manager, temp_dir.path(), SessionType::User).await;
+        let subagent = create_subagent_session(&session_manager, temp_dir.path(), &user.id).await;
+        let client = client_for(Arc::clone(&session_manager), None);
+
+        for session in [&user, &subagent] {
+            let tools = client.list_tools(&session.id).await.unwrap();
+            for name in ["raise_hand", "lower_hand"] {
+                assert!(tools.iter().any(|tool| tool.name == name));
+            }
+        }
     }
 }

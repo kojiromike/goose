@@ -118,6 +118,22 @@ describe('rankSwitcherEntries', () => {
     ]);
   });
 
+  it('ranks a raised hand first, even when the session is working or snoozed', () => {
+    const entries = [
+      entry('approval', 0, { state: 'waiting', reason: 'approval' }),
+      entry('unread', 0, { state: 'waiting', reason: 'turnEnded', unread: true }),
+      {
+        ...entry('snoozedHand', 30, { state: 'waiting', reason: 'handRaised' }),
+        snooze: { at: 0 },
+      },
+    ];
+    expect(ids(rankSwitcherEntries(entries, undefined, []))).toEqual([
+      'approval',
+      'snoozedHand',
+      'unread',
+    ]);
+  });
+
   it('ranks a session waiting on a background task below working ones, read or not', () => {
     const entries = [
       entry('watching', 0, { state: 'waiting', reason: 'watching', unread: true }),

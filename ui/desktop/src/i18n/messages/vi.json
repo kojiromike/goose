@@ -4187,6 +4187,12 @@
   "sessionIndicators.failing": {
     "defaultMessage": "Bị kẹt: {count} lượt thất bại liên tiếp"
   },
+  "sessionIndicators.handRaised": {
+    "defaultMessage": "Muốn bạn xem ở đây"
+  },
+  "sessionIndicators.handRaisedWithReason": {
+    "defaultMessage": "Muốn bạn xem ở đây: {reason}"
+  },
   "sessionIndicators.idle": {
     "defaultMessage": "Nhàn rỗi"
   },

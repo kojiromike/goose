@@ -4187,6 +4187,12 @@
   "sessionIndicators.failing": {
     "defaultMessage": "Stuck: {count} turns failed in a row"
   },
+  "sessionIndicators.handRaised": {
+    "defaultMessage": "Wants you to look here"
+  },
+  "sessionIndicators.handRaisedWithReason": {
+    "defaultMessage": "Wants you to look here: {reason}"
+  },
   "sessionIndicators.idle": {
     "defaultMessage": "Idle"
   },

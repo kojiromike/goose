@@ -4187,6 +4187,12 @@
   "sessionIndicators.failing": {
     "defaultMessage": "Atascada: {count} turnos fallidos seguidos"
   },
+  "sessionIndicators.handRaised": {
+    "defaultMessage": "Quiere que mires aquí"
+  },
+  "sessionIndicators.handRaisedWithReason": {
+    "defaultMessage": "Quiere que mires aquí: {reason}"
+  },
   "sessionIndicators.idle": {
     "defaultMessage": "Inactiva"
   },

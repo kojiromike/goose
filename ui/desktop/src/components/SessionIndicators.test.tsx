@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import type { ComponentProps } from 'react';
 import { describe, expect, it } from 'vitest';
 import { IntlTestWrapper } from '../i18n/test-utils';
 import type { SessionActivity } from '../utils/sessionActivity';
@@ -6,12 +7,16 @@ import { describeWaitTarget, SessionIndicators } from './SessionIndicators';
 
 const NOW = 1_800_000_000_000;
 
-const renderIndicators = (activity: Partial<SessionActivity>) =>
+const renderIndicators = (
+  activity: Partial<SessionActivity>,
+  extra: Partial<ComponentProps<typeof SessionIndicators>> = {}
+) =>
   render(
     <IntlTestWrapper>
       <SessionIndicators
         activity={{ state: 'idle', reason: 'none', unread: false, ...activity }}
         now={NOW}
+        {...extra}
       />
     </IntlTestWrapper>
   );
@@ -70,6 +75,26 @@ describe('SessionIndicators', () => {
       'Wait, then confirm Dependabot'
     );
     expect(describeWaitTarget('Unit gate summary')).toBe('Unit gate summary');
+  });
+
+  it('blinks a hand when the agent asks the user to look, with its reason', () => {
+    const { unmount } = renderIndicators({
+      state: 'waiting',
+      reason: 'handRaised',
+      handReason: 'session 12 needs you',
+    });
+    expect(screen.getByLabelText('Wants you to look here: session 12 needs you')).toHaveClass(
+      'raised-hand-blink'
+    );
+    unmount();
+
+    renderIndicators({ state: 'waiting', reason: 'handRaised' });
+    expect(screen.getByLabelText('Wants you to look here')).toBeInTheDocument();
+  });
+
+  it('keeps a raised hand on a snoozed session', () => {
+    renderIndicators({ state: 'waiting', reason: 'handRaised' }, { snooze: { at: 0 } });
+    expect(screen.getByLabelText('Wants you to look here')).toBeInTheDocument();
   });
 
   it('asks for approval', () => {

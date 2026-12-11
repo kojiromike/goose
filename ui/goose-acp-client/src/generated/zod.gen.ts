@@ -206,8 +206,18 @@ export const zLiveSessionDto = z.object({
     consecutiveFailedTurns: z.int().gte(0).optional().default(0)
 });
 
+/**
+ * A session an agent asked the user to look at.
+ */
+export const zRaisedHandDto = z.object({
+    sessionId: z.string(),
+    raisedAt: z.int(),
+    reason: z.string().nullish()
+});
+
 export const zListLiveSessionsResponse_unstable = z.object({
-    sessions: z.array(zLiveSessionDto)
+    sessions: z.array(zLiveSessionDto),
+    raisedHands: z.array(zRaisedHandDto).optional().default([])
 });
 
 /**

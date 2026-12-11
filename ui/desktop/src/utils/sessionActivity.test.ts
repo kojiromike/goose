@@ -5,6 +5,7 @@ import {
   logStuckTransition,
   STALL_AFTER_MS,
   UNPROMPTED_WORK_WINDOW_MS,
+  unseenRaisedHand,
   type LiveSessionSignals,
 } from './sessionActivity';
 
@@ -219,6 +220,33 @@ describe('deriveSessionActivity', () => {
       state: 'stuck',
       reason: 'failed',
     });
+  });
+});
+
+describe('raised hands', () => {
+  const hand = { raisedAt: NOW - 60_000, reason: 'review the plan' };
+
+  it('outranks whatever else the session is doing', () => {
+    expect(
+      activity(
+        { runningTurn: true, awaitingInput: true, lastActivityAt: NOW },
+        { raisedHand: hand }
+      )
+    ).toEqual({
+      state: 'waiting',
+      reason: 'handRaised',
+      since: hand.raisedAt,
+      handReason: 'review the plan',
+      unread: false,
+    });
+  });
+
+  it('stays up until the user opens the session after it went up', () => {
+    expect(unseenRaisedHand(hand, undefined, false)).toBe(hand);
+    expect(unseenRaisedHand(hand, hand.raisedAt - 1, false)).toBe(hand);
+    expect(unseenRaisedHand(hand, hand.raisedAt, false)).toBeUndefined();
+    expect(unseenRaisedHand(hand, undefined, true)).toBeUndefined();
+    expect(unseenRaisedHand(undefined, undefined, false)).toBeUndefined();
   });
 });
 

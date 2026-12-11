@@ -4187,6 +4187,12 @@
   "sessionIndicators.failing": {
     "defaultMessage": "अटका हुआ: लगातार {count} टर्न विफल"
   },
+  "sessionIndicators.handRaised": {
+    "defaultMessage": "चाहता है कि आप यहाँ देखें"
+  },
+  "sessionIndicators.handRaisedWithReason": {
+    "defaultMessage": "चाहता है कि आप यहाँ देखें: {reason}"
+  },
   "sessionIndicators.idle": {
     "defaultMessage": "निष्क्रिय"
   },

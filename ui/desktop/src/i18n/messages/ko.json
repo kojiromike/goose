@@ -4187,6 +4187,12 @@
   "sessionIndicators.failing": {
     "defaultMessage": "멈춤: {count}번 연속으로 턴이 실패함"
   },
+  "sessionIndicators.handRaised": {
+    "defaultMessage": "여기를 봐 달라고 요청함"
+  },
+  "sessionIndicators.handRaisedWithReason": {
+    "defaultMessage": "여기를 봐 달라고 요청함: {reason}"
+  },
   "sessionIndicators.idle": {
     "defaultMessage": "유휴"
   },

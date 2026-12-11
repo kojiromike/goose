@@ -4187,6 +4187,12 @@
   "sessionIndicators.failing": {
     "defaultMessage": "Macet: {count} giliran gagal berturut-turut"
   },
+  "sessionIndicators.handRaised": {
+    "defaultMessage": "Ingin Anda melihat ke sini"
+  },
+  "sessionIndicators.handRaisedWithReason": {
+    "defaultMessage": "Ingin Anda melihat ke sini: {reason}"
+  },
   "sessionIndicators.idle": {
     "defaultMessage": "Diam"
   },

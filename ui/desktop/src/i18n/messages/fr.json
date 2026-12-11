@@ -4187,6 +4187,12 @@
   "sessionIndicators.failing": {
     "defaultMessage": "Bloquée : {count} tours ont échoué d'affilée"
   },
+  "sessionIndicators.handRaised": {
+    "defaultMessage": "Veut que vous regardiez ici"
+  },
+  "sessionIndicators.handRaisedWithReason": {
+    "defaultMessage": "Veut que vous regardiez ici : {reason}"
+  },
   "sessionIndicators.idle": {
     "defaultMessage": "Inactive"
   },

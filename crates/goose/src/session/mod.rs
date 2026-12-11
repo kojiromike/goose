@@ -7,6 +7,7 @@ pub mod import_formats;
 mod last_message_snippet;
 mod last_status_line;
 mod legacy;
+pub mod raised_hands;
 pub mod session_manager;
 mod session_naming;
 

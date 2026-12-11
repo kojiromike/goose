@@ -1,4 +1,5 @@
 use super::*;
+use crate::session::raised_hands;
 
 impl AcpConnection {
     pub(super) async fn on_list_live_sessions(
@@ -31,6 +32,17 @@ impl AcpConnection {
                 session_id,
             });
         }
-        Ok(ListLiveSessionsResponse { sessions })
+        let raised_hands = raised_hands::all()
+            .into_iter()
+            .map(|hand| RaisedHandDto {
+                session_id: hand.session_id,
+                raised_at: hand.raised_at,
+                reason: hand.reason,
+            })
+            .collect();
+        Ok(ListLiveSessionsResponse {
+            sessions,
+            raised_hands,
+        })
     }
 }

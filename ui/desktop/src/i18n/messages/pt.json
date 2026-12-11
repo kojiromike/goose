@@ -4187,6 +4187,12 @@
   "sessionIndicators.failing": {
     "defaultMessage": "Travada: {count} turnos falharam seguidos"
   },
+  "sessionIndicators.handRaised": {
+    "defaultMessage": "Quer que você olhe aqui"
+  },
+  "sessionIndicators.handRaisedWithReason": {
+    "defaultMessage": "Quer que você olhe aqui: {reason}"
+  },
   "sessionIndicators.idle": {
     "defaultMessage": "Ociosa"
   },

@@ -284,6 +284,12 @@ export type ListLiveSessionsRequest_unstable = {
 
 export type ListLiveSessionsResponse_unstable = {
     sessions: Array<LiveSessionDto>;
+    /**
+     * Sessions an agent asked the user to look at, whether or not this
+     * connection holds them. The client shows each until the user opens the
+     * session after `raised_at`.
+     */
+    raisedHands?: Array<RaisedHandDto>;
 };
 
 /**
@@ -345,6 +351,21 @@ export type BackgroundWaitDto = {
      * What it waits on, from the agent's description of the call.
      */
     label?: string | null;
+};
+
+/**
+ * A session an agent asked the user to look at.
+ */
+export type RaisedHandDto = {
+    sessionId: string;
+    /**
+     * Unix milliseconds.
+     */
+    raisedAt: number;
+    /**
+     * Why, in the agent's words.
+     */
+    reason?: string | null;
 };
 
 /**

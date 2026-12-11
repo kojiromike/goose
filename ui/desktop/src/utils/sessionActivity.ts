@@ -3,7 +3,8 @@
  *
  * - `working`: the agent is making progress and needs nothing from the user —
  *   answering a prompt, or running background work that will bring it back.
- * - `waiting`: the agent needs the user — a permission request is open, its
+ * - `waiting`: the agent needs the user — it raised its hand to ask the user to
+ *   look at this session in particular, a permission request is open, its
  *   turn ended and it is the user's move, or all it has running is a wait on
  *   something outside it (CI, a review, a timer), which the user may want to
  *   look in on.
@@ -14,6 +15,7 @@
 export type SessionActivityState = 'working' | 'waiting' | 'stuck' | 'idle';
 
 export type SessionActivityReason =
+  | 'handRaised'
   | 'turn'
   | 'background'
   | 'watching'
@@ -41,6 +43,8 @@ export interface SessionActivity {
   backgroundTasks?: number;
   /** What the newest wait waits on, in the agent's words, for `watching`. */
   waitLabel?: string;
+  /** Why the agent raised its hand, in its words, for `handRaised`. */
+  handReason?: string;
   /** New activity the user has not looked at yet. */
   unread: boolean;
 }
@@ -62,6 +66,27 @@ export interface LiveSessionSignals {
   consecutiveFailedTurns?: number;
 }
 
+/** An agent's request that the user look at this session. */
+export interface RaisedHandSignal {
+  /** Unix milliseconds. */
+  raisedAt: number;
+  reason?: string | null;
+}
+
+/**
+ * A raised hand stays up until the user opens the session after it went up.
+ * The server never hears that the user looked, so this is decided here, from
+ * when the user last viewed the session; the open session counts as viewed.
+ */
+export function unseenRaisedHand(
+  hand: RaisedHandSignal | undefined,
+  lastViewedAt: number | undefined,
+  isOpen: boolean
+): RaisedHandSignal | undefined {
+  if (!hand || isOpen) return undefined;
+  return lastViewedAt !== undefined && lastViewedAt >= hand.raisedAt ? undefined : hand;
+}
+
 /** What the window showing the chat, if any, last reported for it. */
 export type LocalStreamState = 'idle' | 'loading' | 'streaming' | 'waiting' | 'error';
 
@@ -70,6 +95,8 @@ export interface SessionActivityInput {
   localStreamState: LocalStreamState | undefined;
   hasUnread: boolean;
   now: number;
+  /** A raised hand the user has not answered by opening the session. */
+  raisedHand?: RaisedHandSignal;
 }
 
 /**
@@ -96,8 +123,21 @@ export function deriveSessionActivity({
   localStreamState,
   hasUnread,
   now,
+  raisedHand,
 }: SessionActivityInput): SessionActivity {
   const unread = hasUnread;
+
+  // The agent asked the user to look at this session in particular, which outranks
+  // whatever else the session is doing.
+  if (raisedHand) {
+    return {
+      state: 'waiting',
+      reason: 'handRaised',
+      since: raisedHand.raisedAt,
+      unread,
+      ...(raisedHand.reason ? { handReason: raisedHand.reason } : {}),
+    };
+  }
 
   if (live?.awaitingInput || localStreamState === 'waiting') {
     return { state: 'waiting', reason: 'approval', unread };

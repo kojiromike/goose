@@ -2519,6 +2519,23 @@ pub struct ListLiveSessionsRequest {}
 #[serde(rename_all = "camelCase")]
 pub struct ListLiveSessionsResponse {
     pub sessions: Vec<LiveSessionDto>,
+    /// Sessions an agent asked the user to look at, whether or not this
+    /// connection holds them. The client shows each until the user opens the
+    /// session after `raised_at`.
+    #[serde(default)]
+    pub raised_hands: Vec<RaisedHandDto>,
+}
+
+/// A session an agent asked the user to look at.
+#[derive(Debug, Default, Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct RaisedHandDto {
+    pub session_id: String,
+    /// Unix milliseconds.
+    pub raised_at: i64,
+    /// Why, in the agent's words.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
 }
 
 /// One backend a session's provider can route its traffic to.

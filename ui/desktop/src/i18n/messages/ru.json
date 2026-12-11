@@ -4187,6 +4187,12 @@
   "sessionIndicators.failing": {
     "defaultMessage": "Зависла: ходов с ошибкой подряд: {count}"
   },
+  "sessionIndicators.handRaised": {
+    "defaultMessage": "Просит вас посмотреть сюда"
+  },
+  "sessionIndicators.handRaisedWithReason": {
+    "defaultMessage": "Просит вас посмотреть сюда: {reason}"
+  },
   "sessionIndicators.idle": {
     "defaultMessage": "Бездействует"
   },

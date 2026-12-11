@@ -4187,6 +4187,12 @@
   "sessionIndicators.failing": {
     "defaultMessage": "停止中: {count} 回連続でターンが失敗しました"
   },
+  "sessionIndicators.handRaised": {
+    "defaultMessage": "ここを見てほしいと言っています"
+  },
+  "sessionIndicators.handRaisedWithReason": {
+    "defaultMessage": "ここを見てほしいと言っています: {reason}"
+  },
   "sessionIndicators.idle": {
     "defaultMessage": "待機中"
   },
