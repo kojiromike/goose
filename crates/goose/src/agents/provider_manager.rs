@@ -119,7 +119,7 @@ impl ProviderManager {
             crate::acp::resume_context::with_resume_session_id(
                 AcpResumeState::session_id_from(&session.extension_data),
                 crate::acp::resume_context::with_session_backend(
-                    LlmBackendChoice::of(&session.extension_data),
+                    self.backend_choice(&name, session).await,
                     entry.create_with_working_dir(extensions, session.working_dir.clone()),
                 ),
             ),
@@ -141,6 +141,27 @@ impl ProviderManager {
                 .insert(session.id.clone(), lock);
         }
         Ok(provider)
+    }
+
+    /// The backend the session chose for itself. A chat that has never run and
+    /// chose none may be given the subscription with the most usage left, which
+    /// is then recorded so the chat stays on it through every rebuild.
+    async fn backend_choice(
+        &self,
+        provider_name: &str,
+        session: &Session,
+    ) -> Option<crate::acp::LlmBackendKind> {
+        let chosen = LlmBackendChoice::of(&session.extension_data);
+        if chosen.is_some() || AcpResumeState::session_id_from(&session.extension_data).is_some() {
+            return chosen;
+        }
+        let picked = crate::acp::pick_backend_for_new_chat(provider_name).await?;
+        if let Some(services) = self.services.get().and_then(|weak| weak.upgrade()) {
+            if let Err(error) = record_backend_choice(&services, &session.id, picked).await {
+                warn!(session_id = %session.id, "Failed to record the picked backend: {error:#}");
+            }
+        }
+        Some(picked)
     }
 
     /// The provider already serving the session, if any; never builds one.
@@ -220,6 +241,27 @@ pub fn model_config_for(session: &Session) -> Result<ModelConfig> {
         .map_err(|_| anyhow!("Could not resolve model config: missing model"))?;
     crate::model_config::model_config_from_user_config(&provider_name, &model_name)
         .map_err(|e| anyhow!("Could not resolve model config: {e}"))
+}
+
+async fn record_backend_choice(
+    services: &StateMachineServices,
+    session_id: &str,
+    backend: crate::acp::LlmBackendKind,
+) -> Result<()> {
+    use crate::session::ExtensionState;
+
+    let session = services
+        .session_manager
+        .get_session(session_id, false)
+        .await?;
+    let mut extension_data = session.extension_data;
+    LlmBackendChoice { backend }.to_extension_data(&mut extension_data)?;
+    services
+        .session_manager
+        .update(session_id)
+        .extension_data(extension_data)
+        .apply()
+        .await
 }
 
 #[cfg(test)]

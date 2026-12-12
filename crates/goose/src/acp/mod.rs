@@ -2,6 +2,7 @@
 pub mod a2a;
 mod activity;
 pub(crate) mod agent_lock;
+mod backend_usage;
 mod common;
 mod handoff;
 pub mod llm_backend;
@@ -20,6 +21,7 @@ pub(crate) mod tool_call_notifier;
 #[cfg(feature = "acp-http")]
 pub mod transport;
 
+pub(crate) use backend_usage::pick_for_new_chat as pick_backend_for_new_chat;
 pub use common::{map_permission_response, PermissionDecision};
 pub use goose_acp_types::{custom_notifications, custom_requests};
 pub use llm_backend::{LlmBackend, LlmBackendKind, LlmBackendSettings, VertexRouting};

@@ -472,6 +472,7 @@ mod tests {
                 base_url: None,
             }),
             second_account: None,
+            pick_by_usage: false,
             models: Default::default(),
         }
     }
