@@ -53,9 +53,15 @@ impl Usage {
     fn from_headers(headers: &HeaderMap) -> Option<Self> {
         let header = |name: &str| headers.get(name)?.to_str().ok();
         let share = |name: &str| header(name)?.parse::<f64>().ok();
+        let (five_hour, seven_day) = (share(FIVE_HOUR_HEADER), share(SEVEN_DAY_HEADER));
+        if five_hour.is_none() && seven_day.is_none() {
+            return None;
+        }
+        // A window the account has not touched since it last reset is left out
+        // of the reply rather than reported as zero.
         Some(Self {
-            five_hour: share(FIVE_HOUR_HEADER)?,
-            seven_day: share(SEVEN_DAY_HEADER)?,
+            five_hour: five_hour.unwrap_or_default(),
+            seven_day: seven_day.unwrap_or_default(),
             limited: header(STATUS_HEADER) == Some("rejected"),
         })
     }
@@ -327,6 +333,19 @@ mod tests {
         assert_eq!(Usage::from_headers(&headers).unwrap().remaining(), 0.0);
 
         assert_eq!(Usage::from_headers(&HeaderMap::new()), None);
+    }
+
+    /// An account idle for five hours reports only its weekly allowance.
+    #[test]
+    fn a_window_missing_from_the_reply_counts_as_unused() {
+        let mut headers = HeaderMap::new();
+        headers.insert(SEVEN_DAY_HEADER, HeaderValue::from_static("0.99"));
+        headers.insert(STATUS_HEADER, HeaderValue::from_static("allowed_warning"));
+
+        assert_eq!(
+            Usage::from_headers(&headers),
+            Some(usage_of(0.0, 0.99, false))
+        );
     }
 
     fn usage_of(five_hour: f64, seven_day: f64, limited: bool) -> Usage {
