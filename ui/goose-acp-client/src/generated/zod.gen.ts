@@ -270,6 +270,14 @@ export const zReadLlmBackendRequest_unstable = z.object({
 });
 
 /**
+ * Read the LLM backend a new chat on `provider` will start on. The home
+ * screen has no session to ask, so it reads the saved default instead.
+ */
+export const zReadDefaultLlmBackendRequest_unstable = z.object({
+    provider: z.string()
+});
+
+/**
  * Route a session's provider to a different LLM backend.
  */
 export const zSetLlmBackendRequest_unstable = z.object({
@@ -2515,6 +2523,7 @@ export const zExtRequest = z.object({
             zListLiveSessionsRequest_unstable,
             zConfigureLlmBackendRequest_unstable,
             zReadLlmBackendRequest_unstable,
+            zReadDefaultLlmBackendRequest_unstable,
             zSetLlmBackendRequest_unstable,
             zGooseToolCallRequest_unstable,
             zReadResourceRequest_unstable,

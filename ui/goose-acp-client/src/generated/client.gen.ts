@@ -161,6 +161,7 @@ import type {
   ProviderSetupCatalogListResponse_unstable,
   ProviderSupportedModelsListRequest_unstable,
   ProviderSupportedModelsListResponse_unstable,
+  ReadDefaultLlmBackendRequest_unstable,
   ReadLlmBackendRequest_unstable,
   ReadResourceRequest_unstable,
   ReadResourceResponse_unstable,
@@ -349,6 +350,18 @@ export class GooseExtClient {
   ): Promise<LlmBackendStatusResponse_unstable> {
     const raw = await this.conn.request(
       "_goose/unstable/session/llm-backend/read",
+      params,
+    );
+    return zLlmBackendStatusResponse_unstable.parse(
+      raw,
+    ) as LlmBackendStatusResponse_unstable;
+  }
+
+  async llmBackendDefaultRead_unstable(
+    params: ReadDefaultLlmBackendRequest_unstable,
+  ): Promise<LlmBackendStatusResponse_unstable> {
+    const raw = await this.conn.request(
+      "_goose/unstable/llm-backend/default/read",
       params,
     );
     return zLlmBackendStatusResponse_unstable.parse(

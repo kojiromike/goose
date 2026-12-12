@@ -864,6 +864,20 @@
       "x-side": "agent",
       "x-method": "_goose/unstable/session/llm-backend/read"
     },
+    "ReadDefaultLlmBackendRequest_unstable": {
+      "type": "object",
+      "properties": {
+        "provider": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "provider"
+      ],
+      "description": "Read the LLM backend a new chat on `provider` will start on. The home\nscreen has no session to ask, so it reads the saved default instead.",
+      "x-side": "agent",
+      "x-method": "_goose/unstable/llm-backend/default/read"
+    },
     "SetLlmBackendRequest_unstable": {
       "type": "object",
       "properties": {
@@ -7753,6 +7767,15 @@
                   ],
                   "description": "Params for _goose/unstable/session/llm-backend/read",
                   "title": "ReadLlmBackendRequest_unstable"
+                },
+                {
+                  "allOf": [
+                    {
+                      "$ref": "#/$defs/ReadDefaultLlmBackendRequest_unstable"
+                    }
+                  ],
+                  "description": "Params for _goose/unstable/llm-backend/default/read",
+                  "title": "ReadDefaultLlmBackendRequest_unstable"
                 },
                 {
                   "allOf": [

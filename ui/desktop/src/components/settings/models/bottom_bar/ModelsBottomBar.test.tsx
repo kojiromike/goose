@@ -28,6 +28,15 @@ vi.mock('../../../../acp/providers', () => ({
   acpReadThinkingEffort: vi.fn().mockResolvedValue(null),
 }));
 
+const mockReadDefaultLlmBackend = vi.fn();
+const mockReadLlmBackend = vi.fn();
+
+vi.mock('../../../../acp/llmBackend', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../../acp/llmBackend')>()),
+  acpReadDefaultLlmBackend: (provider: string) => mockReadDefaultLlmBackend(provider),
+  acpReadLlmBackend: (sessionId: string) => mockReadLlmBackend(sessionId),
+}));
+
 vi.mock('../../../ConfigContext', () => ({
   useConfig: () => ({
     getProviders: mockGetProviders,
@@ -103,6 +112,8 @@ describe('ModelsBottomBar', () => {
     mockCurrentModel = 'config-model';
     mockCurrentProvider = 'config-provider';
     mockGetProviders.mockResolvedValue([]);
+    mockReadDefaultLlmBackend.mockResolvedValue({ supported: false, options: [] });
+    mockReadLlmBackend.mockResolvedValue({ supported: false, options: [] });
   });
 
   it('shows a loading placeholder while the active session model is still loading', async () => {
@@ -296,5 +307,37 @@ describe('ModelsBottomBar', () => {
       model: 'other-model',
       provider: 'other-provider',
     });
+  });
+
+  it('shows the backend a new chat starts on before any chat exists', async () => {
+    mockReadDefaultLlmBackend.mockResolvedValue({
+      supported: true,
+      active: 'second_account',
+      selected: 'second_account',
+      appliesNextSession: false,
+      options: [
+        { id: 'anthropic', label: 'Anthropic API', configured: true },
+        { id: 'second_account', label: 'Anthropic API (second account)', configured: true },
+      ],
+    });
+
+    renderWithIntl(
+      <ModelsBottomBar
+        sessionId={null}
+        dropdownRef={createDropdownRef()}
+        setView={vi.fn()}
+        onModelChanged={mockOnModelChanged}
+        disabled={false}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open model menu' }));
+
+    expect(await screen.findByTestId('next-chat-backend')).toHaveTextContent(
+      'Anthropic API (second account)'
+    );
+    expect(mockReadDefaultLlmBackend).toHaveBeenCalledWith('config-provider');
+    expect(mockReadLlmBackend).not.toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: /^Anthropic API$/ })).not.toBeInTheDocument();
   });
 });

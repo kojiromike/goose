@@ -2549,6 +2549,9 @@
   "modelsBottomBar.backendNextSession": {
     "defaultMessage": "Backend ini digunakan semasa ejen bermula, jadi ia berkuat kuasa dalam sembang baharu."
   },
+  "modelsBottomBar.backendNewChat": {
+    "defaultMessage": "Sembang baharu bermula di sini. Menukar backend dalam sembang juga menukarnya untuk sembang baharu."
+  },
   "modelsBottomBar.backendPending": {
     "defaultMessage": "sembang seterusnya"
   },

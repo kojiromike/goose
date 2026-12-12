@@ -2549,6 +2549,9 @@
   "modelsBottomBar.backendNextSession": {
     "defaultMessage": "이 백엔드는 에이전트가 시작될 때 적용되므로 새 채팅부터 반영됩니다."
   },
+  "modelsBottomBar.backendNewChat": {
+    "defaultMessage": "새 채팅은 여기에서 시작됩니다. 채팅 안에서 백엔드를 전환하면 새 채팅의 백엔드도 바뀝니다."
+  },
   "modelsBottomBar.backendPending": {
     "defaultMessage": "다음 채팅"
   },

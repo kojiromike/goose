@@ -2549,6 +2549,9 @@
   "modelsBottomBar.backendNextSession": {
     "defaultMessage": "Deze backend wordt toegepast wanneer de agent start, dus hij geldt vanaf een nieuwe chat."
   },
+  "modelsBottomBar.backendNewChat": {
+    "defaultMessage": "Een nieuwe chat begint hier. Als je de backend in een chat wisselt, verandert die ook voor nieuwe chats."
+  },
   "modelsBottomBar.backendPending": {
     "defaultMessage": "volgende chat"
   },

@@ -2549,6 +2549,9 @@
   "modelsBottomBar.backendNextSession": {
     "defaultMessage": "該後端在 agent 啟動時套用，因此將在新對話中生效。"
   },
+  "modelsBottomBar.backendNewChat": {
+    "defaultMessage": "新對話從這裡開始。在對話中切換後端也會變更新對話使用的後端。"
+  },
   "modelsBottomBar.backendPending": {
     "defaultMessage": "下一個對話"
   },

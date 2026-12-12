@@ -29,6 +29,21 @@ impl AcpConnection {
         ))
     }
 
+    /// The backend a new chat on `provider` starts on. There is no agent to
+    /// ask whether it supports backends, so a provider counts as supporting
+    /// them once a backend has been saved for it; until then a new chat uses
+    /// the agent's own login, which the home screen need not spell out.
+    pub(super) async fn on_read_default_llm_backend(
+        &self,
+        req: ReadDefaultLlmBackendRequest,
+    ) -> Result<LlmBackendStatusResponse, agent_client_protocol::Error> {
+        let settings = load_settings(Config::global(), &req.provider);
+        Ok(default_status(
+            &settings,
+            google_cloud_status(&settings).await,
+        ))
+    }
+
     pub(super) async fn on_configure_llm_backend(
         &self,
         req: ConfigureLlmBackendRequest,
@@ -393,6 +408,18 @@ fn status(
     }
 }
 
+/// What a chat not yet started would run on: the saved selection, which every
+/// new chat starts on unless an agent starts it with a backend of its own.
+fn default_status(
+    settings: &LlmBackendSettings,
+    google_cloud: Option<AdcStatus>,
+) -> LlmBackendStatusResponse {
+    if *settings == LlmBackendSettings::default() {
+        return LlmBackendStatusResponse::default();
+    }
+    status(settings, settings.active, google_cloud)
+}
+
 fn vertex_detail(settings: &LlmBackendSettings, configured: bool) -> Option<String> {
     if !configured {
         return Some("Set a Google Cloud project, region and model to use Vertex AI".to_string());
@@ -651,6 +678,26 @@ mod tests {
         assert_eq!(session.vertex, saved.vertex);
 
         assert_eq!(for_session(&saved, None), saved);
+    }
+
+    /// The home screen checks the backend the next chat starts on, and has
+    /// nothing running that could disagree with it.
+    #[test]
+    fn a_new_chat_is_reported_on_the_saved_backend() {
+        let response = default_status(&vertex_settings(), None);
+
+        assert!(response.supported);
+        assert_eq!(response.active.as_deref(), Some("vertex"));
+        assert_eq!(response.selected.as_deref(), Some("vertex"));
+        assert!(!response.applies_next_session);
+    }
+
+    #[test]
+    fn a_provider_with_nothing_saved_reports_no_backends() {
+        let response = default_status(&LlmBackendSettings::default(), None);
+
+        assert!(!response.supported);
+        assert!(response.options.is_empty());
     }
 
     #[tokio::test]

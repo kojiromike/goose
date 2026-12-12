@@ -86,6 +86,14 @@ impl AcpConnection {
         self.on_read_llm_backend(req).await
     }
 
+    #[custom_method(ReadDefaultLlmBackendRequest)]
+    async fn dispatch_read_default_llm_backend(
+        &self,
+        req: ReadDefaultLlmBackendRequest,
+    ) -> Result<LlmBackendStatusResponse, agent_client_protocol::Error> {
+        self.on_read_default_llm_backend(req).await
+    }
+
     #[custom_method(SetLlmBackendRequest)]
     async fn dispatch_set_llm_backend(
         &self,
