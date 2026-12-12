@@ -16,6 +16,7 @@ import type Model from '../modelInterface';
 import { getModelDisplayName } from '../predefinedModelsUtils';
 import { acpReadThinkingEffort } from '../../../../acp/providers';
 import {
+  acpReadDefaultLlmBackend,
   acpReadLlmBackend,
   acpSetLlmBackend,
   backendLabel,
@@ -88,11 +89,17 @@ const i18n = defineMessages({
   },
   backendNextSession: {
     id: 'modelsBottomBar.backendNextSession',
-    defaultMessage: 'This backend is applied when the agent starts, so it takes effect in a new chat.',
+    defaultMessage:
+      'This backend is applied when the agent starts, so it takes effect in a new chat.',
   },
   backendPending: {
     id: 'modelsBottomBar.backendPending',
     defaultMessage: 'next chat',
+  },
+  backendNewChat: {
+    id: 'modelsBottomBar.backendNewChat',
+    defaultMessage:
+      'A new chat starts here. Switching the backend inside a chat also changes it for new chats.',
   },
   backendStale: {
     id: 'modelsBottomBar.backendStale',
@@ -279,11 +286,18 @@ export default function ModelsBottomBar({
   };
 
   // Only read while the menu is open: the Vertex branch checks Google Cloud
-  // credentials, which is a network round trip.
+  // credentials, which is a network round trip. With no chat yet (the home
+  // screen), report the saved default, which is what the next chat starts on.
   useEffect(() => {
-    if (!isModelMenuOpen || !sessionId) return;
+    if (!isModelMenuOpen) return;
+    const read = sessionId
+      ? acpReadLlmBackend(sessionId)
+      : currentProvider
+        ? acpReadDefaultLlmBackend(currentProvider)
+        : null;
+    if (!read) return;
     let cancelled = false;
-    acpReadLlmBackend(sessionId)
+    read
       .then((status) => {
         if (!cancelled) setLlmBackend(status);
       })
@@ -293,7 +307,7 @@ export default function ModelsBottomBar({
     return () => {
       cancelled = true;
     };
-  }, [isModelMenuOpen, sessionId]);
+  }, [isModelMenuOpen, sessionId, currentProvider]);
 
   const handleBackendSelected = async (backendId: string) => {
     // Only a click that changes nothing at all is a no-op. Picking the backend
@@ -429,7 +443,26 @@ export default function ModelsBottomBar({
               <DropdownMenuSeparator />
             </>
           )}
-          {llmBackend.supported && (
+          {llmBackend.supported && !sessionId && (
+            <>
+              <h6 className="text-xs text-text-primary mt-2 ml-2">
+                {intl.formatMessage(i18n.backend)}
+              </h6>
+              <div
+                data-testid="next-chat-backend"
+                className="flex items-center px-2 py-1.5 text-sm"
+              >
+                <Cloud className="mr-2 h-3.5 w-3.5 flex-shrink-0 text-text-secondary" />
+                <span className="truncate">{backendLabel(llmBackend, llmBackend.selected)}</span>
+                <Check className="ml-auto h-3.5 w-3.5" />
+              </div>
+              <p className="text-xs text-text-muted mx-2 mb-1">
+                {intl.formatMessage(i18n.backendNewChat)}
+              </p>
+              <DropdownMenuSeparator />
+            </>
+          )}
+          {llmBackend.supported && sessionId && (
             <>
               <h6 className="text-xs text-text-primary mt-2 ml-2">
                 {intl.formatMessage(i18n.backend)}

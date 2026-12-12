@@ -2632,6 +2632,15 @@ pub struct ReadLlmBackendRequest {
     pub session_id: String,
 }
 
+/// Read the LLM backend a new chat on `provider` will start on. The home
+/// screen has no session to ask, so it reads the saved default instead.
+#[derive(Debug, Default, Clone, Serialize, Deserialize, JsonSchema, JsonRpcRequest)]
+#[request(method = "_goose/unstable/llm-backend/default/read", response = LlmBackendStatusResponse)]
+#[serde(rename_all = "camelCase")]
+pub struct ReadDefaultLlmBackendRequest {
+    pub provider: String,
+}
+
 /// Route a session's provider to a different LLM backend.
 #[derive(Debug, Default, Clone, Serialize, Deserialize, JsonSchema, JsonRpcRequest)]
 #[request(method = "_goose/unstable/session/llm-backend/set", response = LlmBackendStatusResponse)]

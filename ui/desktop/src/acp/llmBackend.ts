@@ -14,6 +14,13 @@ export async function acpReadLlmBackend(sessionId: string): Promise<LlmBackendSt
   return client.goose.sessionLlmBackendRead_unstable({ sessionId });
 }
 
+// The backend a chat not yet started on `provider` will run on: the home
+// screen has no session to ask.
+export async function acpReadDefaultLlmBackend(provider: string): Promise<LlmBackendStatus> {
+  const client = await getAcpClient();
+  return client.goose.llmBackendDefaultRead_unstable({ provider });
+}
+
 export async function acpSetLlmBackend(
   sessionId: string,
   backend: string | null,
@@ -53,7 +60,5 @@ export function backendLabel(
   status: LlmBackendStatus,
   backendId: string | null | undefined
 ): string {
-  return (
-    status.options.find((option) => option.id === backendId)?.label ?? 'the agent’s own login'
-  );
+  return status.options.find((option) => option.id === backendId)?.label ?? 'the agent’s own login';
 }

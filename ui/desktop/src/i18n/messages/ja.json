@@ -2549,6 +2549,9 @@
   "modelsBottomBar.backendNextSession": {
     "defaultMessage": "このバックエンドはエージェントの起動時に適用されるため、新しいチャットから有効になります。"
   },
+  "modelsBottomBar.backendNewChat": {
+    "defaultMessage": "新しいチャットはここから始まります。チャット内でバックエンドを切り替えると、新しいチャットのバックエンドも変わります。"
+  },
   "modelsBottomBar.backendPending": {
     "defaultMessage": "次のチャット"
   },

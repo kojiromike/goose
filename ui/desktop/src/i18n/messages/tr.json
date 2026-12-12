@@ -2549,6 +2549,9 @@
   "modelsBottomBar.backendNextSession": {
     "defaultMessage": "Bu arka uç, aracı başlatılırken uygulanır; bu yüzden yeni bir sohbette geçerli olur."
   },
+  "modelsBottomBar.backendNewChat": {
+    "defaultMessage": "Yeni bir sohbet burada başlar. Bir sohbetin içinde arka ucu değiştirmek, yeni sohbetler için de değiştirir."
+  },
   "modelsBottomBar.backendPending": {
     "defaultMessage": "sonraki sohbet"
   },

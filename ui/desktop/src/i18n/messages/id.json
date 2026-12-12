@@ -2549,6 +2549,9 @@
   "modelsBottomBar.backendNextSession": {
     "defaultMessage": "Backend ini diterapkan saat agen dimulai, jadi berlaku pada obrolan baru."
   },
+  "modelsBottomBar.backendNewChat": {
+    "defaultMessage": "Obrolan baru dimulai di sini. Mengganti backend di dalam obrolan juga menggantinya untuk obrolan baru."
+  },
   "modelsBottomBar.backendPending": {
     "defaultMessage": "obrolan berikutnya"
   },

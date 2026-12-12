@@ -2549,6 +2549,9 @@
   "modelsBottomBar.backendNextSession": {
     "defaultMessage": "Этот бэкенд применяется при запуске агента, поэтому вступит в силу в новом чате."
   },
+  "modelsBottomBar.backendNewChat": {
+    "defaultMessage": "Новый чат начнётся здесь. Если сменить бэкенд внутри чата, он сменится и для новых чатов."
+  },
   "modelsBottomBar.backendPending": {
     "defaultMessage": "следующий чат"
   },
