@@ -29,7 +29,7 @@ pub fn resolve_env(pairs: Vec<(String, String)>) -> Result<Vec<(String, String)>
         .collect()
 }
 
-fn resolve(reference: &str) -> Result<String> {
+pub(crate) fn resolve(reference: &str) -> Result<String> {
     if let Some(value) = cache().get(reference) {
         return Ok(value.clone());
     }

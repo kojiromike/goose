@@ -134,6 +134,12 @@ pub struct LlmBackendSettings {
     /// its usage limit. Offered only once this is set.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub second_account: Option<SecondAccount>,
+    /// Start each new chat that has no backend of its own on whichever Claude
+    /// subscription has the most usage left, rather than on `active`. Vertex
+    /// bills per token, so it is never picked this way; `active` stays the
+    /// default whenever usage cannot be read.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub pick_by_usage: bool,
     /// Model to re-pin after a switch, per backend: a Vertex project enables
     /// models one by one, so carrying one model across a switch can strand the
     /// session on an id the new backend does not have.
@@ -259,6 +265,7 @@ mod tests {
                 base_url: None,
             }),
             second_account: None,
+            pick_by_usage: false,
             models: HashMap::new(),
         }
     }
