@@ -313,7 +313,7 @@ describe('ModelsBottomBar', () => {
     mockReadDefaultLlmBackend.mockResolvedValue({
       supported: true,
       active: 'second_account',
-      selected: 'second_account',
+      selected: 'anthropic',
       appliesNextSession: false,
       options: [
         { id: 'anthropic', label: 'Anthropic API', configured: true },

@@ -453,7 +453,7 @@ export default function ModelsBottomBar({
                 className="flex items-center px-2 py-1.5 text-sm"
               >
                 <Cloud className="mr-2 h-3.5 w-3.5 flex-shrink-0 text-text-secondary" />
-                <span className="truncate">{backendLabel(llmBackend, llmBackend.selected)}</span>
+                <span className="truncate">{backendLabel(llmBackend, llmBackend.active)}</span>
                 <Check className="ml-auto h-3.5 w-3.5" />
               </div>
               <p className="text-xs text-text-muted mx-2 mb-1">

@@ -33,13 +33,19 @@ impl AcpConnection {
     /// ask whether it supports backends, so a provider counts as supporting
     /// them once a backend has been saved for it; until then a new chat uses
     /// the agent's own login, which the home screen need not spell out.
+    ///
+    /// With `pick_by_usage` on, the saved selection is only the fallback, so
+    /// this asks the same picker a new chat does. Its readings are cached, so
+    /// a chat started soon after lands where this said it would.
     pub(super) async fn on_read_default_llm_backend(
         &self,
         req: ReadDefaultLlmBackendRequest,
     ) -> Result<LlmBackendStatusResponse, agent_client_protocol::Error> {
         let settings = load_settings(Config::global(), &req.provider);
+        let picked = crate::acp::pick_backend_for_new_chat(&req.provider).await;
         Ok(default_status(
             &settings,
+            picked,
             google_cloud_status(&settings).await,
         ))
     }
@@ -408,16 +414,21 @@ fn status(
     }
 }
 
-/// What a chat not yet started would run on: the saved selection, which every
-/// new chat starts on unless an agent starts it with a backend of its own.
+/// What a chat not yet started would run on: the usage pick when there is one,
+/// else the saved selection. `active` names it; `selected` stays the saved
+/// selection, and nothing is pending, because no chat is running yet.
 fn default_status(
     settings: &LlmBackendSettings,
+    picked: Option<LlmBackendKind>,
     google_cloud: Option<AdcStatus>,
 ) -> LlmBackendStatusResponse {
     if *settings == LlmBackendSettings::default() {
         return LlmBackendStatusResponse::default();
     }
-    status(settings, settings.active, google_cloud)
+    LlmBackendStatusResponse {
+        applies_next_session: false,
+        ..status(settings, picked.or(settings.active), google_cloud)
+    }
 }
 
 fn vertex_detail(settings: &LlmBackendSettings, configured: bool) -> Option<String> {
@@ -685,7 +696,7 @@ mod tests {
     /// nothing running that could disagree with it.
     #[test]
     fn a_new_chat_is_reported_on_the_saved_backend() {
-        let response = default_status(&vertex_settings(), None);
+        let response = default_status(&vertex_settings(), None, None);
 
         assert!(response.supported);
         assert_eq!(response.active.as_deref(), Some("vertex"));
@@ -695,10 +706,30 @@ mod tests {
 
     #[test]
     fn a_provider_with_nothing_saved_reports_no_backends() {
-        let response = default_status(&LlmBackendSettings::default(), None);
+        let response = default_status(&LlmBackendSettings::default(), None, None);
 
         assert!(!response.supported);
         assert!(response.options.is_empty());
+    }
+
+    /// With picking by usage on, the next chat goes where the picker sends it,
+    /// not to the saved selection, and the home screen must say so.
+    #[test]
+    fn a_new_chat_is_reported_on_the_usage_pick() {
+        let settings = LlmBackendSettings {
+            active: Some(LlmBackendKind::Anthropic),
+            second_account: Some(crate::acp::llm_backend::SecondAccount {
+                token_ref: "op://vault/item/token".to_string(),
+            }),
+            pick_by_usage: true,
+            ..LlmBackendSettings::default()
+        };
+
+        let response = default_status(&settings, Some(LlmBackendKind::SecondAccount), None);
+
+        assert_eq!(response.active.as_deref(), Some("second_account"));
+        assert_eq!(response.selected.as_deref(), Some("anthropic"));
+        assert!(!response.applies_next_session);
     }
 
     #[tokio::test]
