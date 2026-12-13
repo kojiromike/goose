@@ -145,6 +145,11 @@ pub struct LlmBackendSettings {
     /// session on an id the new backend does not have.
     #[serde(default, skip_serializing_if = "HashMap::is_empty")]
     pub models: HashMap<String, String>,
+    /// The account each Claude subscription signs in as, per backend, shown in
+    /// place of its generic label. Display only: nothing routes by it. A
+    /// setup-token cannot read its own profile, so it is entered by hand.
+    #[serde(default, skip_serializing_if = "HashMap::is_empty")]
+    pub accounts: HashMap<String, String>,
 }
 
 impl LlmBackendSettings {
@@ -199,6 +204,14 @@ impl LlmBackendSettings {
 
     pub fn model_for(&self, kind: LlmBackendKind) -> Option<&str> {
         self.models.get(model_key(kind)).map(String::as_str)
+    }
+
+    /// The account `kind` signs in as, when one is configured.
+    pub fn account_for(&self, kind: LlmBackendKind) -> Option<&str> {
+        self.accounts
+            .get(model_key(kind))
+            .map(|account| account.trim())
+            .filter(|account| !account.is_empty())
     }
 
     pub fn remember_model(&mut self, kind: LlmBackendKind, model: impl Into<String>) {
@@ -267,6 +280,7 @@ mod tests {
             second_account: None,
             pick_by_usage: false,
             models: HashMap::new(),
+            accounts: HashMap::new(),
         }
     }
 

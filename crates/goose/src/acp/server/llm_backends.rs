@@ -364,7 +364,7 @@ fn status(
     let mut options = vec![
         LlmBackendOptionDto {
             id: ANTHROPIC_ID.to_string(),
-            label: "Anthropic API".to_string(),
+            label: account_label(settings, LlmBackendKind::Anthropic, "Anthropic API"),
             configured: true,
             detail: Some(
                 settings
@@ -391,7 +391,11 @@ fn status(
     if settings.backend(LlmBackendKind::SecondAccount).is_ok() {
         options.push(LlmBackendOptionDto {
             id: SECOND_ACCOUNT_ID.to_string(),
-            label: "Anthropic API (second account)".to_string(),
+            label: account_label(
+                settings,
+                LlmBackendKind::SecondAccount,
+                "Anthropic API (second account)",
+            ),
             configured: true,
             detail: Some("A second Claude login, by its setup-token".to_string()),
             model: settings
@@ -429,6 +433,12 @@ fn default_status(
         applies_next_session: false,
         ..status(settings, picked.or(settings.active), google_cloud)
     }
+}
+
+/// A subscription is named by the account it signs in as once one is
+/// configured: "second account" says nothing about which login that is.
+fn account_label(settings: &LlmBackendSettings, kind: LlmBackendKind, fallback: &str) -> String {
+    settings.account_for(kind).unwrap_or(fallback).to_string()
 }
 
 fn vertex_detail(settings: &LlmBackendSettings, configured: bool) -> Option<String> {
@@ -485,6 +495,7 @@ mod tests {
             second_account: None,
             pick_by_usage: false,
             models: Default::default(),
+            accounts: Default::default(),
         }
     }
 
@@ -730,6 +741,34 @@ mod tests {
         assert_eq!(response.active.as_deref(), Some("second_account"));
         assert_eq!(response.selected.as_deref(), Some("anthropic"));
         assert!(!response.applies_next_session);
+    }
+
+    /// Two subscriptions are told apart by the accounts they sign in as, and
+    /// one with no account configured keeps its generic label.
+    #[test]
+    fn subscriptions_are_labeled_by_their_accounts() {
+        let mut settings = LlmBackendSettings {
+            second_account: Some(crate::acp::llm_backend::SecondAccount {
+                token_ref: "op://vault/item/token".to_string(),
+            }),
+            ..LlmBackendSettings::default()
+        };
+        settings
+            .accounts
+            .insert("second_account".to_string(), "dev@example.com".to_string());
+
+        let response = status(&settings, None, None);
+        let label = |id: &str| {
+            response
+                .options
+                .iter()
+                .find(|option| option.id == id)
+                .map(|option| option.label.clone())
+        };
+
+        assert_eq!(label(ANTHROPIC_ID).as_deref(), Some("Anthropic API"));
+        assert_eq!(label(SECOND_ACCOUNT_ID).as_deref(), Some("dev@example.com"));
+        assert_eq!(label(VERTEX_ID).as_deref(), Some("Vertex AI"));
     }
 
     #[tokio::test]

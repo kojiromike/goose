@@ -404,7 +404,7 @@ export default function ModelsBottomBar({
         <DropdownMenuContent
           side="top"
           align="center"
-          className="w-64 text-sm"
+          className="w-96 text-sm"
           onCloseAutoFocus={handleModelMenuCloseAutoFocus}
         >
           <h6 className="text-xs text-text-primary mt-2 ml-2">
@@ -453,7 +453,9 @@ export default function ModelsBottomBar({
                 className="flex items-center px-2 py-1.5 text-sm"
               >
                 <Cloud className="mr-2 h-3.5 w-3.5 flex-shrink-0 text-text-secondary" />
-                <span className="truncate">{backendLabel(llmBackend, llmBackend.active)}</span>
+                <span className="truncate" title={backendLabel(llmBackend, llmBackend.active)}>
+                  {backendLabel(llmBackend, llmBackend.active)}
+                </span>
                 <Check className="ml-auto h-3.5 w-3.5" />
               </div>
               <p className="text-xs text-text-muted mx-2 mb-1">
@@ -481,7 +483,7 @@ export default function ModelsBottomBar({
                   ) : (
                     <Cloud className="mr-2 h-3.5 w-3.5 flex-shrink-0 text-text-secondary" />
                   )}
-                  <span className="truncate">
+                  <span className="truncate" title={option.label}>
                     {option.label}
                     {needsGoogleCloudSignIn(llmBackend, option.id) && option.configured
                       ? ` — ${intl.formatMessage(i18n.backendSignIn)}`
