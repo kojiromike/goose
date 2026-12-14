@@ -26,6 +26,7 @@ pub use common::{map_permission_response, PermissionDecision};
 pub use goose_acp_types::{custom_notifications, custom_requests};
 pub use llm_backend::{LlmBackend, LlmBackendKind, LlmBackendSettings, VertexRouting};
 pub use platform_bridge::bridge_platform_extensions;
+pub(crate) use provider::map_effort_value as map_acp_effort_value;
 pub use provider::{
     extension_configs_to_mcp_servers, AcpProvider, AcpProviderConfig, ACP_CURRENT_MODEL,
 };

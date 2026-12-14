@@ -411,15 +411,19 @@ fn build_thinking_effort_choices(
     }
 }
 
-/// The goose-side value that will actually be sent wins — `resolve_effort_value`
-/// is shared with the provider's send path — then whatever the agent currently
-/// has, which is what it keeps when goose sends nothing.
+/// What the agent reports it is running at wins: goose's pick reaches the agent
+/// only before a turn, and a per-turn automatic pick never touches the saved
+/// pick, so the goose-side value can be stale. Goose's own resolution
+/// (`resolve_effort_value`, shared with the send path) fills in only when the
+/// agent reports nothing.
 fn capability_thinking_effort_value(
     capability: &ThinkingEffortCapability,
     model_config: &ModelConfig,
 ) -> String {
-    resolve_effort_value(capability, model_config)
-        .or_else(|| capability.current.clone())
+    capability
+        .current
+        .clone()
+        .or_else(|| resolve_effort_value(capability, model_config))
         .or_else(|| capability.values.first().map(|option| option.value.clone()))
         .unwrap_or_default()
 }
@@ -906,7 +910,7 @@ mod tests {
         );
     }
 
-    fn effort_capability(values: &[&str], current: &str) -> ThinkingEffortCapability {
+    fn effort_capability(values: &[&str], current: Option<&str>) -> ThinkingEffortCapability {
         ThinkingEffortCapability {
             option_id: "effort".to_string(),
             values: values
@@ -916,7 +920,7 @@ mod tests {
                     label: value.to_string(),
                 })
                 .collect(),
-            current: Some(current.to_string()),
+            current: current.map(str::to_string),
         }
     }
 
@@ -969,7 +973,7 @@ mod tests {
         );
         let support = ThinkingEffortSupport::Options(effort_capability(
             &["default", "high", "xhigh"],
-            "high",
+            Some("high"),
         ));
 
         let (current, values) = build_effort_option(model_name, Some("high"), &support);
@@ -985,18 +989,22 @@ mod tests {
         );
     }
 
-    #[test_case(Some("high") => "high".to_string() ; "persisted value")]
-    #[test_case(Some("off") => "default".to_string() ; "persisted off maps onto the agent default")]
-    #[test_case(Some("max") => "xhigh".to_string() ; "persisted max maps onto the agent's xhigh")]
-    #[test_case(Some("unknown") => "low".to_string() ; "unmappable persisted value falls back to the agent")]
-    #[test_case(None => "low".to_string() ; "no persisted value falls back to the agent")]
-    fn test_build_config_options_effort_current_value(persisted: Option<&str>) -> String {
+    #[test_case(Some("high"), Some("low") => "low".to_string() ; "the agent's reported value wins over the persisted pick")]
+    #[test_case(None, Some("low") => "low".to_string() ; "the agent's reported value with no persisted pick")]
+    #[test_case(Some("high"), None => "high".to_string() ; "persisted value when the agent reports none")]
+    #[test_case(Some("off"), None => "default".to_string() ; "persisted off maps onto the agent default")]
+    #[test_case(Some("max"), None => "xhigh".to_string() ; "persisted max maps onto the agent's xhigh")]
+    #[test_case(Some("unknown"), None => "default".to_string() ; "unmappable persisted value falls back to the first option")]
+    fn test_build_config_options_effort_current_value(
+        persisted: Option<&str>,
+        reported: Option<&str>,
+    ) -> String {
         // Unoffered by the capability below, so the global default never wins
         // and the test doesn't depend on the machine's configured value.
         let _guard = env_lock::lock_env([("GOOSE_THINKING_EFFORT", Some("medium"))]);
         let support = ThinkingEffortSupport::Options(effort_capability(
             &["default", "low", "high", "xhigh"],
-            "low",
+            reported,
         ));
 
         build_effort_option(crate::acp::ACP_CURRENT_MODEL, persisted, &support).0
@@ -1005,8 +1013,7 @@ mod tests {
     #[test]
     fn test_build_config_options_effort_falls_back_to_the_global_default() {
         let _guard = env_lock::lock_env([("GOOSE_THINKING_EFFORT", Some("high"))]);
-        let support =
-            ThinkingEffortSupport::Options(effort_capability(&["default", "high"], "default"));
+        let support = ThinkingEffortSupport::Options(effort_capability(&["default", "high"], None));
 
         let (current, _) = build_effort_option(crate::acp::ACP_CURRENT_MODEL, None, &support);
 

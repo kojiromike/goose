@@ -66,10 +66,15 @@ const AUTO_EFFORTS: [ThinkingEffort; 5] = [
     ThinkingEffort::Max,
 ];
 
+/// Config key that lets automatic effort pick efforts for ACP agents such as
+/// claude-acp, which advertise their own effort selector. Off by default.
+pub const AUTO_EFFORT_ACP_KEY: &str = "GOOSE_AUTO_EFFORT_ACP";
+
 pub(super) fn available_auto_efforts(
     provider_name: &str,
     model_config: &oi_kit_providers::model::ModelConfig,
     support: ThinkingEffortSupport,
+    include_agent_efforts: bool,
 ) -> Vec<ThinkingEffort> {
     let applied_as_selected = |effort: &ThinkingEffort, applied: Option<String>| match effort {
         ThinkingEffort::Off => applied.as_deref() == Some("none"),
@@ -112,6 +117,16 @@ pub(super) fn available_auto_efforts(
                 .filter(|effort| !always_on || *effort != ThinkingEffort::Off)
                 .collect()
         }
+        // The agent applies whatever goose maps onto its own selector, so offer
+        // the efforts it can take. `off` is left out: agents that always reason
+        // map it to their own default, which hands the choice back to the agent.
+        ThinkingEffortSupport::Options(capability) if include_agent_efforts => AUTO_EFFORTS
+            .into_iter()
+            .filter(|effort| {
+                *effort != ThinkingEffort::Off
+                    && crate::acp::map_acp_effort_value(&capability, &effort.to_string()).is_some()
+            })
+            .collect(),
         ThinkingEffortSupport::Unspecified
         | ThinkingEffortSupport::Unsupported
         | ThinkingEffortSupport::Options(_) => Vec::new(),
@@ -207,6 +222,9 @@ fn auto_effort_from_config(
         provider.get_name(),
         model_config,
         provider.thinking_effort_support(),
+        config
+            .get_param::<bool>(AUTO_EFFORT_ACP_KEY)
+            .unwrap_or(false),
     );
     if efforts.is_empty() {
         return None;

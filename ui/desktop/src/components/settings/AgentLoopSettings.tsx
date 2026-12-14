@@ -66,6 +66,11 @@ const i18n = defineMessages({
     defaultMessage:
       'Also route ACP agents such as claude-acp. Each switch rereads the chat without prompt caching; off keeps those chats on their own model.',
   },
+  autoEffortAcpLabel: {
+    id: 'settings.agentLoop.operations.autoEffort.acp.label',
+    defaultMessage:
+      'Also choose effort for ACP agents such as claude-acp, from the levels the agent offers. Off keeps those chats on their own effort.',
+  },
   autoEffortTitle: {
     id: 'settings.agentLoop.operations.autoEffort.title',
     defaultMessage: 'Automatic thinking effort',
@@ -285,6 +290,7 @@ export default function AgentLoopSettings() {
   const [autoEffortEnabled, setAutoEffortEnabled] = useState(false);
   const [modelRoutingEnabled, setModelRoutingEnabled] = useState(false);
   const [acpRoutingEnabled, setAcpRoutingEnabled] = useState(false);
+  const [acpAutoEffortEnabled, setAcpAutoEffortEnabled] = useState(false);
   const [decisionVendor, setDecisionVendor] = useState<DecisionVendor>('typesafe');
   const [decisionApiKey, setDecisionApiKey] = useState('');
   const [configuredVendorKeys, setConfiguredVendorKeys] = useState<Record<DecisionVendor, boolean>>(
@@ -315,6 +321,7 @@ export default function AgentLoopSettings() {
       read('GOOSE_MODEL_ROUTING_ENABLED', false),
       read('GOOSE_DECISION_PROVIDER', false),
       read('GOOSE_MODEL_ROUTING_ACP', false),
+      read('GOOSE_AUTO_EFFORT_ACP', false),
     ]).then(
       ([
         maxTurns,
@@ -332,6 +339,7 @@ export default function AgentLoopSettings() {
         modelRouting,
         vendor,
         acpRouting,
+        acpAutoEffort,
       ]) => {
         if (!active) return;
 
@@ -339,6 +347,7 @@ export default function AgentLoopSettings() {
         setAutoEffortEnabled(typeof autoEffort === 'boolean' ? autoEffort : false);
         setModelRoutingEnabled(modelRouting === true);
         setAcpRoutingEnabled(acpRouting === true);
+        setAcpAutoEffortEnabled(acpAutoEffort === true);
         setDecisionVendor(vendor === 'subq' ? 'subq' : 'typesafe');
         setConfiguredVendorKeys({
           typesafe: hasConfiguredSecret(typesafeApiKey),
@@ -401,6 +410,11 @@ export default function AgentLoopSettings() {
   const handleAutoEffortToggle = async (checked: boolean) => {
     setAutoEffortEnabled(checked);
     await upsert('GOOSE_AUTO_EFFORT_ENABLED', checked, false);
+  };
+
+  const handleAcpAutoEffortToggle = async (checked: boolean) => {
+    setAcpAutoEffortEnabled(checked);
+    await upsert('GOOSE_AUTO_EFFORT_ACP', checked, false);
   };
 
   const handleModelRoutingToggle = async (checked: boolean) => {
@@ -468,7 +482,18 @@ export default function AgentLoopSettings() {
             description={intl.formatMessage(i18n.autoEffortDescription)}
             enabled={autoEffortEnabled}
             onEnabledChange={handleAutoEffortToggle}
-          />
+          >
+            <label className="flex items-center gap-2 text-xs text-text-secondary">
+              <input
+                type="checkbox"
+                checked={acpAutoEffortEnabled}
+                disabled={!autoEffortEnabled}
+                onChange={(event) => handleAcpAutoEffortToggle(event.target.checked)}
+                className="h-4 w-4 cursor-pointer rounded border-border-primary accent-bgApp"
+              />
+              <span>{intl.formatMessage(i18n.autoEffortAcpLabel)}</span>
+            </label>
+          </OperationRow>
 
           <OperationRow
             title={intl.formatMessage(i18n.modelRoutingTitle)}

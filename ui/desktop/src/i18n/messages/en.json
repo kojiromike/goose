@@ -4433,6 +4433,9 @@
   "settings.agentLoop.operations.auto.placeholder": {
     "defaultMessage": "Auto"
   },
+  "settings.agentLoop.operations.autoEffort.acp.label": {
+    "defaultMessage": "Also choose effort for ACP agents such as claude-acp, from the levels the agent offers. Off keeps those chats on their own effort."
+  },
   "settings.agentLoop.operations.autoEffort.apiKey.configured": {
     "defaultMessage": "Configured"
   },

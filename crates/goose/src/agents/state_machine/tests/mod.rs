@@ -290,6 +290,7 @@ async fn auto_effort_is_scoped_to_each_turn_and_reused_across_inferences() -> Re
             "openai",
             &ModelConfig::new("gpt-5-pro"),
             ThinkingEffortSupport::Unspecified,
+            false,
         ),
         vec![ThinkingEffort::High]
     );
@@ -298,6 +299,7 @@ async fn auto_effort_is_scoped_to_each_turn_and_reused_across_inferences() -> Re
             "anthropic",
             &ModelConfig::new("claude-opus-5-5").with_canonical_limits("anthropic"),
             ThinkingEffortSupport::Unspecified,
+            false,
         ),
         vec![
             ThinkingEffort::Low,
@@ -306,19 +308,40 @@ async fn auto_effort_is_scoped_to_each_turn_and_reused_across_inferences() -> Re
             ThinkingEffort::Max,
         ]
     );
+    let agent_efforts =
+        ThinkingEffortSupport::Options(oi_kit_providers::thinking::ThinkingEffortCapability {
+            option_id: "effort".to_string(),
+            values: ["default", "low", "medium", "high", "xhigh"]
+                .into_iter()
+                .map(|value| oi_kit_providers::thinking::ThinkingEffortOption {
+                    value: value.to_string(),
+                    label: value.to_string(),
+                })
+                .collect(),
+            current: Some("high".to_string()),
+        });
     assert!(available_auto_efforts(
         "claude-acp",
         &ModelConfig::new("current"),
-        ThinkingEffortSupport::Options(oi_kit_providers::thinking::ThinkingEffortCapability {
-            option_id: "effort".to_string(),
-            values: vec![oi_kit_providers::thinking::ThinkingEffortOption {
-                value: "high".to_string(),
-                label: "High".to_string(),
-            }],
-            current: Some("high".to_string()),
-        }),
+        agent_efforts.clone(),
+        false,
     )
     .is_empty());
+    // With the ACP switch on, offer what maps onto the agent's selector, never `off`.
+    assert_eq!(
+        available_auto_efforts(
+            "claude-acp",
+            &ModelConfig::new("current"),
+            agent_efforts,
+            true
+        ),
+        vec![
+            ThinkingEffort::Low,
+            ThinkingEffort::Medium,
+            ThinkingEffort::High,
+            ThinkingEffort::Max,
+        ]
+    );
     for (provider, model) in [
         ("snowflake", "openai-gpt-5"),
         ("snowflake", "claude-sonnet-4-5"),
@@ -329,6 +352,7 @@ async fn auto_effort_is_scoped_to_each_turn_and_reused_across_inferences() -> Re
             provider,
             &ModelConfig::new(model),
             ThinkingEffortSupport::Unspecified,
+            false,
         )
         .is_empty());
     }
