@@ -2546,11 +2546,11 @@
   "modelsBottomBar.backend": {
     "defaultMessage": "Backend"
   },
-  "modelsBottomBar.backendNextSession": {
-    "defaultMessage": "Dieses Backend wird beim Start des Agenten angewendet und gilt daher ab einem neuen Chat."
-  },
   "modelsBottomBar.backendNewChat": {
     "defaultMessage": "Ein neuer Chat startet hier. Wenn Sie das Backend in einem Chat wechseln, ändert sich das auch für neue Chats."
+  },
+  "modelsBottomBar.backendNextSession": {
+    "defaultMessage": "Dieses Backend wird beim Start des Agenten angewendet und gilt daher ab einem neuen Chat."
   },
   "modelsBottomBar.backendPending": {
     "defaultMessage": "nächster Chat"
@@ -2642,6 +2642,15 @@
   "navigationPanel.chats": {
     "defaultMessage": "Chats"
   },
+  "navigationPanel.copySessionId": {
+    "defaultMessage": "Sitzungs-ID kopieren"
+  },
+  "navigationPanel.copySessionIdFailed": {
+    "defaultMessage": "Sitzungs-ID konnte nicht kopiert werden: {error}"
+  },
+  "navigationPanel.copySessionIdSuccess": {
+    "defaultMessage": "Sitzungs-ID {id} kopiert"
+  },
   "navigationPanel.delete": {
     "defaultMessage": "Löschen"
   },
@@ -2684,23 +2693,14 @@
   "navigationPanel.metaModel": {
     "defaultMessage": "Modell"
   },
+  "navigationPanel.metaSessionId": {
+    "defaultMessage": "Sitzung"
+  },
   "navigationPanel.metaStatus": {
     "defaultMessage": "Status"
   },
   "navigationPanel.metaUpdated": {
     "defaultMessage": "Aktualisiert"
-  },
-  "navigationPanel.metaSessionId": {
-    "defaultMessage": "Sitzung"
-  },
-  "navigationPanel.copySessionId": {
-    "defaultMessage": "Sitzungs-ID kopieren"
-  },
-  "navigationPanel.copySessionIdSuccess": {
-    "defaultMessage": "Sitzungs-ID {id} kopiert"
-  },
-  "navigationPanel.copySessionIdFailed": {
-    "defaultMessage": "Sitzungs-ID konnte nicht kopiert werden: {error}"
   },
   "navigationPanel.noChats": {
     "defaultMessage": "Keine aktuellen Chats"
@@ -3737,9 +3737,6 @@
   "scheduleDetailView.lastRun": {
     "defaultMessage": "Letzte Ausführung:"
   },
-  "scheduleDetailView.runsOnce": {
-    "defaultMessage": "Einmalig am {date}"
-  },
   "scheduleDetailView.loadingSchedule": {
     "defaultMessage": "Zeitplan wird geladen..."
   },
@@ -3787,6 +3784,9 @@
   },
   "scheduleDetailView.runScheduleNow": {
     "defaultMessage": "Zeitplan jetzt ausführen"
+  },
+  "scheduleDetailView.runsOnce": {
+    "defaultMessage": "Einmalig am {date}"
   },
   "scheduleDetailView.scheduleCompleted": {
     "defaultMessage": "Ausführung abgeschlossen"
@@ -3968,9 +3968,6 @@
   "schedulesView.lastRun": {
     "defaultMessage": "Letzte Ausführung: {date}"
   },
-  "schedulesView.runsOnce": {
-    "defaultMessage": "Einmalig am {date}"
-  },
   "schedulesView.noSchedules": {
     "defaultMessage": "Noch keine Zeitpläne"
   },
@@ -3994,6 +3991,9 @@
   },
   "schedulesView.running": {
     "defaultMessage": "Läuft"
+  },
+  "schedulesView.runsOnce": {
+    "defaultMessage": "Einmalig am {date}"
   },
   "schedulesView.schedulePaused": {
     "defaultMessage": "Zeitplan pausiert"
@@ -4439,8 +4439,8 @@
   "settings.agentLoop.operations.autoEffort.apiKey.save": {
     "defaultMessage": "Schlüssel speichern"
   },
-  "settings.agentLoop.operations.autoEffort.description": {
-    "defaultMessage": "Verwendet Jev, um den Denkaufwand für jede Anfrage auszuwählen. Anfragetext wird an TypeSafe AI gesendet; Slash-Befehle für Skills und Rezepte enthalten deren erweiterte lokale Anweisungen."
+  "settings.agentLoop.operations.autoEffort.decisionModelDescription": {
+    "defaultMessage": "Wählt mit dem Entscheidungsmodell den Denkaufwand für jede Anfrage."
   },
   "settings.agentLoop.operations.autoEffort.title": {
     "defaultMessage": "Automatischer Denkaufwand"
@@ -4457,6 +4457,24 @@
   "settings.agentLoop.operations.cutoff.label": {
     "defaultMessage": "Grenzwert"
   },
+  "settings.agentLoop.operations.decisionModel.description": {
+    "defaultMessage": "Der schnelle Klassifikator, den automatischer Denkaufwand und Modell-Routing vor jeder Anfrage befragen. Der Anfragetext wird an den gewählten Anbieter gesendet; Skill- und Rezept-Slash-Befehle enthalten ihre erweiterten lokalen Anweisungen."
+  },
+  "settings.agentLoop.operations.decisionModel.subqApiKey.label": {
+    "defaultMessage": "SubQ-API-Schlüssel"
+  },
+  "settings.agentLoop.operations.decisionModel.title": {
+    "defaultMessage": "Entscheidungsmodell"
+  },
+  "settings.agentLoop.operations.decisionModel.vendor.label": {
+    "defaultMessage": "Anbieter"
+  },
+  "settings.agentLoop.operations.decisionModel.vendor.subq": {
+    "defaultMessage": "SubQ Snap"
+  },
+  "settings.agentLoop.operations.decisionModel.vendor.typesafe": {
+    "defaultMessage": "TypeSafe Jev"
+  },
   "settings.agentLoop.operations.enable": {
     "defaultMessage": "{operation} aktivieren"
   },
@@ -4471,6 +4489,12 @@
   },
   "settings.agentLoop.operations.maxTurns.title": {
     "defaultMessage": "Maximale Durchläufe"
+  },
+  "settings.agentLoop.operations.modelRouting.description": {
+    "defaultMessage": "Wählt mit dem Entscheidungsmodell für jede Anfrage das am wenigsten leistungsfähige Modell aus GOOSE_MODEL_ROUTING_MODELS in config.yaml, das sie bewältigen kann. Anbieter mit eigenen Sitzungen, etwa ACP-Agenten, werden nicht geroutet."
+  },
+  "settings.agentLoop.operations.modelRouting.title": {
+    "defaultMessage": "Modell-Routing"
   },
   "settings.agentLoop.operations.recipeRetry.description": {
     "defaultMessage": "Führt Rezeptprüfungen erneut aus, wenn eine konfigurierte Erfolgsprüfung fehlschlägt."

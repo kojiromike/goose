@@ -2546,11 +2546,11 @@
   "modelsBottomBar.backend": {
     "defaultMessage": "Backend"
   },
-  "modelsBottomBar.backendNextSession": {
-    "defaultMessage": "Backend ini diterapkan saat agen dimulai, jadi berlaku pada obrolan baru."
-  },
   "modelsBottomBar.backendNewChat": {
     "defaultMessage": "Obrolan baru dimulai di sini. Mengganti backend di dalam obrolan juga menggantinya untuk obrolan baru."
+  },
+  "modelsBottomBar.backendNextSession": {
+    "defaultMessage": "Backend ini diterapkan saat agen dimulai, jadi berlaku pada obrolan baru."
   },
   "modelsBottomBar.backendPending": {
     "defaultMessage": "obrolan berikutnya"
@@ -2642,6 +2642,15 @@
   "navigationPanel.chats": {
     "defaultMessage": "Obrolan"
   },
+  "navigationPanel.copySessionId": {
+    "defaultMessage": "Salin ID sesi"
+  },
+  "navigationPanel.copySessionIdFailed": {
+    "defaultMessage": "Gagal menyalin ID sesi: {error}"
+  },
+  "navigationPanel.copySessionIdSuccess": {
+    "defaultMessage": "ID sesi {id} disalin"
+  },
   "navigationPanel.delete": {
     "defaultMessage": "Hapus"
   },
@@ -2684,23 +2693,14 @@
   "navigationPanel.metaModel": {
     "defaultMessage": "Model"
   },
+  "navigationPanel.metaSessionId": {
+    "defaultMessage": "Sesi"
+  },
   "navigationPanel.metaStatus": {
     "defaultMessage": "Status"
   },
   "navigationPanel.metaUpdated": {
     "defaultMessage": "Diperbarui"
-  },
-  "navigationPanel.metaSessionId": {
-    "defaultMessage": "Sesi"
-  },
-  "navigationPanel.copySessionId": {
-    "defaultMessage": "Salin ID sesi"
-  },
-  "navigationPanel.copySessionIdSuccess": {
-    "defaultMessage": "ID sesi {id} disalin"
-  },
-  "navigationPanel.copySessionIdFailed": {
-    "defaultMessage": "Gagal menyalin ID sesi: {error}"
   },
   "navigationPanel.noChats": {
     "defaultMessage": "Tidak ada obrolan terbaru"
@@ -3737,9 +3737,6 @@
   "scheduleDetailView.lastRun": {
     "defaultMessage": "Terakhir Berjalan:"
   },
-  "scheduleDetailView.runsOnce": {
-    "defaultMessage": "Sekali pada {date}"
-  },
   "scheduleDetailView.loadingSchedule": {
     "defaultMessage": "Memuat jadwal..."
   },
@@ -3787,6 +3784,9 @@
   },
   "scheduleDetailView.runScheduleNow": {
     "defaultMessage": "Jalankan Jadwal Sekarang"
+  },
+  "scheduleDetailView.runsOnce": {
+    "defaultMessage": "Sekali pada {date}"
   },
   "scheduleDetailView.scheduleCompleted": {
     "defaultMessage": "Proses selesai"
@@ -3968,9 +3968,6 @@
   "schedulesView.lastRun": {
     "defaultMessage": "Terakhir berjalan: {date}"
   },
-  "schedulesView.runsOnce": {
-    "defaultMessage": "Sekali pada {date}"
-  },
   "schedulesView.noSchedules": {
     "defaultMessage": "Belum ada jadwal"
   },
@@ -3994,6 +3991,9 @@
   },
   "schedulesView.running": {
     "defaultMessage": "Berjalan"
+  },
+  "schedulesView.runsOnce": {
+    "defaultMessage": "Sekali pada {date}"
   },
   "schedulesView.schedulePaused": {
     "defaultMessage": "Jadwal Dijeda"
@@ -4439,8 +4439,8 @@
   "settings.agentLoop.operations.autoEffort.apiKey.save": {
     "defaultMessage": "Simpan kunci"
   },
-  "settings.agentLoop.operations.autoEffort.description": {
-    "defaultMessage": "Menggunakan Jev untuk memilih tingkat penalaran bagi setiap permintaan. Teks permintaan dikirim ke TypeSafe AI; perintah garis miring skill dan resep menyertakan instruksi lokal yang telah diperluas."
+  "settings.agentLoop.operations.autoEffort.decisionModelDescription": {
+    "defaultMessage": "Menggunakan model keputusan untuk memilih tingkat penalaran setiap permintaan."
   },
   "settings.agentLoop.operations.autoEffort.title": {
     "defaultMessage": "Tingkat penalaran otomatis"
@@ -4457,6 +4457,24 @@
   "settings.agentLoop.operations.cutoff.label": {
     "defaultMessage": "Batas"
   },
+  "settings.agentLoop.operations.decisionModel.description": {
+    "defaultMessage": "Pengklasifikasi cepat yang dirujuk oleh tingkat penalaran otomatis dan perutean model sebelum setiap permintaan. Teks permintaan dikirim ke vendor yang Anda pilih; perintah garis miring skill dan resep menyertakan instruksi lokalnya yang diperluas."
+  },
+  "settings.agentLoop.operations.decisionModel.subqApiKey.label": {
+    "defaultMessage": "Kunci API SubQ"
+  },
+  "settings.agentLoop.operations.decisionModel.title": {
+    "defaultMessage": "Model keputusan"
+  },
+  "settings.agentLoop.operations.decisionModel.vendor.label": {
+    "defaultMessage": "Vendor"
+  },
+  "settings.agentLoop.operations.decisionModel.vendor.subq": {
+    "defaultMessage": "SubQ Snap"
+  },
+  "settings.agentLoop.operations.decisionModel.vendor.typesafe": {
+    "defaultMessage": "TypeSafe Jev"
+  },
   "settings.agentLoop.operations.enable": {
     "defaultMessage": "Aktifkan {operation}"
   },
@@ -4471,6 +4489,12 @@
   },
   "settings.agentLoop.operations.maxTurns.title": {
     "defaultMessage": "Putaran maksimum"
+  },
+  "settings.agentLoop.operations.modelRouting.description": {
+    "defaultMessage": "Menggunakan model keputusan untuk memilih, pada setiap permintaan, model paling sederhana dari GOOSE_MODEL_ROUTING_MODELS di config.yaml yang mampu menanganinya. Penyedia yang menyimpan sesinya sendiri, seperti agen ACP, tidak dirutekan."
+  },
+  "settings.agentLoop.operations.modelRouting.title": {
+    "defaultMessage": "Perutean model"
   },
   "settings.agentLoop.operations.recipeRetry.description": {
     "defaultMessage": "Menjalankan ulang pemeriksaan resep saat pemeriksaan keberhasilan yang dikonfigurasi gagal."

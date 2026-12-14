@@ -321,6 +321,19 @@ impl TestPipeline {
         self
     }
 
+    pub(super) fn with_model_routing(
+        mut self,
+        operation: Arc<crate::agents::state_machine::ModelRoutingOperation>,
+    ) -> Self {
+        assert!(
+            !self.services.initialized(),
+            "configure the pipeline before using it"
+        );
+        self.turn_settings.model_routes = operation.model_configs().collect();
+        self.turn_settings.model_routing = Some(operation);
+        self
+    }
+
     pub(super) fn record_model_configs(mut self) -> Self {
         assert!(
             !self.services.initialized(),
@@ -343,6 +356,17 @@ impl TestPipeline {
             .unwrap()
             .iter()
             .map(ModelConfig::thinking_effort)
+            .collect()
+    }
+
+    pub(super) fn recorded_models(&self) -> Vec<String> {
+        self.recorded_model_configs
+            .as_ref()
+            .expect("model config recording was not enabled")
+            .lock()
+            .unwrap()
+            .iter()
+            .map(|config| config.model_name.clone())
             .collect()
     }
 
@@ -943,6 +967,8 @@ async fn build_test_pipeline(
             standalone_compaction: false,
             tool_call_cutoff: None,
             auto_effort: None,
+            model_routing: None,
+            model_routes: Vec::new(),
             context_relevance: None,
         },
         max_turns: MAX_TURNS,

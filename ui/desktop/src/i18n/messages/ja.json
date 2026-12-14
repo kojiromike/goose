@@ -2546,11 +2546,11 @@
   "modelsBottomBar.backend": {
     "defaultMessage": "バックエンド"
   },
-  "modelsBottomBar.backendNextSession": {
-    "defaultMessage": "このバックエンドはエージェントの起動時に適用されるため、新しいチャットから有効になります。"
-  },
   "modelsBottomBar.backendNewChat": {
     "defaultMessage": "新しいチャットはここから始まります。チャット内でバックエンドを切り替えると、新しいチャットのバックエンドも変わります。"
+  },
+  "modelsBottomBar.backendNextSession": {
+    "defaultMessage": "このバックエンドはエージェントの起動時に適用されるため、新しいチャットから有効になります。"
   },
   "modelsBottomBar.backendPending": {
     "defaultMessage": "次のチャット"
@@ -2642,6 +2642,15 @@
   "navigationPanel.chats": {
     "defaultMessage": "チャット"
   },
+  "navigationPanel.copySessionId": {
+    "defaultMessage": "セッションIDをコピー"
+  },
+  "navigationPanel.copySessionIdFailed": {
+    "defaultMessage": "セッションIDをコピーできませんでした: {error}"
+  },
+  "navigationPanel.copySessionIdSuccess": {
+    "defaultMessage": "セッションID {id} をコピーしました"
+  },
   "navigationPanel.delete": {
     "defaultMessage": "削除"
   },
@@ -2684,23 +2693,14 @@
   "navigationPanel.metaModel": {
     "defaultMessage": "モデル"
   },
+  "navigationPanel.metaSessionId": {
+    "defaultMessage": "セッション"
+  },
   "navigationPanel.metaStatus": {
     "defaultMessage": "ステータス"
   },
   "navigationPanel.metaUpdated": {
     "defaultMessage": "更新"
-  },
-  "navigationPanel.metaSessionId": {
-    "defaultMessage": "セッション"
-  },
-  "navigationPanel.copySessionId": {
-    "defaultMessage": "セッションIDをコピー"
-  },
-  "navigationPanel.copySessionIdSuccess": {
-    "defaultMessage": "セッションID {id} をコピーしました"
-  },
-  "navigationPanel.copySessionIdFailed": {
-    "defaultMessage": "セッションIDをコピーできませんでした: {error}"
   },
   "navigationPanel.noChats": {
     "defaultMessage": "最近のチャットはありません"
@@ -3737,9 +3737,6 @@
   "scheduleDetailView.lastRun": {
     "defaultMessage": "前回実行:"
   },
-  "scheduleDetailView.runsOnce": {
-    "defaultMessage": "{date} に 1 回"
-  },
   "scheduleDetailView.loadingSchedule": {
     "defaultMessage": "スケジュールを読み込み中..."
   },
@@ -3787,6 +3784,9 @@
   },
   "scheduleDetailView.runScheduleNow": {
     "defaultMessage": "スケジュールを今すぐ実行"
+  },
+  "scheduleDetailView.runsOnce": {
+    "defaultMessage": "{date} に 1 回"
   },
   "scheduleDetailView.scheduleCompleted": {
     "defaultMessage": "実行が完了しました"
@@ -3968,9 +3968,6 @@
   "schedulesView.lastRun": {
     "defaultMessage": "前回実行: {date}"
   },
-  "schedulesView.runsOnce": {
-    "defaultMessage": "{date} に 1 回"
-  },
   "schedulesView.noSchedules": {
     "defaultMessage": "スケジュールはまだありません"
   },
@@ -3994,6 +3991,9 @@
   },
   "schedulesView.running": {
     "defaultMessage": "実行中"
+  },
+  "schedulesView.runsOnce": {
+    "defaultMessage": "{date} に 1 回"
   },
   "schedulesView.schedulePaused": {
     "defaultMessage": "スケジュールを一時停止しました"
@@ -4439,8 +4439,8 @@
   "settings.agentLoop.operations.autoEffort.apiKey.save": {
     "defaultMessage": "キーを保存"
   },
-  "settings.agentLoop.operations.autoEffort.description": {
-    "defaultMessage": "Jevを使用してリクエストごとの思考レベルを選択します。リクエストのテキストはTypeSafe AIに送信され、スキルやレシピのスラッシュコマンドには展開されたローカル指示が含まれます。"
+  "settings.agentLoop.operations.autoEffort.decisionModelDescription": {
+    "defaultMessage": "判定モデルを使って、リクエストごとに思考レベルを選びます。"
   },
   "settings.agentLoop.operations.autoEffort.title": {
     "defaultMessage": "思考レベルの自動選択"
@@ -4457,6 +4457,24 @@
   "settings.agentLoop.operations.cutoff.label": {
     "defaultMessage": "カットオフ"
   },
+  "settings.agentLoop.operations.decisionModel.description": {
+    "defaultMessage": "思考レベルの自動選択とモデルルーティングが各リクエストの前に参照する高速な分類器です。リクエストのテキストは選択したベンダーに送信されます。スキルとレシピのスラッシュコマンドには、展開されたローカルの指示が含まれます。"
+  },
+  "settings.agentLoop.operations.decisionModel.subqApiKey.label": {
+    "defaultMessage": "SubQ APIキー"
+  },
+  "settings.agentLoop.operations.decisionModel.title": {
+    "defaultMessage": "判定モデル"
+  },
+  "settings.agentLoop.operations.decisionModel.vendor.label": {
+    "defaultMessage": "ベンダー"
+  },
+  "settings.agentLoop.operations.decisionModel.vendor.subq": {
+    "defaultMessage": "SubQ Snap"
+  },
+  "settings.agentLoop.operations.decisionModel.vendor.typesafe": {
+    "defaultMessage": "TypeSafe Jev"
+  },
   "settings.agentLoop.operations.enable": {
     "defaultMessage": "{operation}を有効にする"
   },
@@ -4471,6 +4489,12 @@
   },
   "settings.agentLoop.operations.maxTurns.title": {
     "defaultMessage": "最大ターン数"
+  },
+  "settings.agentLoop.operations.modelRouting.description": {
+    "defaultMessage": "判定モデルを使って、リクエストごとに config.yaml の GOOSE_MODEL_ROUTING_MODELS から処理可能な最も軽いモデルを選びます。ACP エージェントなど、独自のセッションを持つプロバイダーはルーティングされません。"
+  },
+  "settings.agentLoop.operations.modelRouting.title": {
+    "defaultMessage": "モデルルーティング"
   },
   "settings.agentLoop.operations.recipeRetry.description": {
     "defaultMessage": "設定された成功チェックが失敗した場合にレシピのチェックを再実行します。"

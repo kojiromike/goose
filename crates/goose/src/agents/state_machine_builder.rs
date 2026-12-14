@@ -63,6 +63,7 @@ pub(crate) struct StateMachineConfig<'a> {
     pub(crate) extra_operations: Vec<Arc<dyn Operation<Session, GooseEffect>>>,
     pub(crate) cancel: CancellationToken,
     pub(crate) context_relevance: Option<Arc<dyn DecisionProvider>>,
+    pub(crate) model_routes: Vec<ModelConfig>,
 }
 
 /// Providers that manage their own context never run the operation, so they
@@ -129,6 +130,7 @@ pub(crate) fn build_state_machine(
         extra_operations,
         cancel,
         context_relevance,
+        model_routes,
     } = config;
     let manages_own_context = provider.manages_own_context();
     let deferral = Arc::new(ToolDeferral::new(defer_tools, always_load_tools));
@@ -242,6 +244,7 @@ pub(crate) fn build_state_machine(
     let inference_provider = Arc::new(GooseInferenceProvider::new(provider));
     let inference = Arc::new(
         InferenceRunner::new(inference_provider, model_config)
+            .with_model_routes(model_routes)
             .with_request_preparer(Arc::new(request_preparer)),
     );
     let mut steps = Vec::new();

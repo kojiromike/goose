@@ -4439,8 +4439,8 @@
   "settings.agentLoop.operations.autoEffort.apiKey.save": {
     "defaultMessage": "Save key"
   },
-  "settings.agentLoop.operations.autoEffort.description": {
-    "defaultMessage": "Uses Jev to choose the thinking effort for each request. Request text is sent to TypeSafe AI; skill and recipe slash commands include their expanded local instructions."
+  "settings.agentLoop.operations.autoEffort.decisionModelDescription": {
+    "defaultMessage": "Uses the decision model to choose the thinking effort for each request."
   },
   "settings.agentLoop.operations.autoEffort.title": {
     "defaultMessage": "Automatic thinking effort"
@@ -4457,6 +4457,24 @@
   "settings.agentLoop.operations.cutoff.label": {
     "defaultMessage": "Cutoff"
   },
+  "settings.agentLoop.operations.decisionModel.description": {
+    "defaultMessage": "The fast classifier that automatic thinking effort and model routing consult before each request. Request text is sent to the vendor you choose; skill and recipe slash commands include their expanded local instructions."
+  },
+  "settings.agentLoop.operations.decisionModel.subqApiKey.label": {
+    "defaultMessage": "SubQ API key"
+  },
+  "settings.agentLoop.operations.decisionModel.title": {
+    "defaultMessage": "Decision model"
+  },
+  "settings.agentLoop.operations.decisionModel.vendor.label": {
+    "defaultMessage": "Vendor"
+  },
+  "settings.agentLoop.operations.decisionModel.vendor.subq": {
+    "defaultMessage": "SubQ Snap"
+  },
+  "settings.agentLoop.operations.decisionModel.vendor.typesafe": {
+    "defaultMessage": "TypeSafe Jev"
+  },
   "settings.agentLoop.operations.enable": {
     "defaultMessage": "Enable {operation}"
   },
@@ -4471,6 +4489,12 @@
   },
   "settings.agentLoop.operations.maxTurns.title": {
     "defaultMessage": "Max turns"
+  },
+  "settings.agentLoop.operations.modelRouting.description": {
+    "defaultMessage": "Uses the decision model to pick, for each request, the least capable model from GOOSE_MODEL_ROUTING_MODELS in config.yaml that can handle it. Providers that keep their own sessions, such as ACP agents, are not routed."
+  },
+  "settings.agentLoop.operations.modelRouting.title": {
+    "defaultMessage": "Model routing"
   },
   "settings.agentLoop.operations.recipeRetry.description": {
     "defaultMessage": "Runs recipe checks again when a configured success check fails."

@@ -27,14 +27,47 @@ const i18n = defineMessages({
     id: 'settings.agentLoop.operations.slashCommands.description',
     defaultMessage: 'Recognizes commands such as /compact, /skills, and recipe shortcuts.',
   },
+  decisionModelTitle: {
+    id: 'settings.agentLoop.operations.decisionModel.title',
+    defaultMessage: 'Decision model',
+  },
+  decisionModelDescription: {
+    id: 'settings.agentLoop.operations.decisionModel.description',
+    defaultMessage:
+      'The fast classifier that automatic thinking effort and model routing consult before each request. Request text is sent to the vendor you choose; skill and recipe slash commands include their expanded local instructions.',
+  },
+  decisionVendorLabel: {
+    id: 'settings.agentLoop.operations.decisionModel.vendor.label',
+    defaultMessage: 'Vendor',
+  },
+  decisionVendorTypesafe: {
+    id: 'settings.agentLoop.operations.decisionModel.vendor.typesafe',
+    defaultMessage: 'TypeSafe Jev',
+  },
+  decisionVendorSubq: {
+    id: 'settings.agentLoop.operations.decisionModel.vendor.subq',
+    defaultMessage: 'SubQ Snap',
+  },
+  subqApiKeyLabel: {
+    id: 'settings.agentLoop.operations.decisionModel.subqApiKey.label',
+    defaultMessage: 'SubQ API key',
+  },
+  modelRoutingTitle: {
+    id: 'settings.agentLoop.operations.modelRouting.title',
+    defaultMessage: 'Model routing',
+  },
+  modelRoutingDescription: {
+    id: 'settings.agentLoop.operations.modelRouting.description',
+    defaultMessage:
+      'Uses the decision model to pick, for each request, the least capable model from GOOSE_MODEL_ROUTING_MODELS in config.yaml that can handle it. Providers that keep their own sessions, such as ACP agents, are not routed.',
+  },
   autoEffortTitle: {
     id: 'settings.agentLoop.operations.autoEffort.title',
     defaultMessage: 'Automatic thinking effort',
   },
   autoEffortDescription: {
-    id: 'settings.agentLoop.operations.autoEffort.description',
-    defaultMessage:
-      'Uses Jev to choose the thinking effort for each request. Request text is sent to TypeSafe AI; skill and recipe slash commands include their expanded local instructions.',
+    id: 'settings.agentLoop.operations.autoEffort.decisionModelDescription',
+    defaultMessage: 'Uses the decision model to choose the thinking effort for each request.',
   },
   typesafeApiKeyLabel: {
     id: 'settings.agentLoop.operations.autoEffort.apiKey.label',
@@ -130,6 +163,13 @@ const i18n = defineMessages({
     defaultMessage: 'Auto',
   },
 });
+
+type DecisionVendor = 'typesafe' | 'subq';
+
+const decisionVendorSecretKey: Record<DecisionVendor, string> = {
+  typesafe: 'TYPESAFE_API_KEY',
+  subq: 'SUBQ_API_KEY',
+};
 
 type NumberSetting =
   | 'maxTurns'
@@ -238,8 +278,15 @@ export default function AgentLoopSettings() {
   const { read, remove, upsert } = useConfig();
   const [slashCommandsEnabled, setSlashCommandsEnabled] = useState(true);
   const [autoEffortEnabled, setAutoEffortEnabled] = useState(false);
-  const [typesafeApiKey, setTypesafeApiKey] = useState('');
-  const [typesafeApiKeyConfigured, setTypesafeApiKeyConfigured] = useState(false);
+  const [modelRoutingEnabled, setModelRoutingEnabled] = useState(false);
+  const [decisionVendor, setDecisionVendor] = useState<DecisionVendor>('typesafe');
+  const [decisionApiKey, setDecisionApiKey] = useState('');
+  const [configuredVendorKeys, setConfiguredVendorKeys] = useState<Record<DecisionVendor, boolean>>(
+    {
+      typesafe: false,
+      subq: false,
+    }
+  );
   const [toolPairCompactionEnabled, setToolPairCompactionEnabled] = useState(false);
   const [numbers, setNumbers] = useState(defaultNumberSettings);
 
@@ -258,6 +305,9 @@ export default function AgentLoopSettings() {
       read('GOOSE_STOP_HOOK_BLOCK_CAP', false),
       read('GOOSE_AUTO_EFFORT_ENABLED', false),
       read('TYPESAFE_API_KEY', true),
+      read('SUBQ_API_KEY', true),
+      read('GOOSE_MODEL_ROUTING_ENABLED', false),
+      read('GOOSE_DECISION_PROVIDER', false),
     ]).then(
       ([
         maxTurns,
@@ -271,12 +321,20 @@ export default function AgentLoopSettings() {
         stopHookBlockCap,
         autoEffort,
         typesafeApiKey,
+        subqApiKey,
+        modelRouting,
+        vendor,
       ]) => {
         if (!active) return;
 
         setSlashCommandsEnabled(typeof slashCommands === 'boolean' ? slashCommands : true);
         setAutoEffortEnabled(typeof autoEffort === 'boolean' ? autoEffort : false);
-        setTypesafeApiKeyConfigured(hasConfiguredSecret(typesafeApiKey));
+        setModelRoutingEnabled(modelRouting === true);
+        setDecisionVendor(vendor === 'subq' ? 'subq' : 'typesafe');
+        setConfiguredVendorKeys({
+          typesafe: hasConfiguredSecret(typesafeApiKey),
+          subq: hasConfiguredSecret(subqApiKey),
+        });
         setToolPairCompactionEnabled(
           typeof toolPairCompaction === 'boolean' ? toolPairCompaction : false
         );
@@ -336,19 +394,33 @@ export default function AgentLoopSettings() {
     await upsert('GOOSE_AUTO_EFFORT_ENABLED', checked, false);
   };
 
-  const saveTypesafeApiKey = async () => {
-    const apiKey = typesafeApiKey.trim();
-    if (!apiKey) return;
-    await upsert('TYPESAFE_API_KEY', apiKey, true);
-    setTypesafeApiKey('');
-    setTypesafeApiKeyConfigured(true);
+  const handleModelRoutingToggle = async (checked: boolean) => {
+    setModelRoutingEnabled(checked);
+    await upsert('GOOSE_MODEL_ROUTING_ENABLED', checked, false);
   };
 
-  const removeTypesafeApiKey = async () => {
-    await remove('TYPESAFE_API_KEY', true);
-    setTypesafeApiKey('');
-    setTypesafeApiKeyConfigured(false);
+  const handleDecisionVendorChange = async (vendor: DecisionVendor) => {
+    setDecisionVendor(vendor);
+    setDecisionApiKey('');
+    await upsert('GOOSE_DECISION_PROVIDER', vendor, false);
   };
+
+  const saveDecisionApiKey = async () => {
+    const apiKey = decisionApiKey.trim();
+    if (!apiKey) return;
+    await upsert(decisionVendorSecretKey[decisionVendor], apiKey, true);
+    setDecisionApiKey('');
+    setConfiguredVendorKeys((current) => ({ ...current, [decisionVendor]: true }));
+  };
+
+  const removeDecisionApiKey = async () => {
+    await remove(decisionVendorSecretKey[decisionVendor], true);
+    setDecisionApiKey('');
+    setConfiguredVendorKeys((current) => ({ ...current, [decisionVendor]: false }));
+  };
+
+  const decisionModelInUse = autoEffortEnabled || modelRoutingEnabled;
+  const decisionApiKeyConfigured = configuredVendorKeys[decisionVendor];
 
   const saveToolCallCutoff = async () => {
     if (numbers.toolCallCutoff.trim() === '') {
@@ -382,11 +454,41 @@ export default function AgentLoopSettings() {
             description={intl.formatMessage(i18n.autoEffortDescription)}
             enabled={autoEffortEnabled}
             onEnabledChange={handleAutoEffortToggle}
+          />
+
+          <OperationRow
+            title={intl.formatMessage(i18n.modelRoutingTitle)}
+            description={intl.formatMessage(i18n.modelRoutingDescription)}
+            enabled={modelRoutingEnabled}
+            onEnabledChange={handleModelRoutingToggle}
+          />
+
+          <OperationRow
+            title={intl.formatMessage(i18n.decisionModelTitle)}
+            description={intl.formatMessage(i18n.decisionModelDescription)}
           >
             <div className="flex w-full max-w-xl flex-col gap-2">
+              <label className="flex items-center gap-2 text-xs text-text-secondary">
+                <span>{intl.formatMessage(i18n.decisionVendorLabel)}</span>
+                <select
+                  value={decisionVendor}
+                  disabled={!decisionModelInUse}
+                  onChange={(event) =>
+                    handleDecisionVendorChange(event.target.value as DecisionVendor)
+                  }
+                  className="rounded border border-border-primary bg-background-primary px-2 py-1 text-sm text-text-primary"
+                >
+                  <option value="typesafe">
+                    {intl.formatMessage(i18n.decisionVendorTypesafe)}
+                  </option>
+                  <option value="subq">{intl.formatMessage(i18n.decisionVendorSubq)}</option>
+                </select>
+              </label>
               <label className="text-xs text-text-secondary">
-                {intl.formatMessage(i18n.typesafeApiKeyLabel)}
-                {typesafeApiKeyConfigured && (
+                {intl.formatMessage(
+                  decisionVendor === 'subq' ? i18n.subqApiKeyLabel : i18n.typesafeApiKeyLabel
+                )}
+                {decisionApiKeyConfigured && (
                   <span className="ml-2 text-green-600">
                     {intl.formatMessage(i18n.apiKeyConfigured)}
                   </span>
@@ -395,24 +497,24 @@ export default function AgentLoopSettings() {
               <div className="flex flex-wrap items-center gap-2">
                 <Input
                   type="password"
-                  value={typesafeApiKey}
-                  disabled={!autoEffortEnabled}
+                  value={decisionApiKey}
+                  disabled={!decisionModelInUse}
                   placeholder={intl.formatMessage(i18n.typesafeApiKeyPlaceholder)}
-                  onChange={(event) => setTypesafeApiKey(event.target.value)}
+                  onChange={(event) => setDecisionApiKey(event.target.value)}
                 />
                 <Button
                   size="sm"
-                  disabled={!autoEffortEnabled || !typesafeApiKey.trim()}
-                  onClick={saveTypesafeApiKey}
+                  disabled={!decisionModelInUse || !decisionApiKey.trim()}
+                  onClick={saveDecisionApiKey}
                 >
                   {intl.formatMessage(i18n.saveApiKey)}
                 </Button>
-                {typesafeApiKeyConfigured && (
+                {decisionApiKeyConfigured && (
                   <Button
                     variant="outline"
                     size="sm"
-                    disabled={!autoEffortEnabled}
-                    onClick={removeTypesafeApiKey}
+                    disabled={!decisionModelInUse}
+                    onClick={removeDecisionApiKey}
                   >
                     {intl.formatMessage(i18n.removeApiKey)}
                   </Button>

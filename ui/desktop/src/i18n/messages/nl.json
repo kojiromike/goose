@@ -4439,8 +4439,8 @@
   "settings.agentLoop.operations.autoEffort.apiKey.save": {
     "defaultMessage": "Sleutel opslaan"
   },
-  "settings.agentLoop.operations.autoEffort.description": {
-    "defaultMessage": "Laat Jev per aanvraag bepalen hoe diep er nagedacht wordt. De tekst van de aanvraag gaat naar TypeSafe AI; bij slash-commando's van vaardigheden en recepten gaan ook de uitgewerkte lokale instructies mee."
+  "settings.agentLoop.operations.autoEffort.decisionModelDescription": {
+    "defaultMessage": "Kiest met het beslismodel het denkwerk voor elk verzoek."
   },
   "settings.agentLoop.operations.autoEffort.title": {
     "defaultMessage": "Automatisch denkwerk"
@@ -4457,6 +4457,24 @@
   "settings.agentLoop.operations.cutoff.label": {
     "defaultMessage": "Afkappunt"
   },
+  "settings.agentLoop.operations.decisionModel.description": {
+    "defaultMessage": "De snelle classificatie die automatisch denkwerk en modelroutering vóór elk verzoek raadplegen. De tekst van het verzoek wordt naar de gekozen leverancier gestuurd; slash-opdrachten van skills en recepten bevatten hun uitgebreide lokale instructies."
+  },
+  "settings.agentLoop.operations.decisionModel.subqApiKey.label": {
+    "defaultMessage": "SubQ API-sleutel"
+  },
+  "settings.agentLoop.operations.decisionModel.title": {
+    "defaultMessage": "Beslismodel"
+  },
+  "settings.agentLoop.operations.decisionModel.vendor.label": {
+    "defaultMessage": "Leverancier"
+  },
+  "settings.agentLoop.operations.decisionModel.vendor.subq": {
+    "defaultMessage": "SubQ Snap"
+  },
+  "settings.agentLoop.operations.decisionModel.vendor.typesafe": {
+    "defaultMessage": "TypeSafe Jev"
+  },
   "settings.agentLoop.operations.enable": {
     "defaultMessage": "{operation} aanzetten"
   },
@@ -4471,6 +4489,12 @@
   },
   "settings.agentLoop.operations.maxTurns.title": {
     "defaultMessage": "Max. aantal rondes"
+  },
+  "settings.agentLoop.operations.modelRouting.description": {
+    "defaultMessage": "Kiest met het beslismodel per verzoek het minst krachtige model uit GOOSE_MODEL_ROUTING_MODELS in config.yaml dat het aankan. Providers met eigen sessies, zoals ACP-agents, worden niet gerouteerd."
+  },
+  "settings.agentLoop.operations.modelRouting.title": {
+    "defaultMessage": "Modelroutering"
   },
   "settings.agentLoop.operations.recipeRetry.description": {
     "defaultMessage": "Voert de controles van een recept opnieuw uit als een ingestelde controle faalt."

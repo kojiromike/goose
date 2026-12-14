@@ -2546,11 +2546,11 @@
   "modelsBottomBar.backend": {
     "defaultMessage": "Backend"
   },
-  "modelsBottomBar.backendNextSession": {
-    "defaultMessage": "Este backend é aplicado quando o agente inicia, então passa a valer em um novo chat."
-  },
   "modelsBottomBar.backendNewChat": {
     "defaultMessage": "Um novo chat começa aqui. Trocar o backend dentro de um chat também o troca para novos chats."
+  },
+  "modelsBottomBar.backendNextSession": {
+    "defaultMessage": "Este backend é aplicado quando o agente inicia, então passa a valer em um novo chat."
   },
   "modelsBottomBar.backendPending": {
     "defaultMessage": "próximo chat"
@@ -2642,6 +2642,15 @@
   "navigationPanel.chats": {
     "defaultMessage": "Conversas"
   },
+  "navigationPanel.copySessionId": {
+    "defaultMessage": "Copiar ID da sessão"
+  },
+  "navigationPanel.copySessionIdFailed": {
+    "defaultMessage": "Falha ao copiar o ID da sessão: {error}"
+  },
+  "navigationPanel.copySessionIdSuccess": {
+    "defaultMessage": "ID da sessão {id} copiado"
+  },
   "navigationPanel.delete": {
     "defaultMessage": "Eliminar"
   },
@@ -2684,23 +2693,14 @@
   "navigationPanel.metaModel": {
     "defaultMessage": "Modelo"
   },
+  "navigationPanel.metaSessionId": {
+    "defaultMessage": "Sessão"
+  },
   "navigationPanel.metaStatus": {
     "defaultMessage": "Status"
   },
   "navigationPanel.metaUpdated": {
     "defaultMessage": "Atualizado"
-  },
-  "navigationPanel.metaSessionId": {
-    "defaultMessage": "Sessão"
-  },
-  "navigationPanel.copySessionId": {
-    "defaultMessage": "Copiar ID da sessão"
-  },
-  "navigationPanel.copySessionIdSuccess": {
-    "defaultMessage": "ID da sessão {id} copiado"
-  },
-  "navigationPanel.copySessionIdFailed": {
-    "defaultMessage": "Falha ao copiar o ID da sessão: {error}"
   },
   "navigationPanel.noChats": {
     "defaultMessage": "Sem conversas recentes"
@@ -3737,9 +3737,6 @@
   "scheduleDetailView.lastRun": {
     "defaultMessage": "Última execução:"
   },
-  "scheduleDetailView.runsOnce": {
-    "defaultMessage": "Uma vez em {date}"
-  },
   "scheduleDetailView.loadingSchedule": {
     "defaultMessage": "A carregar agendamento..."
   },
@@ -3787,6 +3784,9 @@
   },
   "scheduleDetailView.runScheduleNow": {
     "defaultMessage": "Executar agendamento agora"
+  },
+  "scheduleDetailView.runsOnce": {
+    "defaultMessage": "Uma vez em {date}"
   },
   "scheduleDetailView.scheduleCompleted": {
     "defaultMessage": "Execução concluída"
@@ -3968,9 +3968,6 @@
   "schedulesView.lastRun": {
     "defaultMessage": "Última execução: {date}"
   },
-  "schedulesView.runsOnce": {
-    "defaultMessage": "Uma vez em {date}"
-  },
   "schedulesView.noSchedules": {
     "defaultMessage": "Ainda não há agendamentos"
   },
@@ -3994,6 +3991,9 @@
   },
   "schedulesView.running": {
     "defaultMessage": "Em execução"
+  },
+  "schedulesView.runsOnce": {
+    "defaultMessage": "Uma vez em {date}"
   },
   "schedulesView.schedulePaused": {
     "defaultMessage": "Agendamento em pausa"
@@ -4439,8 +4439,8 @@
   "settings.agentLoop.operations.autoEffort.apiKey.save": {
     "defaultMessage": "Salvar chave"
   },
-  "settings.agentLoop.operations.autoEffort.description": {
-    "defaultMessage": "Usa o Jev para escolher o nível de raciocínio de cada solicitação. O texto é enviado à TypeSafe AI; comandos de barra de habilidades e receitas incluem suas instruções locais expandidas."
+  "settings.agentLoop.operations.autoEffort.decisionModelDescription": {
+    "defaultMessage": "Usa o modelo de decisão para escolher o nível de raciocínio de cada solicitação."
   },
   "settings.agentLoop.operations.autoEffort.title": {
     "defaultMessage": "Nível de raciocínio automático"
@@ -4457,6 +4457,24 @@
   "settings.agentLoop.operations.cutoff.label": {
     "defaultMessage": "Limite"
   },
+  "settings.agentLoop.operations.decisionModel.description": {
+    "defaultMessage": "O classificador rápido que o nível de raciocínio automático e o roteamento de modelos consultam antes de cada solicitação. O texto da solicitação é enviado ao fornecedor escolhido; os comandos de barra de skills e receitas incluem suas instruções locais expandidas."
+  },
+  "settings.agentLoop.operations.decisionModel.subqApiKey.label": {
+    "defaultMessage": "Chave de API da SubQ"
+  },
+  "settings.agentLoop.operations.decisionModel.title": {
+    "defaultMessage": "Modelo de decisão"
+  },
+  "settings.agentLoop.operations.decisionModel.vendor.label": {
+    "defaultMessage": "Fornecedor"
+  },
+  "settings.agentLoop.operations.decisionModel.vendor.subq": {
+    "defaultMessage": "SubQ Snap"
+  },
+  "settings.agentLoop.operations.decisionModel.vendor.typesafe": {
+    "defaultMessage": "TypeSafe Jev"
+  },
   "settings.agentLoop.operations.enable": {
     "defaultMessage": "Ativar {operation}"
   },
@@ -4471,6 +4489,12 @@
   },
   "settings.agentLoop.operations.maxTurns.title": {
     "defaultMessage": "Máximo de turnos"
+  },
+  "settings.agentLoop.operations.modelRouting.description": {
+    "defaultMessage": "Usa o modelo de decisão para escolher, em cada solicitação, o modelo menos capaz de GOOSE_MODEL_ROUTING_MODELS no config.yaml que consiga atendê-la. Provedores que mantêm as próprias sessões, como agentes ACP, não são roteados."
+  },
+  "settings.agentLoop.operations.modelRouting.title": {
+    "defaultMessage": "Roteamento de modelos"
   },
   "settings.agentLoop.operations.recipeRetry.description": {
     "defaultMessage": "Executa novamente as verificações da receita quando uma verificação de sucesso configurada falha."

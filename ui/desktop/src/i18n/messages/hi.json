@@ -2546,11 +2546,11 @@
   "modelsBottomBar.backend": {
     "defaultMessage": "बैकएंड"
   },
-  "modelsBottomBar.backendNextSession": {
-    "defaultMessage": "यह बैकएंड एजेंट के शुरू होने पर लागू होता है, इसलिए यह नई चैट में प्रभावी होगा।"
-  },
   "modelsBottomBar.backendNewChat": {
     "defaultMessage": "नई चैट यहीं से शुरू होती है। किसी चैट के अंदर बैकएंड बदलने से नई चैट के लिए भी यह बदल जाता है।"
+  },
+  "modelsBottomBar.backendNextSession": {
+    "defaultMessage": "यह बैकएंड एजेंट के शुरू होने पर लागू होता है, इसलिए यह नई चैट में प्रभावी होगा।"
   },
   "modelsBottomBar.backendPending": {
     "defaultMessage": "अगली चैट"
@@ -2642,6 +2642,15 @@
   "navigationPanel.chats": {
     "defaultMessage": "चैट"
   },
+  "navigationPanel.copySessionId": {
+    "defaultMessage": "सत्र ID कॉपी करें"
+  },
+  "navigationPanel.copySessionIdFailed": {
+    "defaultMessage": "सत्र ID कॉपी नहीं हो सकी: {error}"
+  },
+  "navigationPanel.copySessionIdSuccess": {
+    "defaultMessage": "सत्र ID {id} कॉपी की गई"
+  },
   "navigationPanel.delete": {
     "defaultMessage": "हटाएँ"
   },
@@ -2684,23 +2693,14 @@
   "navigationPanel.metaModel": {
     "defaultMessage": "मॉडल"
   },
+  "navigationPanel.metaSessionId": {
+    "defaultMessage": "सत्र"
+  },
   "navigationPanel.metaStatus": {
     "defaultMessage": "स्थिति"
   },
   "navigationPanel.metaUpdated": {
     "defaultMessage": "अपडेट किया गया"
-  },
-  "navigationPanel.metaSessionId": {
-    "defaultMessage": "सत्र"
-  },
-  "navigationPanel.copySessionId": {
-    "defaultMessage": "सत्र ID कॉपी करें"
-  },
-  "navigationPanel.copySessionIdSuccess": {
-    "defaultMessage": "सत्र ID {id} कॉपी की गई"
-  },
-  "navigationPanel.copySessionIdFailed": {
-    "defaultMessage": "सत्र ID कॉपी नहीं हो सकी: {error}"
   },
   "navigationPanel.noChats": {
     "defaultMessage": "कोई हालिया चैट नहीं"
@@ -3737,9 +3737,6 @@
   "scheduleDetailView.lastRun": {
     "defaultMessage": "अंतिम रन:"
   },
-  "scheduleDetailView.runsOnce": {
-    "defaultMessage": "एक बार, {date} को"
-  },
   "scheduleDetailView.loadingSchedule": {
     "defaultMessage": "शेड्यूल लोड हो रहा है..."
   },
@@ -3787,6 +3784,9 @@
   },
   "scheduleDetailView.runScheduleNow": {
     "defaultMessage": "अभी शेड्यूल चलाएँ"
+  },
+  "scheduleDetailView.runsOnce": {
+    "defaultMessage": "एक बार, {date} को"
   },
   "scheduleDetailView.scheduleCompleted": {
     "defaultMessage": "रन पूरा हुआ"
@@ -3968,9 +3968,6 @@
   "schedulesView.lastRun": {
     "defaultMessage": "अंतिम रन: {date}"
   },
-  "schedulesView.runsOnce": {
-    "defaultMessage": "एक बार, {date} को"
-  },
   "schedulesView.noSchedules": {
     "defaultMessage": "अभी तक कोई शेड्यूल नहीं है"
   },
@@ -3994,6 +3991,9 @@
   },
   "schedulesView.running": {
     "defaultMessage": "चल रहा है"
+  },
+  "schedulesView.runsOnce": {
+    "defaultMessage": "एक बार, {date} को"
   },
   "schedulesView.schedulePaused": {
     "defaultMessage": "शेड्यूल रोका गया"
@@ -4439,8 +4439,8 @@
   "settings.agentLoop.operations.autoEffort.apiKey.save": {
     "defaultMessage": "कुंजी सहेजें"
   },
-  "settings.agentLoop.operations.autoEffort.description": {
-    "defaultMessage": "हर अनुरोध के लिए सोचने का स्तर चुनने हेतु Jev का उपयोग करता है। अनुरोध का पाठ TypeSafe AI को भेजा जाता है; स्किल और रेसिपी स्लैश कमांड में उनके विस्तारित स्थानीय निर्देश शामिल होते हैं।"
+  "settings.agentLoop.operations.autoEffort.decisionModelDescription": {
+    "defaultMessage": "हर अनुरोध के लिए सोचने का स्तर चुनने हेतु निर्णय मॉडल का उपयोग करता है।"
   },
   "settings.agentLoop.operations.autoEffort.title": {
     "defaultMessage": "स्वचालित सोचने का स्तर"
@@ -4457,6 +4457,24 @@
   "settings.agentLoop.operations.cutoff.label": {
     "defaultMessage": "कटऑफ"
   },
+  "settings.agentLoop.operations.decisionModel.description": {
+    "defaultMessage": "तेज़ वर्गीकरणकर्ता, जिससे स्वचालित सोचने का स्तर और मॉडल रूटिंग हर अनुरोध से पहले पूछते हैं। अनुरोध का टेक्स्ट आपके चुने गए विक्रेता को भेजा जाता है; स्किल और रेसिपी स्लैश कमांड में उनके विस्तारित स्थानीय निर्देश शामिल होते हैं।"
+  },
+  "settings.agentLoop.operations.decisionModel.subqApiKey.label": {
+    "defaultMessage": "SubQ API कुंजी"
+  },
+  "settings.agentLoop.operations.decisionModel.title": {
+    "defaultMessage": "निर्णय मॉडल"
+  },
+  "settings.agentLoop.operations.decisionModel.vendor.label": {
+    "defaultMessage": "विक्रेता"
+  },
+  "settings.agentLoop.operations.decisionModel.vendor.subq": {
+    "defaultMessage": "SubQ Snap"
+  },
+  "settings.agentLoop.operations.decisionModel.vendor.typesafe": {
+    "defaultMessage": "TypeSafe Jev"
+  },
   "settings.agentLoop.operations.enable": {
     "defaultMessage": "{operation} सक्षम करें"
   },
@@ -4471,6 +4489,12 @@
   },
   "settings.agentLoop.operations.maxTurns.title": {
     "defaultMessage": "अधिकतम टर्न"
+  },
+  "settings.agentLoop.operations.modelRouting.description": {
+    "defaultMessage": "हर अनुरोध के लिए निर्णय मॉडल की मदद से config.yaml में GOOSE_MODEL_ROUTING_MODELS से वह सबसे कम सक्षम मॉडल चुनता है जो उसे संभाल सके। अपने सत्र खुद रखने वाले प्रदाता, जैसे ACP एजेंट, रूट नहीं किए जाते।"
+  },
+  "settings.agentLoop.operations.modelRouting.title": {
+    "defaultMessage": "मॉडल रूटिंग"
   },
   "settings.agentLoop.operations.recipeRetry.description": {
     "defaultMessage": "कॉन्फ़िगर की गई सफलता जाँच विफल होने पर रेसिपी जाँच फिर से चलाता है।"

@@ -128,7 +128,7 @@ impl AutoEffortOperation {
     }
 }
 
-fn classification_request(messages: &[crate::conversation::message::Message]) -> String {
+pub(super) fn classification_request(messages: &[crate::conversation::message::Message]) -> String {
     let kickoff = &messages[0];
     let kickoff_text = kickoff.as_concat_text();
     if crate::agents::execute_commands::parse_slash_command(&kickoff_text)

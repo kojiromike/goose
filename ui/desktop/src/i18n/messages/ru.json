@@ -2546,11 +2546,11 @@
   "modelsBottomBar.backend": {
     "defaultMessage": "Бэкенд"
   },
-  "modelsBottomBar.backendNextSession": {
-    "defaultMessage": "Этот бэкенд применяется при запуске агента, поэтому вступит в силу в новом чате."
-  },
   "modelsBottomBar.backendNewChat": {
     "defaultMessage": "Новый чат начнётся здесь. Если сменить бэкенд внутри чата, он сменится и для новых чатов."
+  },
+  "modelsBottomBar.backendNextSession": {
+    "defaultMessage": "Этот бэкенд применяется при запуске агента, поэтому вступит в силу в новом чате."
   },
   "modelsBottomBar.backendPending": {
     "defaultMessage": "следующий чат"
@@ -2642,6 +2642,15 @@
   "navigationPanel.chats": {
     "defaultMessage": "Чаты"
   },
+  "navigationPanel.copySessionId": {
+    "defaultMessage": "Копировать ID сеанса"
+  },
+  "navigationPanel.copySessionIdFailed": {
+    "defaultMessage": "Не удалось скопировать ID сеанса: {error}"
+  },
+  "navigationPanel.copySessionIdSuccess": {
+    "defaultMessage": "ID сеанса {id} скопирован"
+  },
   "navigationPanel.delete": {
     "defaultMessage": "Удалить"
   },
@@ -2684,23 +2693,14 @@
   "navigationPanel.metaModel": {
     "defaultMessage": "Модель"
   },
+  "navigationPanel.metaSessionId": {
+    "defaultMessage": "Сеанс"
+  },
   "navigationPanel.metaStatus": {
     "defaultMessage": "Статус"
   },
   "navigationPanel.metaUpdated": {
     "defaultMessage": "Обновлено"
-  },
-  "navigationPanel.metaSessionId": {
-    "defaultMessage": "Сеанс"
-  },
-  "navigationPanel.copySessionId": {
-    "defaultMessage": "Копировать ID сеанса"
-  },
-  "navigationPanel.copySessionIdSuccess": {
-    "defaultMessage": "ID сеанса {id} скопирован"
-  },
-  "navigationPanel.copySessionIdFailed": {
-    "defaultMessage": "Не удалось скопировать ID сеанса: {error}"
   },
   "navigationPanel.noChats": {
     "defaultMessage": "Нет недавних чатов"
@@ -3737,9 +3737,6 @@
   "scheduleDetailView.lastRun": {
     "defaultMessage": "Последний запуск:"
   },
-  "scheduleDetailView.runsOnce": {
-    "defaultMessage": "Один раз: {date}"
-  },
   "scheduleDetailView.loadingSchedule": {
     "defaultMessage": "Загрузка расписания..."
   },
@@ -3787,6 +3784,9 @@
   },
   "scheduleDetailView.runScheduleNow": {
     "defaultMessage": "Запустить расписание сейчас"
+  },
+  "scheduleDetailView.runsOnce": {
+    "defaultMessage": "Один раз: {date}"
   },
   "scheduleDetailView.scheduleCompleted": {
     "defaultMessage": "Запуск завершен"
@@ -3968,9 +3968,6 @@
   "schedulesView.lastRun": {
     "defaultMessage": "Последний запуск: {date}"
   },
-  "schedulesView.runsOnce": {
-    "defaultMessage": "Один раз: {date}"
-  },
   "schedulesView.noSchedules": {
     "defaultMessage": "Расписаний пока нет"
   },
@@ -3994,6 +3991,9 @@
   },
   "schedulesView.running": {
     "defaultMessage": "Выполняется"
+  },
+  "schedulesView.runsOnce": {
+    "defaultMessage": "Один раз: {date}"
   },
   "schedulesView.schedulePaused": {
     "defaultMessage": "Расписание приостановлено"
@@ -4439,8 +4439,8 @@
   "settings.agentLoop.operations.autoEffort.apiKey.save": {
     "defaultMessage": "Сохранить ключ"
   },
-  "settings.agentLoop.operations.autoEffort.description": {
-    "defaultMessage": "Использует Jev для выбора уровня рассуждений для каждого запроса. Текст отправляется в TypeSafe AI; слеш-команды навыков и рецептов включают их развёрнутые локальные инструкции."
+  "settings.agentLoop.operations.autoEffort.decisionModelDescription": {
+    "defaultMessage": "С помощью модели принятия решений выбирает уровень рассуждений для каждого запроса."
   },
   "settings.agentLoop.operations.autoEffort.title": {
     "defaultMessage": "Автоматический уровень рассуждений"
@@ -4457,6 +4457,24 @@
   "settings.agentLoop.operations.cutoff.label": {
     "defaultMessage": "Порог отсечения"
   },
+  "settings.agentLoop.operations.decisionModel.description": {
+    "defaultMessage": "Быстрый классификатор, к которому автоматический уровень рассуждений и маршрутизация моделей обращаются перед каждым запросом. Текст запроса отправляется выбранному поставщику; слэш-команды навыков и рецептов включают развёрнутые локальные инструкции."
+  },
+  "settings.agentLoop.operations.decisionModel.subqApiKey.label": {
+    "defaultMessage": "API-ключ SubQ"
+  },
+  "settings.agentLoop.operations.decisionModel.title": {
+    "defaultMessage": "Модель принятия решений"
+  },
+  "settings.agentLoop.operations.decisionModel.vendor.label": {
+    "defaultMessage": "Поставщик"
+  },
+  "settings.agentLoop.operations.decisionModel.vendor.subq": {
+    "defaultMessage": "SubQ Snap"
+  },
+  "settings.agentLoop.operations.decisionModel.vendor.typesafe": {
+    "defaultMessage": "TypeSafe Jev"
+  },
   "settings.agentLoop.operations.enable": {
     "defaultMessage": "Включить {operation}"
   },
@@ -4471,6 +4489,12 @@
   },
   "settings.agentLoop.operations.maxTurns.title": {
     "defaultMessage": "Максимум ходов"
+  },
+  "settings.agentLoop.operations.modelRouting.description": {
+    "defaultMessage": "С помощью модели принятия решений выбирает для каждого запроса наименее мощную модель из GOOSE_MODEL_ROUTING_MODELS в config.yaml, способную с ним справиться. Провайдеры с собственными сеансами, например ACP-агенты, не маршрутизируются."
+  },
+  "settings.agentLoop.operations.modelRouting.title": {
+    "defaultMessage": "Маршрутизация моделей"
   },
   "settings.agentLoop.operations.recipeRetry.description": {
     "defaultMessage": "Повторно запускает проверки рецепта, если настроенная проверка успеха завершается неудачно."

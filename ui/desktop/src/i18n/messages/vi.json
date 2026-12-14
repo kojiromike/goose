@@ -2546,11 +2546,11 @@
   "modelsBottomBar.backend": {
     "defaultMessage": "Backend"
   },
-  "modelsBottomBar.backendNextSession": {
-    "defaultMessage": "Backend này được áp dụng khi agent khởi động, nên sẽ có hiệu lực ở cuộc trò chuyện mới."
-  },
   "modelsBottomBar.backendNewChat": {
     "defaultMessage": "Cuộc trò chuyện mới bắt đầu tại đây. Đổi backend trong một cuộc trò chuyện cũng đổi nó cho các cuộc trò chuyện mới."
+  },
+  "modelsBottomBar.backendNextSession": {
+    "defaultMessage": "Backend này được áp dụng khi agent khởi động, nên sẽ có hiệu lực ở cuộc trò chuyện mới."
   },
   "modelsBottomBar.backendPending": {
     "defaultMessage": "cuộc trò chuyện tiếp theo"
@@ -2642,6 +2642,15 @@
   "navigationPanel.chats": {
     "defaultMessage": "Cuộc trò chuyện"
   },
+  "navigationPanel.copySessionId": {
+    "defaultMessage": "Sao chép ID phiên"
+  },
+  "navigationPanel.copySessionIdFailed": {
+    "defaultMessage": "Không thể sao chép ID phiên: {error}"
+  },
+  "navigationPanel.copySessionIdSuccess": {
+    "defaultMessage": "Đã sao chép ID phiên {id}"
+  },
   "navigationPanel.delete": {
     "defaultMessage": "Xóa"
   },
@@ -2684,23 +2693,14 @@
   "navigationPanel.metaModel": {
     "defaultMessage": "Mô hình"
   },
+  "navigationPanel.metaSessionId": {
+    "defaultMessage": "Phiên"
+  },
   "navigationPanel.metaStatus": {
     "defaultMessage": "Trạng thái"
   },
   "navigationPanel.metaUpdated": {
     "defaultMessage": "Đã cập nhật"
-  },
-  "navigationPanel.metaSessionId": {
-    "defaultMessage": "Phiên"
-  },
-  "navigationPanel.copySessionId": {
-    "defaultMessage": "Sao chép ID phiên"
-  },
-  "navigationPanel.copySessionIdSuccess": {
-    "defaultMessage": "Đã sao chép ID phiên {id}"
-  },
-  "navigationPanel.copySessionIdFailed": {
-    "defaultMessage": "Không thể sao chép ID phiên: {error}"
   },
   "navigationPanel.noChats": {
     "defaultMessage": "Không có cuộc trò chuyện gần đây"
@@ -3737,9 +3737,6 @@
   "scheduleDetailView.lastRun": {
     "defaultMessage": "Lần chạy gần nhất:"
   },
-  "scheduleDetailView.runsOnce": {
-    "defaultMessage": "Một lần lúc {date}"
-  },
   "scheduleDetailView.loadingSchedule": {
     "defaultMessage": "Đang tải lịch trình..."
   },
@@ -3787,6 +3784,9 @@
   },
   "scheduleDetailView.runScheduleNow": {
     "defaultMessage": "Chạy lịch trình ngay"
+  },
+  "scheduleDetailView.runsOnce": {
+    "defaultMessage": "Một lần lúc {date}"
   },
   "scheduleDetailView.scheduleCompleted": {
     "defaultMessage": "Đã hoàn tất lần chạy"
@@ -3968,9 +3968,6 @@
   "schedulesView.lastRun": {
     "defaultMessage": "Lần chạy gần nhất: {date}"
   },
-  "schedulesView.runsOnce": {
-    "defaultMessage": "Một lần lúc {date}"
-  },
   "schedulesView.noSchedules": {
     "defaultMessage": "Chưa có lịch trình nào"
   },
@@ -3994,6 +3991,9 @@
   },
   "schedulesView.running": {
     "defaultMessage": "Đang chạy"
+  },
+  "schedulesView.runsOnce": {
+    "defaultMessage": "Một lần lúc {date}"
   },
   "schedulesView.schedulePaused": {
     "defaultMessage": "Đã tạm dừng lịch trình"
@@ -4439,8 +4439,8 @@
   "settings.agentLoop.operations.autoEffort.apiKey.save": {
     "defaultMessage": "Lưu khóa"
   },
-  "settings.agentLoop.operations.autoEffort.description": {
-    "defaultMessage": "Sử dụng Jev để chọn mức suy luận cho từng yêu cầu. Nội dung được gửi đến TypeSafe AI; lệnh gạch chéo kỹ năng và công thức bao gồm hướng dẫn cục bộ đã mở rộng."
+  "settings.agentLoop.operations.autoEffort.decisionModelDescription": {
+    "defaultMessage": "Dùng mô hình quyết định để chọn mức suy luận cho mỗi yêu cầu."
   },
   "settings.agentLoop.operations.autoEffort.title": {
     "defaultMessage": "Mức suy luận tự động"
@@ -4457,6 +4457,24 @@
   "settings.agentLoop.operations.cutoff.label": {
     "defaultMessage": "Ngưỡng cắt"
   },
+  "settings.agentLoop.operations.decisionModel.description": {
+    "defaultMessage": "Bộ phân loại nhanh mà mức suy luận tự động và định tuyến mô hình tham khảo trước mỗi yêu cầu. Nội dung yêu cầu được gửi đến nhà cung cấp bạn chọn; lệnh gạch chéo của skill và công thức bao gồm hướng dẫn cục bộ đã mở rộng."
+  },
+  "settings.agentLoop.operations.decisionModel.subqApiKey.label": {
+    "defaultMessage": "Khóa API SubQ"
+  },
+  "settings.agentLoop.operations.decisionModel.title": {
+    "defaultMessage": "Mô hình quyết định"
+  },
+  "settings.agentLoop.operations.decisionModel.vendor.label": {
+    "defaultMessage": "Nhà cung cấp"
+  },
+  "settings.agentLoop.operations.decisionModel.vendor.subq": {
+    "defaultMessage": "SubQ Snap"
+  },
+  "settings.agentLoop.operations.decisionModel.vendor.typesafe": {
+    "defaultMessage": "TypeSafe Jev"
+  },
   "settings.agentLoop.operations.enable": {
     "defaultMessage": "Bật {operation}"
   },
@@ -4471,6 +4489,12 @@
   },
   "settings.agentLoop.operations.maxTurns.title": {
     "defaultMessage": "Số lượt tối đa"
+  },
+  "settings.agentLoop.operations.modelRouting.description": {
+    "defaultMessage": "Dùng mô hình quyết định để chọn, cho mỗi yêu cầu, mô hình nhẹ nhất trong GOOSE_MODEL_ROUTING_MODELS của config.yaml có thể xử lý yêu cầu đó. Các nhà cung cấp tự giữ phiên, như tác tử ACP, không được định tuyến."
+  },
+  "settings.agentLoop.operations.modelRouting.title": {
+    "defaultMessage": "Định tuyến mô hình"
   },
   "settings.agentLoop.operations.recipeRetry.description": {
     "defaultMessage": "Chạy lại kiểm tra công thức khi kiểm tra thành công đã cấu hình thất bại."

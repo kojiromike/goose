@@ -13,6 +13,7 @@ mod ops_doctor;
 mod ops_final_output;
 mod ops_llm;
 mod ops_mcp_prompts;
+mod ops_model_routing;
 mod ops_platform_extensions;
 mod ops_project;
 mod ops_provider_context;
@@ -65,6 +66,10 @@ pub(super) use ops_doctor::DoctorOperation;
 pub(super) use ops_final_output::{recipe_unsupported_message, GooseFinalOutputSchemaSource};
 pub(super) use ops_llm::{GooseInferenceProvider, InferenceRunner};
 pub(super) use ops_mcp_prompts::McpPromptOperation;
+pub(super) use ops_model_routing::{
+    ModelRoutingOperation, RouteCandidate, RouteConfig, MODEL_ROUTING_ENABLED_KEY,
+    MODEL_ROUTING_MODELS_KEY,
+};
 pub(super) use ops_platform_extensions::PlatformExtensionOperation;
 pub(super) use ops_project::ProjectOperation;
 pub(super) use ops_provider_context::{PassthroughSkippingSlashCommand, ProviderContextOperation};

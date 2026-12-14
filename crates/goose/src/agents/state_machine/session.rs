@@ -16,6 +16,7 @@ use oi_kit_agent::machine::{EffectHandler, EffectUsage, MachineSession, SessionL
 use oi_kit_agent::operation::{ConversationEffect, Emitter, MachineEffect, RunStatus};
 
 use super::ops_auto_effort::current_turn_effort;
+use super::ops_model_routing::current_turn_model;
 
 fn contains_tool_confirmation_request(message: &Message) -> bool {
     message.content.iter().any(|content| {
@@ -42,6 +43,9 @@ impl MachineSession for Session {
                     .as_ref()
                     .and_then(|config| config.thinking_effort())
             })
+    }
+    fn routed_model(&self) -> Option<String> {
+        self.conversation.as_ref().and_then(current_turn_model)
     }
     fn reported_context_tokens(&self) -> Option<i64> {
         self.usage.total_tokens

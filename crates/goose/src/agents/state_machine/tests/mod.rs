@@ -444,6 +444,141 @@ async fn auto_effort_is_scoped_to_each_turn_and_reused_across_inferences() -> Re
 }
 
 #[tokio::test]
+async fn model_routing_picks_a_model_per_turn_and_reuses_it_across_inferences() -> Result<()> {
+    use std::sync::Arc;
+
+    use oi_kit_providers::api_client::{ApiClient, AuthMethod};
+    use oi_kit_providers::model::ModelConfig;
+    use oi_kit_providers::typesafe::TypeSafeProvider;
+    use serde_json::json;
+    use wiremock::matchers::{body_partial_json, header, method, path};
+    use wiremock::{Mock, MockServer, ResponseTemplate};
+
+    use crate::agents::state_machine::{ModelRoutingOperation, RouteCandidate};
+
+    let snap = MockServer::start().await;
+    for (request, model) in [("add one", "big-model"), ("hello", "small-model")] {
+        Mock::given(method("POST"))
+            .and(path("/v1/systemone"))
+            .and(header("authorization", "Bearer test-key"))
+            .and(body_partial_json(json!({
+                "model": "subq-snap-latest",
+                "state": request
+            })))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+                "model": "subq-snap-1.3",
+                "answers": {
+                    "model": {
+                        "type": "choice",
+                        "choice": model,
+                        "confidence": 0.8,
+                        "probabilities": {model: 0.8}
+                    }
+                },
+                "usage": {"input_tokens": 12, "output_tokens": 0}
+            })))
+            .expect(1)
+            .mount(&snap)
+            .await;
+    }
+    Mock::given(method("POST"))
+        .and(path("/v1/systemone"))
+        .and(body_partial_json(json!({"state": "fallback"})))
+        .respond_with(ResponseTemplate::new(500))
+        .expect(1)
+        .mount(&snap)
+        .await;
+
+    let decision_provider = TypeSafeProvider::new(ApiClient::new_with_tls(
+        snap.uri(),
+        AuthMethod::BearerToken("test-key".to_string()),
+        None,
+    )?);
+    let candidates = vec![
+        RouteCandidate {
+            config: ModelConfig::new("small-model").with_context_limit(Some(200_000)),
+            description: "Greetings and short answers.".to_string(),
+        },
+        RouteCandidate {
+            config: ModelConfig::new("big-model").with_context_limit(Some(1_000_000)),
+            description: "Tool use and multi-step work.".to_string(),
+        },
+    ];
+    let (pipeline, api) = test_pipeline().await?;
+    let pipeline = pipeline
+        .with_model_config(ModelConfig::new("session-model").with_context_limit(Some(1_000_000)))
+        .await
+        .record_model_configs()
+        .with_model_routing(Arc::new(ModelRoutingOperation::new(
+            Arc::new(decision_provider),
+            "subq-snap-latest".to_string(),
+            candidates,
+        )));
+    api.on("add one").call(ADD, value(1));
+    api.on("result: 1").reply("The total is 1");
+    api.on("hello").reply("hi there!");
+    api.on("fallback").reply("using the session model");
+    api.on("long history").reply("only the big model fits");
+
+    let result = pipeline.run(["add one", "hello", "fallback"]).await?;
+    pipeline.set_total_tokens(190_000).await;
+    let result_after_growth = pipeline.run(["long history"]).await?;
+
+    assert_eq!(
+        pipeline.recorded_models(),
+        vec![
+            "big-model",
+            "big-model",
+            "small-model",
+            "session-model",
+            "big-model"
+        ],
+        "a turn's second inference reuses its routed model, a failed decision \
+         falls back to the session model, and a model too small for the \
+         conversation is never offered"
+    );
+    let requests = snap
+        .received_requests()
+        .await
+        .expect("requests should be recorded");
+    assert_eq!(
+        requests.len(),
+        3,
+        "a single eligible model needs no decision"
+    );
+    let body: serde_json::Value = serde_json::from_slice(&requests[0].body)?;
+    assert!(body["questions"]["model"]["instructions"]
+        .as_str()
+        .is_some_and(|text| text.contains("small-model, big-model")));
+
+    let decisions: Vec<_> = result_after_growth
+        .conversation()
+        .messages()
+        .iter()
+        .filter_map(|message| message.metadata.operation_note("model_routing", "decision"))
+        .cloned()
+        .collect();
+    assert_eq!(decisions.len(), 4);
+    assert_eq!(decisions[0]["model"], "big-model");
+    assert_eq!(decisions[0]["decision_model"], "subq-snap-1.3");
+    assert_eq!(decisions[1]["model"], "small-model");
+    assert!(decisions[2]["model"].is_null());
+    assert_eq!(decisions[3]["model"], "big-model");
+    assert_eq!(decisions[3]["eligible"], json!(["big-model"]));
+    assert_eq!(
+        result
+            .session
+            .model_config
+            .as_ref()
+            .map(|config| config.model_name.as_str()),
+        Some("session-model"),
+        "routing never changes the session's configured model"
+    );
+
+    Ok(())
+}
+
+#[tokio::test]
 async fn goal_starts_nudges_and_clears_when_met() -> Result<()> {
     let (pipeline, api) = test_pipeline().await?;
     api.on("Start working toward this goal now")
