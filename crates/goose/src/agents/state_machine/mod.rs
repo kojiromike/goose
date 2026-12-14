@@ -67,9 +67,9 @@ pub(super) use ops_final_output::{recipe_unsupported_message, GooseFinalOutputSc
 pub(super) use ops_llm::{GooseInferenceProvider, InferenceRunner};
 pub(super) use ops_mcp_prompts::McpPromptOperation;
 pub(super) use ops_model_routing::{
-    ModelRoutingOperation, RouteCandidate, RouteConfig, DEFAULT_DOWNGRADE_CONFIDENCE,
-    MODEL_ROUTING_ACP_KEY, MODEL_ROUTING_DOWNGRADE_CONFIDENCE_KEY, MODEL_ROUTING_ENABLED_KEY,
-    MODEL_ROUTING_MODELS_KEY,
+    expected_turn_model, ModelRoutingOperation, RouteCandidate, RouteConfig,
+    DEFAULT_DOWNGRADE_CONFIDENCE, MODEL_ROUTING_ACP_KEY, MODEL_ROUTING_DOWNGRADE_CONFIDENCE_KEY,
+    MODEL_ROUTING_ENABLED_KEY, MODEL_ROUTING_MODELS_KEY,
 };
 pub(super) use ops_platform_extensions::PlatformExtensionOperation;
 pub(super) use ops_project::ProjectOperation;

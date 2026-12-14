@@ -231,6 +231,17 @@ fn previous_turn_model(conversation: &Conversation) -> Option<&str> {
         .map(|inference| inference.requested_model.as_str())
 }
 
+/// The route a turn is most likely to keep: the previous turn's model, while it
+/// is still a route (a downgrade waits for confidence, so it usually stays).
+pub(crate) fn expected_turn_model(
+    conversation: &Conversation,
+    routes: &[String],
+) -> Option<String> {
+    previous_turn_model(conversation)
+        .filter(|model| routes.iter().any(|route| route == model))
+        .map(str::to_string)
+}
+
 pub(super) fn current_turn_model(conversation: &Conversation) -> Option<String> {
     let decision = messages_since_kickoff(conversation)
         .ok()?
@@ -415,5 +426,37 @@ mod tests {
 
         let first_turn = routing.settle(picked("small", 0.6, &both), None);
         assert_eq!(first_turn.model.as_deref(), Some("small"));
+    }
+
+    #[test]
+    fn a_turn_is_expected_to_keep_the_previous_route_but_not_a_model_off_the_list() {
+        use oi_kit_providers::conversation::message::{InferenceMetadata, Message};
+        let replied_on = |model: &str| {
+            Conversation::new_unvalidated(vec![
+                Message::user().with_text("hi"),
+                Message::assistant()
+                    .with_text("hello")
+                    .with_inference(InferenceMetadata {
+                        provider: "claude-acp".to_string(),
+                        requested_model: model.to_string(),
+                        resolved_model: None,
+                        provider_session_id: None,
+                    }),
+            ])
+        };
+        let routes = vec!["small".to_string(), "big".to_string()];
+
+        assert_eq!(
+            expected_turn_model(&replied_on("small"), &routes).as_deref(),
+            Some("small")
+        );
+        assert_eq!(expected_turn_model(&replied_on("other"), &routes), None);
+        assert_eq!(
+            expected_turn_model(
+                &Conversation::new_unvalidated(vec![Message::user().with_text("hi")]),
+                &routes
+            ),
+            None
+        );
     }
 }

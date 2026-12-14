@@ -21,7 +21,7 @@ use crate::agents::platform_extensions::{PlatformExtensionContext, PlatformExten
 use crate::agents::provider_manager::{provider_name_for, ProviderManager};
 use crate::agents::session_runtime::{Attachment, OutOfBandMessage, SessionRuntime};
 use crate::agents::state_machine::{
-    has_unapplied_tool_confirmation_response, pending_tool_confirmations,
+    expected_turn_model, has_unapplied_tool_confirmation_response, pending_tool_confirmations,
     persist_tool_confirmation_decision, run_goose, AutoEffortOperation, Emitter, GooseEffect,
     ModelRoutingOperation, Operation, RouteCandidate, RouteConfig, StateMachine, DEFAULT_BLOCK_CAP,
     DEFAULT_DOWNGRADE_CONFIDENCE, MODEL_ROUTING_ACP_KEY, MODEL_ROUTING_DOWNGRADE_CONFIDENCE_KEY,
@@ -231,29 +231,7 @@ fn model_routing_from_config(
     model_config: &oi_kit_providers::model::ModelConfig,
 ) -> Option<Arc<ModelRoutingOperation>> {
     let config = Config::global();
-    if !config
-        .get_param::<bool>(MODEL_ROUTING_ENABLED_KEY)
-        .unwrap_or(false)
-    {
-        return None;
-    }
-    // ACP agents (claude-acp) keep their own session, which switches models in
-    // place, so they are routed only on request. This relies on local-build
-    // resuming a provider session whatever model produced the last reply
-    // (`latest_provider_session_id` in oi-kit-agent) and re-pinning the model
-    // after a resume. Upstream after v1.61.1 also matches the model there, which
-    // would turn every routed switch into a fresh session with a text handoff.
-    // CLI wrappers (Claude Code, Gemini CLI) also manage their own context but
-    // have no session to switch models in, so they are never routed.
-    let acp_agent = provider.provider_session_id().is_some();
-    let routable = if acp_agent {
-        config
-            .get_param::<bool>(MODEL_ROUTING_ACP_KEY)
-            .unwrap_or(false)
-    } else {
-        !provider.manages_own_context()
-    };
-    if !routable {
+    if !routes_provider(config, provider) {
         return None;
     }
     let routes = match config.get_param::<Vec<RouteConfig>>(MODEL_ROUTING_MODELS_KEY) {
@@ -312,6 +290,54 @@ fn model_routing_from_config(
                     .unwrap_or(DEFAULT_DOWNGRADE_CONFIDENCE),
             ),
     ))
+}
+
+fn routes_provider(config: &Config, provider: &dyn Provider) -> bool {
+    if !config
+        .get_param::<bool>(MODEL_ROUTING_ENABLED_KEY)
+        .unwrap_or(false)
+    {
+        return false;
+    }
+    // ACP agents (claude-acp) keep their own session, which switches models in
+    // place, so they are routed only on request. This relies on local-build
+    // resuming a provider session whatever model produced the last reply
+    // (`latest_provider_session_id` in oi-kit-agent) and re-pinning the model
+    // after a resume. Upstream after v1.61.1 also matches the model there, which
+    // would turn every routed switch into a fresh session with a text handoff.
+    // CLI wrappers (Claude Code, Gemini CLI) also manage their own context but
+    // have no session to switch models in, so they are never routed.
+    if provider.provider_session_id().is_some() {
+        config
+            .get_param::<bool>(MODEL_ROUTING_ACP_KEY)
+            .unwrap_or(false)
+    } else {
+        !provider.manages_own_context()
+    }
+}
+
+/// The models this reply may route between, without building the decision
+/// backend (`TurnSettings::from_config` does that once per turn).
+fn routed_model_names(
+    turn_settings: Option<&TurnSettings>,
+    provider: &dyn Provider,
+) -> Option<Vec<String>> {
+    if let Some(settings) = turn_settings {
+        return settings.model_routing.as_ref().map(|routing| {
+            routing
+                .model_configs()
+                .map(|config| config.model_name)
+                .collect()
+        });
+    }
+    let config = Config::global();
+    if !routes_provider(config, provider) {
+        return None;
+    }
+    config
+        .get_param::<Vec<RouteConfig>>(MODEL_ROUTING_MODELS_KEY)
+        .ok()
+        .map(|routes| routes.into_iter().map(|route| route.model).collect())
 }
 
 /// ACP agents accept only the models they advertise (Claude Code's
@@ -1416,7 +1442,20 @@ impl StateMachineServices {
                 );
             }
         }
-        if let Err(error) = provider.apply_model_selection(&model_config).await {
+        // A routed turn re-selects its model when it prompts. Selecting the chat's
+        // own model here would switch an ACP agent away from the routed one and
+        // back on every turn, so select the route this turn is likely to keep.
+        let expected_route = routed_model_names(self.turn_settings.as_ref(), provider.as_ref())
+            .zip(session.conversation.as_ref())
+            .and_then(|(routes, conversation)| expected_turn_model(conversation, &routes));
+        let selection = match expected_route {
+            Some(model_name) => oi_kit_providers::model::ModelConfig {
+                model_name,
+                ..model_config.clone()
+            },
+            None => model_config.clone(),
+        };
+        if let Err(error) = provider.apply_model_selection(&selection).await {
             warn!(
                 provider = provider.get_name(),
                 %error,
