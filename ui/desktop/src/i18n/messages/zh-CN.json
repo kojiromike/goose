@@ -2591,6 +2591,12 @@
   "modelsBottomBar.resolvedModel": {
     "defaultMessage": "解析后的模型"
   },
+  "modelsBottomBar.routedTag": {
+    "defaultMessage": "已路由"
+  },
+  "modelsBottomBar.routedTitle": {
+    "defaultMessage": "模型路由为上一条回复选择了 {routed}。聊天模型为 {model}。"
+  },
   "modelsBottomBar.selectModel": {
     "defaultMessage": "选择模型"
   },

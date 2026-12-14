@@ -2591,6 +2591,12 @@
   "modelsBottomBar.resolvedModel": {
     "defaultMessage": "Model yang diselesaikan"
   },
+  "modelsBottomBar.routedTag": {
+    "defaultMessage": "dirutekan"
+  },
+  "modelsBottomBar.routedTitle": {
+    "defaultMessage": "Perutean model memilih {routed} untuk balasan terakhir. Model obrolan adalah {model}."
+  },
   "modelsBottomBar.selectModel": {
     "defaultMessage": "Pilih Model"
   },

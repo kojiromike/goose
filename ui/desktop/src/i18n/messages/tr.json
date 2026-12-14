@@ -2591,6 +2591,12 @@
   "modelsBottomBar.resolvedModel": {
     "defaultMessage": "Çözümlenen model"
   },
+  "modelsBottomBar.routedTag": {
+    "defaultMessage": "yönlendirildi"
+  },
+  "modelsBottomBar.routedTitle": {
+    "defaultMessage": "Model yönlendirme son yanıt için {routed} modelini seçti. Sohbet modeli {model}."
+  },
   "modelsBottomBar.selectModel": {
     "defaultMessage": "Modeli Seçin"
   },

@@ -2591,6 +2591,12 @@
   "modelsBottomBar.resolvedModel": {
     "defaultMessage": "Mô hình đã phân giải"
   },
+  "modelsBottomBar.routedTag": {
+    "defaultMessage": "đã định tuyến"
+  },
+  "modelsBottomBar.routedTitle": {
+    "defaultMessage": "Định tuyến mô hình đã chọn {routed} cho câu trả lời gần nhất. Mô hình của cuộc trò chuyện là {model}."
+  },
   "modelsBottomBar.selectModel": {
     "defaultMessage": "Chọn mô hình"
   },

@@ -2591,6 +2591,12 @@
   "modelsBottomBar.resolvedModel": {
     "defaultMessage": "확인된 모델"
   },
+  "modelsBottomBar.routedTag": {
+    "defaultMessage": "라우팅됨"
+  },
+  "modelsBottomBar.routedTitle": {
+    "defaultMessage": "모델 라우팅이 마지막 응답에 {routed}을(를) 선택했습니다. 채팅 모델은 {model}입니다."
+  },
   "modelsBottomBar.selectModel": {
     "defaultMessage": "모델 선택"
   },

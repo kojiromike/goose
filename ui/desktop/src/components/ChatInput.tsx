@@ -73,10 +73,7 @@ interface PastedImage {
   error?: string;
 }
 
-type ChatInputLiveVoice = Pick<
-  LiveVoiceController,
-  'phase' | 'muted' | 'stop' | 'toggleMute'
-> & {
+type ChatInputLiveVoice = Pick<LiveVoiceController, 'phase' | 'muted' | 'stop' | 'toggleMute'> & {
   availability: LiveVoiceAvailabilityResponse_unstable | null;
   activeInAnotherSession: boolean;
   start: () => Promise<void>;
@@ -198,6 +195,8 @@ interface ChatInputProps {
   sessionLoaded?: boolean;
   workingDir?: string | null;
   latestInference?: Message['metadata']['inference'] | null;
+  // The model goose's router picked for the latest reply, when it routed it.
+  routedModel?: string | null;
   // The effort the session reasons at now, as the server reports it.
   thinkingEffort?: SessionThinkingEffort | null;
   nextChatExtensionDraft?: NextChatExtensionDraft;
@@ -241,6 +240,7 @@ export default function ChatInput({
   sessionLoaded,
   workingDir,
   latestInference,
+  routedModel,
   thinkingEffort,
   nextChatExtensionDraft,
   onNextChatExtensionDraftChange,
@@ -1717,6 +1717,7 @@ export default function ChatInput({
               sessionModel={effectiveModel}
               sessionProvider={effectiveProvider}
               latestInference={latestInference}
+              routedModel={routedModel}
               thinkingEffort={thinkingEffort}
               onModelChanged={setModelOverride}
               onNextChatModelChange={onNextChatModelChange}

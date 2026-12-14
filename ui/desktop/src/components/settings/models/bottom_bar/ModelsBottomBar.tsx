@@ -48,6 +48,14 @@ const i18n = defineMessages({
     id: 'modelsBottomBar.loadingModel',
     defaultMessage: 'Loading model...',
   },
+  routedTag: {
+    id: 'modelsBottomBar.routedTag',
+    defaultMessage: 'routed',
+  },
+  routedTitle: {
+    id: 'modelsBottomBar.routedTitle',
+    defaultMessage: 'Model routing picked {routed} for the last reply. The chat model is {model}.',
+  },
   thinkingEffortTitle: {
     id: 'modelsBottomBar.thinkingEffortTitle',
     defaultMessage: 'Thinking effort: {effort}',
@@ -120,6 +128,8 @@ interface ModelsBottomBarProps {
   sessionModel?: string | null;
   sessionProvider?: string | null;
   latestInference?: Message['metadata']['inference'] | null;
+  /** The model goose's router picked for the latest reply, when it routed it. */
+  routedModel?: string | null;
   onModelChanged: (override: { model: string; provider: string }) => void;
   /** Keeps a pick for a chat that does not exist yet, instead of saving it as the default. */
   onNextChatModelChange?: (model: Model) => void;
@@ -137,6 +147,7 @@ export default function ModelsBottomBar({
   sessionModel,
   sessionProvider,
   latestInference,
+  routedModel,
   onModelChanged,
   onNextChatModelChange,
   sessionLoaded,
@@ -189,8 +200,17 @@ export default function ModelsBottomBar({
     latestInference?.requestedModel === currentModel &&
     resolvedModel !== currentModel
   );
+  // The chat model is only the fallback while routing picks each reply's model, so
+  // name the model that actually answered.
+  const routedLabel =
+    !isModelLoading &&
+    routedModel &&
+    latestInference?.provider === currentProvider &&
+    routedModel !== currentModel
+      ? getModelDisplayName(routedModel)
+      : null;
   const loadingModelLabel = intl.formatMessage(i18n.loadingModel);
-  const triggerLabel = isModelLoading ? loadingModelLabel : displayModel;
+  const triggerLabel = isModelLoading ? loadingModelLabel : (routedLabel ?? displayModel);
   const triggerProvider =
     currentProvider && (currentModel || providerDefaultModel) ? currentProvider : null;
   // A session that offers no effort knob reports `off`; showing that is noise, not information.
@@ -199,7 +219,10 @@ export default function ModelsBottomBar({
       ? thinkingEffort.label
       : null;
   const baseTitle = triggerProvider ? `${triggerProvider}/${triggerLabel}` : triggerLabel;
-  const triggerTitle = effortLabel ? `${baseTitle} · ${effortLabel}` : baseTitle;
+  const effortTitle = effortLabel ? `${baseTitle} · ${effortLabel}` : baseTitle;
+  const triggerTitle = routedLabel
+    ? intl.formatMessage(i18n.routedTitle, { routed: routedLabel, model: displayModel })
+    : effortTitle;
   const menuModelLabel = isModelLoading ? loadingModelLabel : displayModelName;
 
   useEffect(() => {
@@ -410,6 +433,15 @@ export default function ModelsBottomBar({
                 <bdi dir="auto" className="truncate">
                   {triggerLabel}
                 </bdi>
+              </span>
+            )}
+            {routedLabel && (
+              <span
+                data-testid="routed-model-label"
+                className="ml-1 flex-shrink-0 text-xs text-text-muted"
+                title={triggerTitle}
+              >
+                · {intl.formatMessage(i18n.routedTag)}
               </span>
             )}
             {effortLabel && (

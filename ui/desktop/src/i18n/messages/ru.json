@@ -2591,6 +2591,12 @@
   "modelsBottomBar.resolvedModel": {
     "defaultMessage": "Разрешенная модель"
   },
+  "modelsBottomBar.routedTag": {
+    "defaultMessage": "маршрутизировано"
+  },
+  "modelsBottomBar.routedTitle": {
+    "defaultMessage": "Маршрутизация моделей выбрала {routed} для последнего ответа. Модель чата — {model}."
+  },
   "modelsBottomBar.selectModel": {
     "defaultMessage": "Выбрать модель"
   },

@@ -2591,6 +2591,12 @@
   "modelsBottomBar.resolvedModel": {
     "defaultMessage": "हल किया गया मॉडल"
   },
+  "modelsBottomBar.routedTag": {
+    "defaultMessage": "रूट किया गया"
+  },
+  "modelsBottomBar.routedTitle": {
+    "defaultMessage": "मॉडल रूटिंग ने पिछले जवाब के लिए {routed} चुना। चैट का मॉडल {model} है।"
+  },
   "modelsBottomBar.selectModel": {
     "defaultMessage": "मॉडल का चयन करें"
   },

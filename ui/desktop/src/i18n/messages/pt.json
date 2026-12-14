@@ -2591,6 +2591,12 @@
   "modelsBottomBar.resolvedModel": {
     "defaultMessage": "Modelo resolvido"
   },
+  "modelsBottomBar.routedTag": {
+    "defaultMessage": "roteado"
+  },
+  "modelsBottomBar.routedTitle": {
+    "defaultMessage": "O roteamento de modelos escolheu {routed} para a última resposta. O modelo do chat é {model}."
+  },
   "modelsBottomBar.selectModel": {
     "defaultMessage": "Selecionar Modelo"
   },

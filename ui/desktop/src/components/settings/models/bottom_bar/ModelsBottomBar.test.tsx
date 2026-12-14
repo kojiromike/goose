@@ -200,6 +200,32 @@ describe('ModelsBottomBar', () => {
     expect(screen.getByTestId('thinking-effort-label')).toHaveTextContent('Extra high');
   });
 
+  it('names the routed model when routing picked another one for the last reply', () => {
+    const routed = (routedModel: string | null) => (
+      <ModelsBottomBar
+        sessionId="session-123"
+        dropdownRef={createDropdownRef()}
+        setView={vi.fn()}
+        sessionModel="session-model"
+        sessionProvider="session-provider"
+        latestInference={{ provider: 'session-provider', requestedModel: 'small-model' }}
+        routedModel={routedModel}
+        onModelChanged={mockOnModelChanged}
+        sessionLoaded={true}
+        disabled={false}
+      />
+    );
+    const { rerender } = renderWithIntl(routed('small-model'));
+
+    expect(screen.getByText('Display small-model')).toBeInTheDocument();
+    expect(screen.getByTestId('routed-model-label')).toHaveTextContent('routed');
+
+    rerender(<IntlTestWrapper>{routed(null)}</IntlTestWrapper>);
+
+    expect(screen.queryByTestId('routed-model-label')).not.toBeInTheDocument();
+    expect(screen.getByText('session-model')).toBeInTheDocument();
+  });
+
   it('hides the thinking effort when it is off or unknown', () => {
     const { rerender } = renderWithIntl(
       <ModelsBottomBar

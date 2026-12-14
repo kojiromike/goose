@@ -2591,6 +2591,12 @@
   "modelsBottomBar.resolvedModel": {
     "defaultMessage": "Gekozen model"
   },
+  "modelsBottomBar.routedTag": {
+    "defaultMessage": "gerouteerd"
+  },
+  "modelsBottomBar.routedTitle": {
+    "defaultMessage": "Modelroutering koos {routed} voor het laatste antwoord. Het chatmodel is {model}."
+  },
   "modelsBottomBar.selectModel": {
     "defaultMessage": "Kies een model"
   },

@@ -2591,6 +2591,12 @@
   "modelsBottomBar.resolvedModel": {
     "defaultMessage": "解決済みモデル"
   },
+  "modelsBottomBar.routedTag": {
+    "defaultMessage": "ルーティング"
+  },
+  "modelsBottomBar.routedTitle": {
+    "defaultMessage": "モデルルーティングが直前の応答に {routed} を選びました。チャットのモデルは {model} です。"
+  },
   "modelsBottomBar.selectModel": {
     "defaultMessage": "モデルを選択"
   },
