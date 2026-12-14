@@ -4490,8 +4490,11 @@
   "settings.agentLoop.operations.maxTurns.title": {
     "defaultMessage": "最大回合數"
   },
-  "settings.agentLoop.operations.modelRouting.description": {
-    "defaultMessage": "使用決策模型，為每次請求從 config.yaml 的 GOOSE_MODEL_ROUTING_MODELS 中選出能勝任的最輕量模型。自行維護工作階段的提供者（例如 ACP 代理）不會被路由。"
+  "settings.agentLoop.operations.modelRouting.acp.label": {
+    "defaultMessage": "同時路由 claude-acp 等 ACP 代理。每次切換都會在沒有提示快取的情況下重新讀取對話；關閉時這些對話維持各自的模型。"
+  },
+  "settings.agentLoop.operations.modelRouting.optInDescription": {
+    "defaultMessage": "使用決策模型，為每次請求從 config.yaml 的 GOOSE_MODEL_ROUTING_MODELS 中選出能勝任的最輕量模型。只有在下方選項開啟時才會路由 ACP 代理。"
   },
   "settings.agentLoop.operations.modelRouting.title": {
     "defaultMessage": "模型路由"

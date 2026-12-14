@@ -4490,8 +4490,11 @@
   "settings.agentLoop.operations.maxTurns.title": {
     "defaultMessage": "Максимум ходов"
   },
-  "settings.agentLoop.operations.modelRouting.description": {
-    "defaultMessage": "С помощью модели принятия решений выбирает для каждого запроса наименее мощную модель из GOOSE_MODEL_ROUTING_MODELS в config.yaml, способную с ним справиться. Провайдеры с собственными сеансами, например ACP-агенты, не маршрутизируются."
+  "settings.agentLoop.operations.modelRouting.acp.label": {
+    "defaultMessage": "Маршрутизировать и ACP-агентов, например claude-acp. Каждое переключение заново читает чат без кэша промптов; если выключено, такие чаты остаются на своей модели."
+  },
+  "settings.agentLoop.operations.modelRouting.optInDescription": {
+    "defaultMessage": "С помощью модели принятия решений выбирает для каждого запроса наименее мощную модель из GOOSE_MODEL_ROUTING_MODELS в config.yaml, способную с ним справиться. ACP-агенты маршрутизируются, только если включён параметр ниже."
   },
   "settings.agentLoop.operations.modelRouting.title": {
     "defaultMessage": "Маршрутизация моделей"

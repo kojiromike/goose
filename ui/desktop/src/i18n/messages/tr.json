@@ -4490,8 +4490,11 @@
   "settings.agentLoop.operations.maxTurns.title": {
     "defaultMessage": "Maksimum tur"
   },
-  "settings.agentLoop.operations.modelRouting.description": {
-    "defaultMessage": "Karar modelini kullanarak her istek için config.yaml içindeki GOOSE_MODEL_ROUTING_MODELS listesinden isteği karşılayabilecek en hafif modeli seçer. ACP ajanları gibi kendi oturumlarını tutan sağlayıcılar yönlendirilmez."
+  "settings.agentLoop.operations.modelRouting.acp.label": {
+    "defaultMessage": "claude-acp gibi ACP ajanlarını da yönlendir. Her geçiş sohbeti istem önbelleği olmadan yeniden okur; kapalıyken bu sohbetler kendi modelinde kalır."
+  },
+  "settings.agentLoop.operations.modelRouting.optInDescription": {
+    "defaultMessage": "Karar modelini kullanarak her istek için config.yaml içindeki GOOSE_MODEL_ROUTING_MODELS listesinden isteği karşılayabilecek en hafif modeli seçer. ACP ajanları yalnızca aşağıdaki seçenek açıkken yönlendirilir."
   },
   "settings.agentLoop.operations.modelRouting.title": {
     "defaultMessage": "Model yönlendirme"

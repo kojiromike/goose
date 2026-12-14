@@ -4490,8 +4490,11 @@
   "settings.agentLoop.operations.maxTurns.title": {
     "defaultMessage": "Máximo de turnos"
   },
-  "settings.agentLoop.operations.modelRouting.description": {
-    "defaultMessage": "Usa o modelo de decisão para escolher, em cada solicitação, o modelo menos capaz de GOOSE_MODEL_ROUTING_MODELS no config.yaml que consiga atendê-la. Provedores que mantêm as próprias sessões, como agentes ACP, não são roteados."
+  "settings.agentLoop.operations.modelRouting.acp.label": {
+    "defaultMessage": "Rotear também agentes ACP como claude-acp. Cada troca relê o chat sem cache de prompt; desativado, esses chats ficam no próprio modelo."
+  },
+  "settings.agentLoop.operations.modelRouting.optInDescription": {
+    "defaultMessage": "Usa o modelo de decisão para escolher, em cada solicitação, o modelo menos capaz de GOOSE_MODEL_ROUTING_MODELS no config.yaml que consiga atendê-la. Agentes ACP só são roteados quando a opção abaixo está ativada."
   },
   "settings.agentLoop.operations.modelRouting.title": {
     "defaultMessage": "Roteamento de modelos"

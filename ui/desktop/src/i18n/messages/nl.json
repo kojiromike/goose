@@ -4490,8 +4490,11 @@
   "settings.agentLoop.operations.maxTurns.title": {
     "defaultMessage": "Max. aantal rondes"
   },
-  "settings.agentLoop.operations.modelRouting.description": {
-    "defaultMessage": "Kiest met het beslismodel per verzoek het minst krachtige model uit GOOSE_MODEL_ROUTING_MODELS in config.yaml dat het aankan. Providers met eigen sessies, zoals ACP-agents, worden niet gerouteerd."
+  "settings.agentLoop.operations.modelRouting.acp.label": {
+    "defaultMessage": "Ook ACP-agents zoals claude-acp routeren. Elke wissel leest de chat opnieuw zonder promptcache; uit houdt die chats op hun eigen model."
+  },
+  "settings.agentLoop.operations.modelRouting.optInDescription": {
+    "defaultMessage": "Kiest met het beslismodel per verzoek het minst krachtige model uit GOOSE_MODEL_ROUTING_MODELS in config.yaml dat het aankan. ACP-agents worden alleen gerouteerd als de optie hieronder aan staat."
   },
   "settings.agentLoop.operations.modelRouting.title": {
     "defaultMessage": "Modelroutering"

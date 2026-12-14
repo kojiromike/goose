@@ -24,6 +24,7 @@ use crate::agents::state_machine::{
     has_unapplied_tool_confirmation_response, pending_tool_confirmations,
     persist_tool_confirmation_decision, run_goose, AutoEffortOperation, Emitter, GooseEffect,
     ModelRoutingOperation, Operation, RouteCandidate, RouteConfig, StateMachine, DEFAULT_BLOCK_CAP,
+    DEFAULT_DOWNGRADE_CONFIDENCE, MODEL_ROUTING_ACP_KEY, MODEL_ROUTING_DOWNGRADE_CONFIDENCE_KEY,
     MODEL_ROUTING_ENABLED_KEY, MODEL_ROUTING_MODELS_KEY,
 };
 use crate::agents::state_machine_builder::{build_state_machine, StateMachineConfig};
@@ -133,9 +134,7 @@ pub struct TurnSettings {
     /// `None` derives it from the context limit.
     pub tool_call_cutoff: Option<usize>,
     pub auto_effort: Option<Arc<dyn Operation<Session, GooseEffect>>>,
-    pub model_routing: Option<Arc<dyn Operation<Session, GooseEffect>>>,
-    /// The model configs `model_routing` may pick from.
-    pub model_routes: Vec<oi_kit_providers::model::ModelConfig>,
+    pub model_routing: Option<Arc<ModelRoutingOperation>>,
     pub context_relevance: Option<Arc<dyn oi_kit_providers::decision::DecisionProvider>>,
 }
 
@@ -184,10 +183,7 @@ impl TurnSettings {
                 .unwrap_or(false),
             tool_call_cutoff: config.get_param::<usize>("GOOSE_TOOL_CALL_CUTOFF").ok(),
             auto_effort: auto_effort_from_config(provider, model_config),
-            model_routing: model_routing.clone().map(|operation| operation as _),
-            model_routes: model_routing
-                .map(|operation| operation.model_configs().collect())
-                .unwrap_or_default(),
+            model_routing,
             context_relevance: crate::agents::state_machine_builder::context_relevance_provider(
                 config, provider,
             ),
@@ -241,13 +237,23 @@ fn model_routing_from_config(
     {
         return None;
     }
-    // A provider-native session (ACP agents) is resumed only by the model that
-    // created it, so switching models between turns would abandon it.
-    if provider.manages_own_context() || provider.provider_session_id().is_some() {
-        warn!(
-            provider = provider.get_name(),
-            "Model routing does not apply to providers that keep their own sessions"
-        );
+    // ACP agents (claude-acp) keep their own session, which switches models in
+    // place, so they are routed only on request. This relies on local-build
+    // resuming a provider session whatever model produced the last reply
+    // (`latest_provider_session_id` in oi-kit-agent) and re-pinning the model
+    // after a resume. Upstream after v1.61.1 also matches the model there, which
+    // would turn every routed switch into a fresh session with a text handoff.
+    // CLI wrappers (Claude Code, Gemini CLI) also manage their own context but
+    // have no session to switch models in, so they are never routed.
+    let acp_agent = provider.provider_session_id().is_some();
+    let routable = if acp_agent {
+        config
+            .get_param::<bool>(MODEL_ROUTING_ACP_KEY)
+            .unwrap_or(false)
+    } else {
+        !provider.manages_own_context()
+    };
+    if !routable {
         return None;
     }
     let routes = match config.get_param::<Vec<RouteConfig>>(MODEL_ROUTING_MODELS_KEY) {
@@ -267,10 +273,13 @@ fn model_routing_from_config(
                 None,
                 None,
             )?
-            .with_context_limit(Some(crate::context_limit::get_local_context_limit(
-                provider.get_name(),
-                &route.model,
-            )?));
+            .with_context_limit(Some(match route.context_limit {
+                Some(limit) => limit,
+                None => crate::context_limit::get_declared_context_limit(
+                    provider.get_name(),
+                    &route.model,
+                ),
+            }));
             Ok(RouteCandidate {
                 config,
                 description: route.description,
@@ -295,11 +304,32 @@ fn model_routing_from_config(
             return None;
         }
     };
-    Some(Arc::new(ModelRoutingOperation::new(
-        backend.provider,
-        backend.model,
-        candidates,
-    )))
+    Some(Arc::new(
+        ModelRoutingOperation::new(backend.provider, backend.model, candidates)
+            .with_downgrade_confidence(
+                config
+                    .get_param::<f64>(MODEL_ROUTING_DOWNGRADE_CONFIDENCE_KEY)
+                    .unwrap_or(DEFAULT_DOWNGRADE_CONFIDENCE),
+            ),
+    ))
+}
+
+/// ACP agents accept only the models they advertise (Claude Code's
+/// `availableModels`); routing to any other fails the turn.
+async fn supported_model_routing(
+    routing: Arc<ModelRoutingOperation>,
+    provider: &dyn Provider,
+) -> Option<Arc<ModelRoutingOperation>> {
+    if provider.provider_session_id().is_none() {
+        return Some(routing);
+    }
+    match provider.fetch_supported_models().await {
+        Ok(supported) => routing.restricted_to(&supported).map(Arc::new),
+        Err(error) => {
+            warn!(%error, "Model routing could not read the provider's models; not routing");
+            None
+        }
+    }
 }
 
 /// Forwards a cancellation to the provider from a detached task, so a remote-backed
@@ -1044,6 +1074,14 @@ impl StateMachineServices {
         let tool_call_cutoff = settings.tool_call_cutoff.unwrap_or_else(|| {
             crate::context_mgmt::compute_tool_call_cutoff(context_limit, compaction_threshold)
         });
+        let model_routing = match settings.model_routing.clone() {
+            Some(routing) => supported_model_routing(routing, provider.as_ref()).await,
+            None => None,
+        };
+        let model_routes = model_routing
+            .as_ref()
+            .map(|routing| routing.model_configs().collect())
+            .unwrap_or_default();
 
         build_state_machine(StateMachineConfig {
             provider,
@@ -1066,14 +1104,14 @@ impl StateMachineServices {
             on_failure_timeout: settings.on_failure_timeout,
             stop_hook_block_cap: settings.stop_hook_block_cap,
             max_turns,
-            extra_operations: settings
-                .model_routing
+            extra_operations: model_routing
+                .map(|routing| routing as Arc<dyn Operation<Session, GooseEffect>>)
                 .into_iter()
                 .chain(settings.auto_effort)
                 .collect(),
             cancel,
             context_relevance: settings.context_relevance,
-            model_routes: settings.model_routes,
+            model_routes,
         })
     }
 

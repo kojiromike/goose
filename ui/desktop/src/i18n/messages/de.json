@@ -4490,8 +4490,11 @@
   "settings.agentLoop.operations.maxTurns.title": {
     "defaultMessage": "Maximale Durchläufe"
   },
-  "settings.agentLoop.operations.modelRouting.description": {
-    "defaultMessage": "Wählt mit dem Entscheidungsmodell für jede Anfrage das am wenigsten leistungsfähige Modell aus GOOSE_MODEL_ROUTING_MODELS in config.yaml, das sie bewältigen kann. Anbieter mit eigenen Sitzungen, etwa ACP-Agenten, werden nicht geroutet."
+  "settings.agentLoop.operations.modelRouting.acp.label": {
+    "defaultMessage": "Auch ACP-Agenten wie claude-acp routen. Jeder Wechsel liest den Chat ohne Prompt-Caching neu; aus lässt diese Chats bei ihrem eigenen Modell."
+  },
+  "settings.agentLoop.operations.modelRouting.optInDescription": {
+    "defaultMessage": "Wählt mit dem Entscheidungsmodell für jede Anfrage das am wenigsten leistungsfähige Modell aus GOOSE_MODEL_ROUTING_MODELS in config.yaml, das sie bewältigen kann. ACP-Agenten werden nur geroutet, wenn die Option unten aktiviert ist."
   },
   "settings.agentLoop.operations.modelRouting.title": {
     "defaultMessage": "Modell-Routing"

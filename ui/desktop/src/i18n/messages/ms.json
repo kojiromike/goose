@@ -4490,8 +4490,11 @@
   "settings.agentLoop.operations.maxTurns.title": {
     "defaultMessage": "Giliran maksimum"
   },
-  "settings.agentLoop.operations.modelRouting.description": {
-    "defaultMessage": "Menggunakan model keputusan untuk memilih, bagi setiap permintaan, model paling ringkas daripada GOOSE_MODEL_ROUTING_MODELS dalam config.yaml yang mampu mengendalikannya. Penyedia yang menyimpan sesi sendiri, seperti ejen ACP, tidak dihalakan."
+  "settings.agentLoop.operations.modelRouting.acp.label": {
+    "defaultMessage": "Halakan juga ejen ACP seperti claude-acp. Setiap pertukaran membaca semula sembang tanpa cache prompt; jika dimatikan, sembang itu kekal pada modelnya sendiri."
+  },
+  "settings.agentLoop.operations.modelRouting.optInDescription": {
+    "defaultMessage": "Menggunakan model keputusan untuk memilih, bagi setiap permintaan, model paling ringkas daripada GOOSE_MODEL_ROUTING_MODELS dalam config.yaml yang mampu mengendalikannya. Ejen ACP hanya dihalakan apabila pilihan di bawah dihidupkan."
   },
   "settings.agentLoop.operations.modelRouting.title": {
     "defaultMessage": "Penghalaan model"

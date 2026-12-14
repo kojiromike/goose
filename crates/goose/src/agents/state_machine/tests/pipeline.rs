@@ -329,7 +329,6 @@ impl TestPipeline {
             !self.services.initialized(),
             "configure the pipeline before using it"
         );
-        self.turn_settings.model_routes = operation.model_configs().collect();
         self.turn_settings.model_routing = Some(operation);
         self
     }
@@ -968,7 +967,6 @@ async fn build_test_pipeline(
             tool_call_cutoff: None,
             auto_effort: None,
             model_routing: None,
-            model_routes: Vec::new(),
             context_relevance: None,
         },
         max_turns: MAX_TURNS,

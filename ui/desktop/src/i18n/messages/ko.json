@@ -4490,8 +4490,11 @@
   "settings.agentLoop.operations.maxTurns.title": {
     "defaultMessage": "최대 턴 수"
   },
-  "settings.agentLoop.operations.modelRouting.description": {
-    "defaultMessage": "결정 모델을 사용해 요청마다 config.yaml의 GOOSE_MODEL_ROUTING_MODELS 중 처리할 수 있는 가장 가벼운 모델을 고릅니다. ACP 에이전트처럼 자체 세션을 유지하는 공급자는 라우팅되지 않습니다."
+  "settings.agentLoop.operations.modelRouting.acp.label": {
+    "defaultMessage": "claude-acp 같은 ACP 에이전트도 라우팅합니다. 전환할 때마다 프롬프트 캐시 없이 채팅을 다시 읽으며, 끄면 해당 채팅은 자체 모델을 유지합니다."
+  },
+  "settings.agentLoop.operations.modelRouting.optInDescription": {
+    "defaultMessage": "결정 모델을 사용해 요청마다 config.yaml의 GOOSE_MODEL_ROUTING_MODELS 중 처리할 수 있는 가장 가벼운 모델을 고릅니다. ACP 에이전트는 아래 옵션이 켜져 있을 때만 라우팅됩니다."
   },
   "settings.agentLoop.operations.modelRouting.title": {
     "defaultMessage": "모델 라우팅"

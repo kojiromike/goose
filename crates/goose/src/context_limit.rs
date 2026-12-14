@@ -11,6 +11,16 @@ pub async fn get_context_limit(provider: &dyn Provider, model: &str) -> Result<u
 
 pub fn get_local_context_limit(provider_name: &str, model: &str) -> Result<usize> {
     let override_limit = Config::global().get_goose_context_limit()?;
+    Ok(local_context_limit(provider_name, model, override_limit))
+}
+
+/// The model's own limit, ignoring `GOOSE_CONTEXT_LIMIT`, which sizes the
+/// session's configured model and says nothing about any other model.
+pub fn get_declared_context_limit(provider_name: &str, model: &str) -> usize {
+    local_context_limit(provider_name, model, None)
+}
+
+fn local_context_limit(provider_name: &str, model: &str, override_limit: Option<usize>) -> usize {
     let mut configured_limits = Vec::new();
 
     #[cfg(feature = "aws-providers")]
@@ -35,7 +45,7 @@ pub fn get_local_context_limit(provider_name: &str, model: &str) -> Result<usize
             .filter_map(|model| model.context_limit.map(|limit| (model.name, limit))),
     );
 
-    Ok(ContextLimitResolver::new(provider_name)
+    ContextLimitResolver::new(provider_name)
         .with_configured_limits(configured_limits)
-        .resolve_local(model, override_limit))
+        .resolve_local(model, override_limit)
 }

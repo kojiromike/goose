@@ -4490,8 +4490,11 @@
   "settings.agentLoop.operations.maxTurns.title": {
     "defaultMessage": "Putaran maksimum"
   },
-  "settings.agentLoop.operations.modelRouting.description": {
-    "defaultMessage": "Menggunakan model keputusan untuk memilih, pada setiap permintaan, model paling sederhana dari GOOSE_MODEL_ROUTING_MODELS di config.yaml yang mampu menanganinya. Penyedia yang menyimpan sesinya sendiri, seperti agen ACP, tidak dirutekan."
+  "settings.agentLoop.operations.modelRouting.acp.label": {
+    "defaultMessage": "Rutekan juga agen ACP seperti claude-acp. Setiap peralihan membaca ulang obrolan tanpa cache prompt; bila nonaktif, obrolan tersebut tetap memakai modelnya sendiri."
+  },
+  "settings.agentLoop.operations.modelRouting.optInDescription": {
+    "defaultMessage": "Menggunakan model keputusan untuk memilih, pada setiap permintaan, model paling sederhana dari GOOSE_MODEL_ROUTING_MODELS di config.yaml yang mampu menanganinya. Agen ACP hanya dirutekan bila opsi di bawah aktif."
   },
   "settings.agentLoop.operations.modelRouting.title": {
     "defaultMessage": "Perutean model"

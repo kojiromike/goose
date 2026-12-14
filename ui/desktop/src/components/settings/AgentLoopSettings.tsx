@@ -57,9 +57,14 @@ const i18n = defineMessages({
     defaultMessage: 'Model routing',
   },
   modelRoutingDescription: {
-    id: 'settings.agentLoop.operations.modelRouting.description',
+    id: 'settings.agentLoop.operations.modelRouting.optInDescription',
     defaultMessage:
-      'Uses the decision model to pick, for each request, the least capable model from GOOSE_MODEL_ROUTING_MODELS in config.yaml that can handle it. Providers that keep their own sessions, such as ACP agents, are not routed.',
+      'Uses the decision model to pick, for each request, the least capable model from GOOSE_MODEL_ROUTING_MODELS in config.yaml that can handle it. ACP agents are routed only when the option below is on.',
+  },
+  modelRoutingAcpLabel: {
+    id: 'settings.agentLoop.operations.modelRouting.acp.label',
+    defaultMessage:
+      'Also route ACP agents such as claude-acp. Each switch rereads the chat without prompt caching; off keeps those chats on their own model.',
   },
   autoEffortTitle: {
     id: 'settings.agentLoop.operations.autoEffort.title',
@@ -279,6 +284,7 @@ export default function AgentLoopSettings() {
   const [slashCommandsEnabled, setSlashCommandsEnabled] = useState(true);
   const [autoEffortEnabled, setAutoEffortEnabled] = useState(false);
   const [modelRoutingEnabled, setModelRoutingEnabled] = useState(false);
+  const [acpRoutingEnabled, setAcpRoutingEnabled] = useState(false);
   const [decisionVendor, setDecisionVendor] = useState<DecisionVendor>('typesafe');
   const [decisionApiKey, setDecisionApiKey] = useState('');
   const [configuredVendorKeys, setConfiguredVendorKeys] = useState<Record<DecisionVendor, boolean>>(
@@ -308,6 +314,7 @@ export default function AgentLoopSettings() {
       read('SUBQ_API_KEY', true),
       read('GOOSE_MODEL_ROUTING_ENABLED', false),
       read('GOOSE_DECISION_PROVIDER', false),
+      read('GOOSE_MODEL_ROUTING_ACP', false),
     ]).then(
       ([
         maxTurns,
@@ -324,12 +331,14 @@ export default function AgentLoopSettings() {
         subqApiKey,
         modelRouting,
         vendor,
+        acpRouting,
       ]) => {
         if (!active) return;
 
         setSlashCommandsEnabled(typeof slashCommands === 'boolean' ? slashCommands : true);
         setAutoEffortEnabled(typeof autoEffort === 'boolean' ? autoEffort : false);
         setModelRoutingEnabled(modelRouting === true);
+        setAcpRoutingEnabled(acpRouting === true);
         setDecisionVendor(vendor === 'subq' ? 'subq' : 'typesafe');
         setConfiguredVendorKeys({
           typesafe: hasConfiguredSecret(typesafeApiKey),
@@ -399,6 +408,11 @@ export default function AgentLoopSettings() {
     await upsert('GOOSE_MODEL_ROUTING_ENABLED', checked, false);
   };
 
+  const handleAcpRoutingToggle = async (checked: boolean) => {
+    setAcpRoutingEnabled(checked);
+    await upsert('GOOSE_MODEL_ROUTING_ACP', checked, false);
+  };
+
   const handleDecisionVendorChange = async (vendor: DecisionVendor) => {
     setDecisionVendor(vendor);
     setDecisionApiKey('');
@@ -461,7 +475,18 @@ export default function AgentLoopSettings() {
             description={intl.formatMessage(i18n.modelRoutingDescription)}
             enabled={modelRoutingEnabled}
             onEnabledChange={handleModelRoutingToggle}
-          />
+          >
+            <label className="flex items-center gap-2 text-xs text-text-secondary">
+              <input
+                type="checkbox"
+                checked={acpRoutingEnabled}
+                disabled={!modelRoutingEnabled}
+                onChange={(event) => handleAcpRoutingToggle(event.target.checked)}
+                className="h-4 w-4 cursor-pointer rounded border-border-primary accent-bgApp"
+              />
+              <span>{intl.formatMessage(i18n.modelRoutingAcpLabel)}</span>
+            </label>
+          </OperationRow>
 
           <OperationRow
             title={intl.formatMessage(i18n.decisionModelTitle)}

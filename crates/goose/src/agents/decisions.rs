@@ -11,6 +11,9 @@ use crate::config::Config;
 
 pub(crate) const DECISION_PROVIDER_KEY: &str = "GOOSE_DECISION_PROVIDER";
 pub(crate) const DECISION_MODEL_KEY: &str = "GOOSE_DECISION_MODEL";
+/// Points the vendor's System One API somewhere else, such as a self-hosted
+/// or test deployment.
+pub(crate) const DECISION_HOST_KEY: &str = "GOOSE_DECISION_HOST";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum DecisionVendor {
@@ -74,13 +77,14 @@ pub(crate) fn decision_backend(config: &Config, timeout: Duration) -> Result<Dec
         .map(|model| model.trim().to_string())
         .filter(|model| !model.is_empty())
         .unwrap_or_else(|| vendor.default_model().to_string());
+    let host = config
+        .get_param::<String>(DECISION_HOST_KEY)
+        .ok()
+        .map(|host| host.trim().to_string())
+        .filter(|host| !host.is_empty())
+        .unwrap_or_else(|| vendor.host().to_string());
     let tls = crate::config::tls::provider_tls_config_from_config(config)?;
-    let client = ApiClient::with_timeout_and_tls(
-        vendor.host().to_string(),
-        AuthMethod::BearerToken(key),
-        timeout,
-        tls,
-    )?;
+    let client = ApiClient::with_timeout_and_tls(host, AuthMethod::BearerToken(key), timeout, tls)?;
     Ok(DecisionBackend {
         provider: Arc::new(TypeSafeProvider::new(client)),
         model,

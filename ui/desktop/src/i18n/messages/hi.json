@@ -4490,8 +4490,11 @@
   "settings.agentLoop.operations.maxTurns.title": {
     "defaultMessage": "अधिकतम टर्न"
   },
-  "settings.agentLoop.operations.modelRouting.description": {
-    "defaultMessage": "हर अनुरोध के लिए निर्णय मॉडल की मदद से config.yaml में GOOSE_MODEL_ROUTING_MODELS से वह सबसे कम सक्षम मॉडल चुनता है जो उसे संभाल सके। अपने सत्र खुद रखने वाले प्रदाता, जैसे ACP एजेंट, रूट नहीं किए जाते।"
+  "settings.agentLoop.operations.modelRouting.acp.label": {
+    "defaultMessage": "claude-acp जैसे ACP एजेंट भी रूट करें। हर बदलाव चैट को प्रॉम्प्ट कैश के बिना फिर से पढ़ता है; बंद होने पर वे चैट अपने ही मॉडल पर रहते हैं।"
+  },
+  "settings.agentLoop.operations.modelRouting.optInDescription": {
+    "defaultMessage": "हर अनुरोध के लिए निर्णय मॉडल की मदद से config.yaml में GOOSE_MODEL_ROUTING_MODELS से वह सबसे कम सक्षम मॉडल चुनता है जो उसे संभाल सके। ACP एजेंट केवल तभी रूट होते हैं जब नीचे वाला विकल्प चालू हो।"
   },
   "settings.agentLoop.operations.modelRouting.title": {
     "defaultMessage": "मॉडल रूटिंग"

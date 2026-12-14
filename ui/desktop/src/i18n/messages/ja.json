@@ -4490,8 +4490,11 @@
   "settings.agentLoop.operations.maxTurns.title": {
     "defaultMessage": "最大ターン数"
   },
-  "settings.agentLoop.operations.modelRouting.description": {
-    "defaultMessage": "判定モデルを使って、リクエストごとに config.yaml の GOOSE_MODEL_ROUTING_MODELS から処理可能な最も軽いモデルを選びます。ACP エージェントなど、独自のセッションを持つプロバイダーはルーティングされません。"
+  "settings.agentLoop.operations.modelRouting.acp.label": {
+    "defaultMessage": "claude-acp などの ACP エージェントもルーティングします。切り替えのたびにプロンプトキャッシュなしでチャットを読み直します。オフにすると、それらのチャットは自分のモデルのままです。"
+  },
+  "settings.agentLoop.operations.modelRouting.optInDescription": {
+    "defaultMessage": "判定モデルを使って、リクエストごとに config.yaml の GOOSE_MODEL_ROUTING_MODELS から処理可能な最も軽いモデルを選びます。ACP エージェントは下のオプションがオンのときだけルーティングされます。"
   },
   "settings.agentLoop.operations.modelRouting.title": {
     "defaultMessage": "モデルルーティング"
