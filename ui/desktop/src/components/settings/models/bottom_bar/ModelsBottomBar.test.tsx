@@ -182,6 +182,57 @@ describe('ModelsBottomBar', () => {
     expect(label).toHaveTextContent('session-provider/session-model');
   });
 
+  it('shows the thinking effort beside the model', () => {
+    renderWithIntl(
+      <ModelsBottomBar
+        sessionId="session-123"
+        dropdownRef={createDropdownRef()}
+        setView={vi.fn()}
+        sessionModel="session-model"
+        sessionProvider="session-provider"
+        onModelChanged={mockOnModelChanged}
+        sessionLoaded={true}
+        thinkingEffort={{ value: 'xhigh', label: 'Extra high' }}
+        disabled={false}
+      />
+    );
+
+    expect(screen.getByTestId('thinking-effort-label')).toHaveTextContent('Extra high');
+  });
+
+  it('hides the thinking effort when it is off or unknown', () => {
+    const { rerender } = renderWithIntl(
+      <ModelsBottomBar
+        sessionId="session-123"
+        dropdownRef={createDropdownRef()}
+        setView={vi.fn()}
+        sessionModel="session-model"
+        sessionProvider="session-provider"
+        onModelChanged={mockOnModelChanged}
+        sessionLoaded={true}
+        thinkingEffort={{ value: 'off', label: 'off' }}
+        disabled={false}
+      />
+    );
+    expect(screen.queryByTestId('thinking-effort-label')).toBeNull();
+    rerender(
+      <IntlTestWrapper>
+        <ModelsBottomBar
+          sessionId="session-123"
+          dropdownRef={createDropdownRef()}
+          setView={vi.fn()}
+          sessionModel="session-model"
+          sessionProvider="session-provider"
+          onModelChanged={mockOnModelChanged}
+          sessionLoaded={true}
+          thinkingEffort={null}
+          disabled={false}
+        />
+      </IntlTestWrapper>
+    );
+    expect(screen.queryByTestId('thinking-effort-label')).toBeNull();
+  });
+
   it('keeps the provider and the model in separate isolated parts of the button', () => {
     renderWithIntl(
       <ModelsBottomBar

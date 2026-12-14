@@ -1,3 +1,4 @@
+import type { SessionThinkingEffort } from '../acp/thinkingEffort';
 import type { ChatState } from '../types/chatState';
 import type { TokenState } from '../types/chat';
 import type { ImageData, Message, NotificationEvent, UserInput } from '../types/message';
@@ -30,6 +31,7 @@ export interface UseChatSessionResult {
   pauseQueueOnStop: boolean;
   queueProcessingBlocked: boolean;
   hasActiveRun: boolean;
+  thinkingEffort: SessionThinkingEffort | null;
   onMessageUpdate: (
     messageId: string,
     newContent: string,

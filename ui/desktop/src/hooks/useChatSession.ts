@@ -69,6 +69,7 @@ export function useChatSession({
   const tokenState = acpSnapshot?.tokenState ?? initialTokenState;
   const queueProcessingBlocked = acpSnapshot?.pendingCancelPromptAttemptId != null;
   const hasActiveRun = acpSnapshot?.activeRunId != null;
+  const thinkingEffort = acpSnapshot?.thinkingEffort ?? null;
 
   const snapshotRef = useRef(acpSnapshot);
   snapshotRef.current = acpSnapshot;
@@ -389,6 +390,7 @@ export function useChatSession({
     pauseQueueOnStop: false,
     queueProcessingBlocked,
     hasActiveRun,
+    thinkingEffort,
     onMessageUpdate,
   };
 }

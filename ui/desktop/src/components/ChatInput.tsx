@@ -6,6 +6,7 @@ import type { View } from '../utils/navigationUtils';
 import Stop from './ui/Stop';
 import { Attach, Close, Microphone } from './icons';
 import { ChatState } from '../types/chatState';
+import type { SessionThinkingEffort } from '../acp/thinkingEffort';
 import debounce from 'lodash/debounce';
 import { LocalMessageStorage } from '../utils/localMessageStorage';
 import { DirSwitcher } from './bottom_menu/DirSwitcher';
@@ -197,6 +198,8 @@ interface ChatInputProps {
   sessionLoaded?: boolean;
   workingDir?: string | null;
   latestInference?: Message['metadata']['inference'] | null;
+  // The effort the session reasons at now, as the server reports it.
+  thinkingEffort?: SessionThinkingEffort | null;
   nextChatExtensionDraft?: NextChatExtensionDraft;
   onNextChatExtensionDraftChange?: (draft: NextChatExtensionDraft) => void;
   onNextChatModelChange?: (model: Model) => void;
@@ -238,6 +241,7 @@ export default function ChatInput({
   sessionLoaded,
   workingDir,
   latestInference,
+  thinkingEffort,
   nextChatExtensionDraft,
   onNextChatExtensionDraftChange,
   onNextChatModelChange,
@@ -1713,6 +1717,7 @@ export default function ChatInput({
               sessionModel={effectiveModel}
               sessionProvider={effectiveProvider}
               latestInference={latestInference}
+              thinkingEffort={thinkingEffort}
               onModelChanged={setModelOverride}
               onNextChatModelChange={onNextChatModelChange}
               sessionLoaded={sessionLoaded}

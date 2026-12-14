@@ -15,6 +15,7 @@ import type {
   UpdateCustomProviderRequest,
 } from '../types/providers';
 import { getAcpClient } from './acpConnection';
+import { extractThinkingEffort, type SessionThinkingEffort } from './thinkingEffort';
 
 export type { CanonicalModelInfoDto, ProviderSecretDto };
 
@@ -443,6 +444,7 @@ export async function acpSaveThinkingEffort(effort: ThinkingEffort): Promise<voi
 export type AppliedSessionProviderModel = {
   providerId?: string;
   modelId?: string;
+  thinkingEffort?: SessionThinkingEffort;
 };
 
 function extractAppliedSessionProviderModel(configOptions: unknown): AppliedSessionProviderModel {
@@ -472,6 +474,11 @@ function extractAppliedSessionProviderModel(configOptions: unknown): AppliedSess
     } else {
       applied.modelId = currentValue;
     }
+  }
+
+  const thinkingEffort = extractThinkingEffort(configOptions);
+  if (thinkingEffort) {
+    applied.thinkingEffort = thinkingEffort;
   }
 
   return applied;

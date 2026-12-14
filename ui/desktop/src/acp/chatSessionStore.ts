@@ -14,6 +14,7 @@ import type { ElicitationStatus } from './adapter/elicitations';
 import { cloneMessage } from './adapter/shared';
 import type { AcpElicitationRequest } from './elicitationRequests';
 import type { AcpPermissionRequest } from './permissionRequestTypes';
+import type { SessionThinkingEffort } from './thinkingEffort';
 
 export interface AcpChatSessionSnapshot {
   session: Session | undefined;
@@ -26,6 +27,8 @@ export interface AcpChatSessionSnapshot {
   activePromptAttemptId: string | null;
   activeRunId: string | null;
   pendingCancelPromptAttemptId: string | null;
+  // What the session reasons at now, as the server last reported it. Null until it has.
+  thinkingEffort: SessionThinkingEffort | null;
 }
 
 type SnapshotListener = (snapshot: AcpChatSessionSnapshot | undefined) => void;
@@ -84,6 +87,7 @@ export interface AcpChatSessionActions {
   ): AcpChatSessionSnapshot | undefined;
 
   setSessionMetadata(sessionId: string, session: Session | undefined): AcpChatSessionSnapshot;
+  setThinkingEffort(sessionId: string, effort: SessionThinkingEffort): AcpChatSessionSnapshot;
   startSessionLoad(sessionId: string): AcpChatSessionSnapshot;
   finishSessionLoad(sessionId: string, session: Session): AcpChatSessionSnapshot;
   failSessionLoad(sessionId: string, sessionLoadError: string): AcpChatSessionSnapshot;
@@ -193,6 +197,7 @@ function createAcpChatSessionStoreInternal(): AcpChatSessionStoreInternal {
       activePromptAttemptId: null,
       activeRunId: null,
       pendingCancelPromptAttemptId: null,
+      thinkingEffort: null,
       promptCancellationRestoreState: null,
       pendingUserInputRequestIds: new Set(),
       pendingLocalSteerMessageIds: new Set(),
@@ -219,6 +224,12 @@ function createAcpChatSessionStoreInternal(): AcpChatSessionStoreInternal {
   const setSessionMetadata: AcpChatSessionActions['setSessionMetadata'] = (sessionId, session) => {
     const entry = getOrCreateEntry(sessionId);
     entry.session = session;
+    return notify(sessionId, entry);
+  };
+
+  const setThinkingEffort: AcpChatSessionActions['setThinkingEffort'] = (sessionId, effort) => {
+    const entry = getOrCreateEntry(sessionId);
+    entry.thinkingEffort = effort;
     return notify(sessionId, entry);
   };
 
@@ -563,6 +574,7 @@ function createAcpChatSessionStoreInternal(): AcpChatSessionStoreInternal {
     subscribe,
     deleteSnapshot,
     setSessionMetadata,
+    setThinkingEffort,
     startSessionLoad,
     finishSessionLoad,
     failSessionLoad,
@@ -650,6 +662,7 @@ function actionsFromStore(store: AcpChatSessionStoreInternal): AcpChatSessionAct
     applyElicitationRequest: store.applyElicitationRequest,
     setElicitationStatus: store.setElicitationStatus,
     setSessionMetadata: store.setSessionMetadata,
+    setThinkingEffort: store.setThinkingEffort,
     startSessionLoad: store.startSessionLoad,
     finishSessionLoad: store.finishSessionLoad,
     failSessionLoad: store.failSessionLoad,
@@ -690,6 +703,9 @@ function applyChatStateChanges(entry: StoreEntry, changes: AcpChatStateChange[])
           entry.activeRunId = change.activeRunId;
           followUnownedRun(entry);
         }
+        break;
+      case 'thinkingEffort':
+        entry.thinkingEffort = change.effort;
         break;
       case 'localSteerConfirmed':
         if (change.streamed) {
@@ -833,6 +849,7 @@ function snapshotFromEntry(entry: StoreEntry): AcpChatSessionSnapshot {
     activePromptAttemptId: entry.activePromptAttemptId,
     activeRunId: entry.activeRunId,
     pendingCancelPromptAttemptId: entry.pendingCancelPromptAttemptId,
+    thinkingEffort: entry.thinkingEffort,
   };
 }
 

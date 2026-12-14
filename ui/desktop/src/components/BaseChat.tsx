@@ -198,6 +198,7 @@ export default function BaseChat({
     pauseQueueOnStop,
     queueProcessingBlocked,
     hasActiveRun,
+    thinkingEffort,
     onMessageUpdate,
   } = useChatSession({
     sessionId,
@@ -733,6 +734,7 @@ export default function BaseChat({
               workingDir={session?.working_dir}
               onWorkingDirChange={handleWorkingDirChange}
               latestInference={latestInference}
+              thinkingEffort={thinkingEffort}
               liveVoice={{
                 availability: liveVoiceAvailability,
                 phase: ownsLiveVoice ? liveVoice.phase : 'idle',

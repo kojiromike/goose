@@ -2594,6 +2594,9 @@
   "modelsBottomBar.selectModel": {
     "defaultMessage": "Select Model"
   },
+  "modelsBottomBar.thinkingEffortTitle": {
+    "defaultMessage": "Thinking effort: {effort}"
+  },
   "modelsSection.resetDescription": {
     "defaultMessage": "Clear your selected model and provider settings to start fresh"
   },

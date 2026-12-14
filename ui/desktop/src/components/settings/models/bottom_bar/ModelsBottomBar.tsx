@@ -15,6 +15,7 @@ import { getProviderMetadata, fetchModelReasoning } from '../modelInterface';
 import type Model from '../modelInterface';
 import { getModelDisplayName } from '../predefinedModelsUtils';
 import { acpReadThinkingEffort } from '../../../../acp/providers';
+import type { SessionThinkingEffort } from '../../../../acp/thinkingEffort';
 import {
   acpReadDefaultLlmBackend,
   acpReadLlmBackend,
@@ -46,6 +47,10 @@ const i18n = defineMessages({
   loadingModel: {
     id: 'modelsBottomBar.loadingModel',
     defaultMessage: 'Loading model...',
+  },
+  thinkingEffortTitle: {
+    id: 'modelsBottomBar.thinkingEffortTitle',
+    defaultMessage: 'Thinking effort: {effort}',
   },
   changeModel: {
     id: 'modelsBottomBar.changeModel',
@@ -119,6 +124,7 @@ interface ModelsBottomBarProps {
   /** Keeps a pick for a chat that does not exist yet, instead of saving it as the default. */
   onNextChatModelChange?: (model: Model) => void;
   sessionLoaded?: boolean;
+  thinkingEffort?: SessionThinkingEffort | null;
   disabled: boolean;
 }
 
@@ -134,6 +140,7 @@ export default function ModelsBottomBar({
   onModelChanged,
   onNextChatModelChange,
   sessionLoaded,
+  thinkingEffort,
   disabled,
 }: ModelsBottomBarProps) {
   // ChatInput owns the override state and passes effective model/provider as sessionModel/sessionProvider.
@@ -186,7 +193,13 @@ export default function ModelsBottomBar({
   const triggerLabel = isModelLoading ? loadingModelLabel : displayModel;
   const triggerProvider =
     currentProvider && (currentModel || providerDefaultModel) ? currentProvider : null;
-  const triggerTitle = triggerProvider ? `${triggerProvider}/${triggerLabel}` : triggerLabel;
+  // A session that offers no effort knob reports `off`; showing that is noise, not information.
+  const effortLabel =
+    !isModelLoading && thinkingEffort && thinkingEffort.value !== 'off'
+      ? thinkingEffort.label
+      : null;
+  const baseTitle = triggerProvider ? `${triggerProvider}/${triggerLabel}` : triggerLabel;
+  const triggerTitle = effortLabel ? `${baseTitle} · ${effortLabel}` : baseTitle;
   const menuModelLabel = isModelLoading ? loadingModelLabel : displayModelName;
 
   useEffect(() => {
@@ -397,6 +410,15 @@ export default function ModelsBottomBar({
                 <bdi dir="auto" className="truncate">
                   {triggerLabel}
                 </bdi>
+              </span>
+            )}
+            {effortLabel && (
+              <span
+                data-testid="thinking-effort-label"
+                className="ml-1 flex-shrink-0 text-xs text-text-muted"
+                title={intl.formatMessage(i18n.thinkingEffortTitle, { effort: effortLabel })}
+              >
+                · {effortLabel}
               </span>
             )}
           </div>

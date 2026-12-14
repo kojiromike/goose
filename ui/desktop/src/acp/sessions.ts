@@ -15,6 +15,7 @@ import { getAcpClient } from './acpConnection';
 import type { ExtensionLoadResult } from '../types/extensions';
 import type { Session } from '../types/session';
 import type { Recipe } from '../recipe';
+import { extractThinkingEffort, type SessionThinkingEffort } from './thinkingEffort';
 
 interface GooseSessionInfoMeta {
   messageCount?: number;
@@ -90,6 +91,7 @@ export interface LoadSessionMeta {
 }
 
 export interface AcpLoadSessionResult {
+  thinkingEffort?: SessionThinkingEffort;
   sessionInfo: SessionInfo;
   response: LoadSessionResponse;
   meta: LoadSessionMeta;
@@ -271,6 +273,7 @@ async function loadAcpSession(sessionId: string): Promise<AcpLoadSessionResult> 
   const sessionInfoResponse = await client.goose.sessionInfo_unstable({ sessionId });
 
   return {
+    thinkingEffort: extractThinkingEffort(response.configOptions),
     sessionInfo: sessionInfoResponse.session,
     response,
     meta: parseLoadMeta(response),
@@ -278,6 +281,7 @@ async function loadAcpSession(sessionId: string): Promise<AcpLoadSessionResult> 
 }
 
 export interface AcpNewSessionResult {
+  thinkingEffort?: SessionThinkingEffort;
   sessionId: string;
   sessionInfo: SessionInfo;
   meta: LoadSessionMeta;
@@ -322,6 +326,7 @@ export async function acpNewSession(
   const sessionInfoResponse = await client.goose.sessionInfo_unstable({ sessionId });
 
   return {
+    thinkingEffort: extractThinkingEffort(response.configOptions),
     sessionId,
     sessionInfo: sessionInfoResponse.session,
     meta: parseSessionResponseMeta(response._meta),

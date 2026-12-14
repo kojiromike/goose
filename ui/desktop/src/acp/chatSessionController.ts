@@ -122,7 +122,7 @@ async function createSession(
   recipe?: AcpRecipeOptions,
   resumeAcpSessionId?: string
 ): Promise<Session> {
-  const { sessionId, sessionInfo, meta } = await acpNewSession(
+  const { sessionId, sessionInfo, meta, thinkingEffort } = await acpNewSession(
     cwd,
     gooseExtensions,
     recipe,
@@ -135,6 +135,9 @@ async function createSession(
     new CustomEvent(AppEvents.SESSION_EXTENSIONS_LOADED, { detail: { sessionId } })
   );
   acpChatSessionActions.finishSessionLoad(sessionId, session);
+  if (thinkingEffort) {
+    acpChatSessionActions.setThinkingEffort(sessionId, thinkingEffort);
+  }
 
   return session;
 }
@@ -165,13 +168,16 @@ async function loadSessionFromServer(
   }
 
   try {
-    const { sessionInfo, meta } = await acpLoadSession(sessionId);
+    const { sessionInfo, meta, thinkingEffort } = await acpLoadSession(sessionId);
 
     showExtensionLoadResults(meta.extensionResults);
     window.dispatchEvent(
       new CustomEvent(AppEvents.SESSION_EXTENSIONS_LOADED, { detail: { sessionId } })
     );
     acpChatSessionActions.finishSessionLoad(sessionId, sessionInfoToSession(sessionInfo, meta));
+    if (thinkingEffort) {
+      acpChatSessionActions.setThinkingEffort(sessionId, thinkingEffort);
+    }
     options.onSessionLoaded?.();
   } catch (error) {
     console.error('Failed to load ACP session:', error);

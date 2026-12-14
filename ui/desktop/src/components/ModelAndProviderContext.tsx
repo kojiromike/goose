@@ -65,8 +65,11 @@ export { i18n as modelAndProviderMessages };
 
 function patchAcpSessionProviderModel(
   sessionId: string,
-  { providerId, modelId }: AppliedSessionProviderModel
+  { providerId, modelId, thinkingEffort }: AppliedSessionProviderModel
 ) {
+  if (thinkingEffort) {
+    acpChatSessionActions.setThinkingEffort(sessionId, thinkingEffort);
+  }
   if (!providerId && !modelId) return;
 
   const currentSession = acpChatSessionStore.getSnapshot(sessionId)?.session;

@@ -19,6 +19,7 @@ import {
   getGooseActiveRunId,
   getGooseQueuedSteer,
 } from './adapter/shared';
+import { extractThinkingEffort } from './thinkingEffort';
 import { applyToolCall, applyToolCallUpdate } from './adapter/tools';
 import type { AcpElicitationRequest } from './elicitationRequests';
 import type { AcpPermissionRequest } from './permissionRequestTypes';
@@ -109,6 +110,10 @@ function applyAcpSessionNotification(
       }
 
       return changes;
+    }
+    case 'config_option_update': {
+      const effort = extractThinkingEffort(update.configOptions);
+      return effort ? [{ type: 'thinkingEffort', effort }] : [];
     }
     case 'usage_update':
       return [];

@@ -1,5 +1,6 @@
 import type { ToolCall, ToolCallUpdate } from '@agentclientprotocol/sdk/unstable';
 import type { TokenState } from '../../types/chat';
+import type { SessionThinkingEffort } from '../thinkingEffort';
 import type { InferenceMetadata, Message, NotificationEvent } from '../../types/message';
 
 export type AcpChatStateChange =
@@ -12,6 +13,7 @@ export type AcpChatStateChange =
       activeRunId?: string | null;
       gooseMode?: string;
     }
+  | { type: 'thinkingEffort'; effort: SessionThinkingEffort }
   | { type: 'localSteerConfirmed'; messageId: string; streamed: boolean }
   | { type: 'notification'; notification: NotificationEvent };
 
