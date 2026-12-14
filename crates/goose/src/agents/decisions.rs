@@ -7,6 +7,7 @@ use oi_kit_providers::decision::DecisionProvider;
 use oi_kit_providers::subq::{SUBQ_DEFAULT_HOST, SUBQ_DEFAULT_MODEL};
 use oi_kit_providers::typesafe::{TypeSafeProvider, TYPESAFE_DEFAULT_HOST, TYPESAFE_DEFAULT_MODEL};
 
+use crate::acp::spawn_secrets::ONEPASSWORD_SCHEME;
 use crate::config::Config;
 
 pub(crate) const DECISION_PROVIDER_KEY: &str = "GOOSE_DECISION_PROVIDER";
@@ -57,6 +58,25 @@ impl DecisionVendor {
     }
 }
 
+/// The key may be an `op://` reference, kept in `config.yaml` or as the secret
+/// itself; it is read from 1Password once per launch.
+fn decision_api_key(config: &Config, name: &str) -> Result<String> {
+    let configured = config
+        .get_param::<String>(name)
+        .ok()
+        .map(|value| value.trim().to_string())
+        .filter(|value| value.starts_with(ONEPASSWORD_SCHEME));
+    let key = match configured {
+        Some(reference) => reference,
+        None => config.get_secret::<String>(name)?.trim().to_string(),
+    };
+    ensure!(!key.is_empty(), "{name} is empty");
+    if key.starts_with(ONEPASSWORD_SCHEME) {
+        return crate::acp::spawn_secrets::resolve(&key);
+    }
+    Ok(key)
+}
+
 pub(crate) struct DecisionBackend {
     pub(crate) provider: Arc<dyn DecisionProvider>,
     pub(crate) model: String,
@@ -66,11 +86,7 @@ pub(crate) struct DecisionBackend {
 /// consult: TypeSafe Jev by default, or SubQ Snap.
 pub(crate) fn decision_backend(config: &Config, timeout: Duration) -> Result<DecisionBackend> {
     let vendor = DecisionVendor::from_config(config)?;
-    let key = config
-        .get_secret::<String>(vendor.secret_key())?
-        .trim()
-        .to_string();
-    ensure!(!key.is_empty(), "{} is empty", vendor.secret_key());
+    let key = decision_api_key(config, vendor.secret_key())?;
     let model = config
         .get_param::<String>(DECISION_MODEL_KEY)
         .ok()
