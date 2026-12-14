@@ -4700,8 +4700,8 @@
   "settings.agentLoop.operations.autoEffort.apiKey.save": {
     "defaultMessage": "Salva chiave"
   },
-  "settings.agentLoop.operations.autoEffort.description": {
-    "defaultMessage": "Usa Jev per scegliere il livello di ragionamento per ogni richiesta. Il testo viene inviato a TypeSafe AI; i comandi slash di skill e ricette includono le relative istruzioni locali espanse."
+  "settings.agentLoop.operations.autoEffort.decisionModelDescription": {
+    "defaultMessage": "Usa il modello decisionale per scegliere il livello di ragionamento di ogni richiesta."
   },
   "settings.agentLoop.operations.autoEffort.title": {
     "defaultMessage": "Livello di ragionamento automatico"
@@ -4718,6 +4718,24 @@
   "settings.agentLoop.operations.cutoff.label": {
     "defaultMessage": "Soglia di taglio"
   },
+  "settings.agentLoop.operations.decisionModel.description": {
+    "defaultMessage": "Il classificatore rapido che il livello di ragionamento automatico e l'instradamento dei modelli consultano prima di ogni richiesta. Il testo della richiesta viene inviato al fornitore scelto; i comandi slash di skill e ricette includono le loro istruzioni locali espanse."
+  },
+  "settings.agentLoop.operations.decisionModel.subqApiKey.label": {
+    "defaultMessage": "Chiave API SubQ"
+  },
+  "settings.agentLoop.operations.decisionModel.title": {
+    "defaultMessage": "Modello decisionale"
+  },
+  "settings.agentLoop.operations.decisionModel.vendor.label": {
+    "defaultMessage": "Fornitore"
+  },
+  "settings.agentLoop.operations.decisionModel.vendor.subq": {
+    "defaultMessage": "SubQ Snap"
+  },
+  "settings.agentLoop.operations.decisionModel.vendor.typesafe": {
+    "defaultMessage": "TypeSafe Jev"
+  },
   "settings.agentLoop.operations.enable": {
     "defaultMessage": "Abilita {operation}"
   },
@@ -4732,6 +4750,12 @@
   },
   "settings.agentLoop.operations.maxTurns.title": {
     "defaultMessage": "Numero massimo di turni"
+  },
+  "settings.agentLoop.operations.modelRouting.description": {
+    "defaultMessage": "Usa il modello decisionale per scegliere, per ogni richiesta, il modello meno potente in GOOSE_MODEL_ROUTING_MODELS di config.yaml in grado di gestirla. I provider che mantengono sessioni proprie, come gli agenti ACP, non vengono instradati."
+  },
+  "settings.agentLoop.operations.modelRouting.title": {
+    "defaultMessage": "Instradamento dei modelli"
   },
   "settings.agentLoop.operations.recipeRetry.description": {
     "defaultMessage": "Esegue di nuovo i controlli della ricetta quando un controllo di successo configurato non riesce."

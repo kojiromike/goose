@@ -12,6 +12,7 @@ use tracing_futures::Instrument;
 use super::gen_ai_telemetry;
 use super::tool_confirmation_coordinator::{ActiveTurnGuard, ConfirmationAnswer};
 use crate::action_required_manager::ElicitationOutcome;
+use crate::agents::decisions::decision_backend;
 use crate::agents::extension::{ExtensionConfig, ExtensionError, ExtensionResult};
 use crate::agents::extension_manager::{
     client_context, ExtensionManager, ExtensionMutation, ExtensionSet,
@@ -22,7 +23,8 @@ use crate::agents::session_runtime::{Attachment, SessionRuntime};
 use crate::agents::state_machine::{
     has_unapplied_tool_confirmation_response, pending_tool_confirmations,
     persist_tool_confirmation_decision, run_goose, AutoEffortOperation, Emitter, GooseEffect,
-    Operation, StateMachine, DEFAULT_BLOCK_CAP,
+    ModelRoutingOperation, Operation, RouteCandidate, RouteConfig, StateMachine, DEFAULT_BLOCK_CAP,
+    MODEL_ROUTING_ENABLED_KEY, MODEL_ROUTING_MODELS_KEY,
 };
 use crate::agents::state_machine_builder::{build_state_machine, StateMachineConfig};
 use crate::agents::subagent_handler::ForegroundSubagentRunner;
@@ -46,10 +48,8 @@ use crate::security::security_inspector::SecurityInspector;
 use crate::session::{Session, SessionManager};
 use crate::tool_inspection::ToolInspectionManager;
 use crate::tool_monitor::RepetitionInspector;
-use oi_kit_providers::api_client::{ApiClient, AuthMethod};
 use oi_kit_providers::errors::ProviderError;
 use oi_kit_providers::thinking::{ThinkingEffort, ThinkingEffortSupport};
-use oi_kit_providers::typesafe::{TypeSafeProvider, TYPESAFE_DEFAULT_HOST, TYPESAFE_DEFAULT_MODEL};
 use rmcp::model::{ElicitationAction, Tool};
 use rmcp::model::{ErrorCode, ErrorData};
 use serde_json::Value;
@@ -133,6 +133,9 @@ pub struct TurnSettings {
     /// `None` derives it from the context limit.
     pub tool_call_cutoff: Option<usize>,
     pub auto_effort: Option<Arc<dyn Operation<Session, GooseEffect>>>,
+    pub model_routing: Option<Arc<dyn Operation<Session, GooseEffect>>>,
+    /// The model configs `model_routing` may pick from.
+    pub model_routes: Vec<oi_kit_providers::model::ModelConfig>,
     pub context_relevance: Option<Arc<dyn oi_kit_providers::decision::DecisionProvider>>,
 }
 
@@ -142,6 +145,7 @@ impl TurnSettings {
         model_config: &oi_kit_providers::model::ModelConfig,
     ) -> Self {
         let config = Config::global();
+        let model_routing = model_routing_from_config(provider, model_config);
         Self {
             max_turns: config.default_max_turns(),
             retry_timeout: std::time::Duration::from_secs(
@@ -180,6 +184,10 @@ impl TurnSettings {
                 .unwrap_or(false),
             tool_call_cutoff: config.get_param::<usize>("GOOSE_TOOL_CALL_CUTOFF").ok(),
             auto_effort: auto_effort_from_config(provider, model_config),
+            model_routing: model_routing.clone().map(|operation| operation as _),
+            model_routes: model_routing
+                .map(|operation| operation.model_configs().collect())
+                .unwrap_or_default(),
             context_relevance: crate::agents::state_machine_builder::context_relevance_provider(
                 config, provider,
             ),
@@ -208,27 +216,89 @@ fn auto_effort_from_config(
         return None;
     }
 
-    let api_key = config
-        .get_secret::<String>("TYPESAFE_API_KEY")
-        .ok()?
-        .trim()
-        .to_string();
-    if api_key.is_empty() {
+    let backend = match decision_backend(config, Duration::from_secs(2)) {
+        Ok(backend) => backend,
+        Err(error) => {
+            warn!(%error, "Automatic effort selection is enabled but has no decision model");
+            return None;
+        }
+    };
+    Some(Arc::new(AutoEffortOperation::new(
+        backend.provider,
+        backend.model,
+        efforts,
+    )))
+}
+
+fn model_routing_from_config(
+    provider: &dyn Provider,
+    model_config: &oi_kit_providers::model::ModelConfig,
+) -> Option<Arc<ModelRoutingOperation>> {
+    let config = Config::global();
+    if !config
+        .get_param::<bool>(MODEL_ROUTING_ENABLED_KEY)
+        .unwrap_or(false)
+    {
         return None;
     }
-
-    let tls_config = crate::config::tls::provider_tls_config_from_config(config).ok()?;
-    let api_client = ApiClient::with_timeout_and_tls(
-        TYPESAFE_DEFAULT_HOST.to_string(),
-        AuthMethod::BearerToken(api_key),
-        Duration::from_secs(2),
-        tls_config,
-    )
-    .ok()?;
-    Some(Arc::new(AutoEffortOperation::new(
-        Arc::new(TypeSafeProvider::new(api_client)),
-        TYPESAFE_DEFAULT_MODEL.to_string(),
-        efforts,
+    // A provider-native session (ACP agents) is resumed only by the model that
+    // created it, so switching models between turns would abandon it.
+    if provider.manages_own_context() || provider.provider_session_id().is_some() {
+        warn!(
+            provider = provider.get_name(),
+            "Model routing does not apply to providers that keep their own sessions"
+        );
+        return None;
+    }
+    let routes = match config.get_param::<Vec<RouteConfig>>(MODEL_ROUTING_MODELS_KEY) {
+        Ok(routes) => routes,
+        Err(error) => {
+            warn!(%error, "Model routing is enabled but {MODEL_ROUTING_MODELS_KEY} is unreadable");
+            return None;
+        }
+    };
+    let candidates = routes
+        .into_iter()
+        .map(|route| {
+            let config = crate::model_config::model_config_from_user_config_with_session_settings(
+                provider.get_name(),
+                &route.model,
+                Some(model_config),
+                None,
+                None,
+            )?
+            .with_context_limit(Some(crate::context_limit::get_local_context_limit(
+                provider.get_name(),
+                &route.model,
+            )?));
+            Ok(RouteCandidate {
+                config,
+                description: route.description,
+            })
+        })
+        .collect::<Result<Vec<_>>>();
+    let candidates = match candidates {
+        Ok(candidates) => candidates,
+        Err(error) => {
+            warn!(%error, "Model routing is enabled but a routed model could not be configured");
+            return None;
+        }
+    };
+    if candidates.len() < 2 {
+        warn!("Model routing needs at least two models in {MODEL_ROUTING_MODELS_KEY}");
+        return None;
+    }
+    let backend = match decision_backend(config, Duration::from_secs(2)) {
+        Ok(backend) => backend,
+        Err(error) => {
+            warn!(%error, "Model routing is enabled but has no decision model");
+            return None;
+        }
+    };
+    Some(Arc::new(ModelRoutingOperation::new(
+        backend.provider,
+        backend.model,
+        candidates,
     )))
 }
 
@@ -985,9 +1055,14 @@ impl StateMachineServices {
             on_failure_timeout: settings.on_failure_timeout,
             stop_hook_block_cap: settings.stop_hook_block_cap,
             max_turns,
-            extra_operations: settings.auto_effort.into_iter().collect(),
+            extra_operations: settings
+                .model_routing
+                .into_iter()
+                .chain(settings.auto_effort)
+                .collect(),
             cancel,
             context_relevance: settings.context_relevance,
+            model_routes: settings.model_routes,
         })
     }
 

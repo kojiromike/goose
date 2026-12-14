@@ -4700,8 +4700,8 @@
   "settings.agentLoop.operations.autoEffort.apiKey.save": {
     "defaultMessage": "Lưu khóa"
   },
-  "settings.agentLoop.operations.autoEffort.description": {
-    "defaultMessage": "Sử dụng Jev để chọn mức suy luận cho từng yêu cầu. Nội dung được gửi đến TypeSafe AI; lệnh gạch chéo kỹ năng và công thức bao gồm hướng dẫn cục bộ đã mở rộng."
+  "settings.agentLoop.operations.autoEffort.decisionModelDescription": {
+    "defaultMessage": "Dùng mô hình quyết định để chọn mức suy luận cho mỗi yêu cầu."
   },
   "settings.agentLoop.operations.autoEffort.title": {
     "defaultMessage": "Mức suy luận tự động"
@@ -4718,6 +4718,24 @@
   "settings.agentLoop.operations.cutoff.label": {
     "defaultMessage": "Ngưỡng cắt"
   },
+  "settings.agentLoop.operations.decisionModel.description": {
+    "defaultMessage": "Bộ phân loại nhanh mà mức suy luận tự động và định tuyến mô hình tham khảo trước mỗi yêu cầu. Nội dung yêu cầu được gửi đến nhà cung cấp bạn chọn; lệnh gạch chéo của skill và công thức bao gồm hướng dẫn cục bộ đã mở rộng."
+  },
+  "settings.agentLoop.operations.decisionModel.subqApiKey.label": {
+    "defaultMessage": "Khóa API SubQ"
+  },
+  "settings.agentLoop.operations.decisionModel.title": {
+    "defaultMessage": "Mô hình quyết định"
+  },
+  "settings.agentLoop.operations.decisionModel.vendor.label": {
+    "defaultMessage": "Nhà cung cấp"
+  },
+  "settings.agentLoop.operations.decisionModel.vendor.subq": {
+    "defaultMessage": "SubQ Snap"
+  },
+  "settings.agentLoop.operations.decisionModel.vendor.typesafe": {
+    "defaultMessage": "TypeSafe Jev"
+  },
   "settings.agentLoop.operations.enable": {
     "defaultMessage": "Bật {operation}"
   },
@@ -4732,6 +4750,12 @@
   },
   "settings.agentLoop.operations.maxTurns.title": {
     "defaultMessage": "Số lượt tối đa"
+  },
+  "settings.agentLoop.operations.modelRouting.description": {
+    "defaultMessage": "Dùng mô hình quyết định để chọn, cho mỗi yêu cầu, mô hình nhẹ nhất trong GOOSE_MODEL_ROUTING_MODELS của config.yaml có thể xử lý yêu cầu đó. Các nhà cung cấp tự giữ phiên, như tác tử ACP, không được định tuyến."
+  },
+  "settings.agentLoop.operations.modelRouting.title": {
+    "defaultMessage": "Định tuyến mô hình"
   },
   "settings.agentLoop.operations.recipeRetry.description": {
     "defaultMessage": "Chạy lại kiểm tra công thức khi kiểm tra thành công đã cấu hình thất bại."

@@ -1,6 +1,6 @@
 //! Provider inference operation for the unrolled agent loop.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use anyhow::Result;
@@ -271,6 +271,7 @@ struct InferenceOutput {
 pub struct InferenceRunner<'a, S, E> {
     provider: Arc<dyn Provider>,
     model_config: ModelConfig,
+    model_routes: HashMap<String, ModelConfig>,
     request_preparer: Arc<dyn InferenceRequestPreparer<S> + 'a>,
     output: Mutex<InferenceOutput>,
     effect: std::marker::PhantomData<fn() -> E>,
@@ -394,9 +395,31 @@ impl<'a, S: MaybeSync, E: InferenceEffect> InferenceRunner<'a, S, E> {
         Self {
             provider,
             model_config,
+            model_routes: HashMap::new(),
             request_preparer: Arc::new(IdentityInferenceRequestPreparer),
             output: Mutex::new(InferenceOutput::default()),
             effect: std::marker::PhantomData,
+        }
+    }
+
+    /// Model configs a session may route a turn to, keyed by model name.
+    pub fn with_model_routes(mut self, routes: impl IntoIterator<Item = ModelConfig>) -> Self {
+        self.model_routes = routes
+            .into_iter()
+            .map(|config| (config.model_name.clone(), config))
+            .collect();
+        self
+    }
+
+    fn turn_model_config(&self, session: &impl MachineSession) -> ModelConfig {
+        let routed = session
+            .routed_model()
+            .and_then(|model| self.model_routes.get(&model))
+            .unwrap_or(&self.model_config)
+            .clone();
+        match session.thinking_effort() {
+            Some(effort) => routed.with_thinking_effort(effort),
+            None => routed,
         }
     }
 
@@ -519,10 +542,7 @@ impl<S: MachineSession, E: InferenceEffect> Inference<S, E> for InferenceRunner<
             .find(|message| message.is_agent_visible())
             .is_some_and(|message| message.metadata.hide_response);
 
-        let model_config = session
-            .thinking_effort()
-            .map(|effort| self.model_config.clone().with_thinking_effort(effort))
-            .unwrap_or_else(|| self.model_config.clone());
+        let model_config = self.turn_model_config(session);
         let span = inference_span(self.provider.as_ref(), &model_config);
 
         async {

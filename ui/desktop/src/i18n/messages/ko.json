@@ -4700,8 +4700,8 @@
   "settings.agentLoop.operations.autoEffort.apiKey.save": {
     "defaultMessage": "키 저장"
   },
-  "settings.agentLoop.operations.autoEffort.description": {
-    "defaultMessage": "Jev를 사용해 각 요청의 사고 수준을 선택합니다. 요청 텍스트는 TypeSafe AI로 전송되며, 스킬 및 레시피 슬래시 명령에는 확장된 로컬 지침이 포함됩니다."
+  "settings.agentLoop.operations.autoEffort.decisionModelDescription": {
+    "defaultMessage": "결정 모델을 사용해 요청마다 사고 수준을 고릅니다."
   },
   "settings.agentLoop.operations.autoEffort.title": {
     "defaultMessage": "자동 사고 수준"
@@ -4718,6 +4718,24 @@
   "settings.agentLoop.operations.cutoff.label": {
     "defaultMessage": "컷오프"
   },
+  "settings.agentLoop.operations.decisionModel.description": {
+    "defaultMessage": "자동 사고 수준과 모델 라우팅이 각 요청 전에 참조하는 빠른 분류기입니다. 요청 텍스트는 선택한 공급업체로 전송되며, 스킬 및 레시피 슬래시 명령에는 확장된 로컬 지침이 포함됩니다."
+  },
+  "settings.agentLoop.operations.decisionModel.subqApiKey.label": {
+    "defaultMessage": "SubQ API 키"
+  },
+  "settings.agentLoop.operations.decisionModel.title": {
+    "defaultMessage": "결정 모델"
+  },
+  "settings.agentLoop.operations.decisionModel.vendor.label": {
+    "defaultMessage": "공급업체"
+  },
+  "settings.agentLoop.operations.decisionModel.vendor.subq": {
+    "defaultMessage": "SubQ Snap"
+  },
+  "settings.agentLoop.operations.decisionModel.vendor.typesafe": {
+    "defaultMessage": "TypeSafe Jev"
+  },
   "settings.agentLoop.operations.enable": {
     "defaultMessage": "{operation} 사용"
   },
@@ -4732,6 +4750,12 @@
   },
   "settings.agentLoop.operations.maxTurns.title": {
     "defaultMessage": "최대 턴 수"
+  },
+  "settings.agentLoop.operations.modelRouting.description": {
+    "defaultMessage": "결정 모델을 사용해 요청마다 config.yaml의 GOOSE_MODEL_ROUTING_MODELS 중 처리할 수 있는 가장 가벼운 모델을 고릅니다. ACP 에이전트처럼 자체 세션을 유지하는 공급자는 라우팅되지 않습니다."
+  },
+  "settings.agentLoop.operations.modelRouting.title": {
+    "defaultMessage": "모델 라우팅"
   },
   "settings.agentLoop.operations.recipeRetry.description": {
     "defaultMessage": "구성된 성공 검사가 실패하면 레시피 검사를 다시 실행합니다."

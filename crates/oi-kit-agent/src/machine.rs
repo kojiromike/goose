@@ -24,6 +24,11 @@ pub trait MachineSession: MaybeSend + MaybeSync {
     fn thinking_effort(&self) -> Option<ThinkingEffort> {
         None
     }
+    /// The model chosen for the current turn, when the host routes turns
+    /// between models. It must name one of the runner's model routes.
+    fn routed_model(&self) -> Option<String> {
+        None
+    }
     /// The context size the provider reported for the latest request, when the
     /// host tracks it. Compaction estimates the size itself otherwise.
     fn reported_context_tokens(&self) -> Option<i64> {

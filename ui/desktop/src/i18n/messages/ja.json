@@ -4700,8 +4700,8 @@
   "settings.agentLoop.operations.autoEffort.apiKey.save": {
     "defaultMessage": "キーを保存"
   },
-  "settings.agentLoop.operations.autoEffort.description": {
-    "defaultMessage": "Jevを使用してリクエストごとの思考レベルを選択します。リクエストのテキストはTypeSafe AIに送信され、スキルやレシピのスラッシュコマンドには展開されたローカル指示が含まれます。"
+  "settings.agentLoop.operations.autoEffort.decisionModelDescription": {
+    "defaultMessage": "判定モデルを使って、リクエストごとに思考レベルを選びます。"
   },
   "settings.agentLoop.operations.autoEffort.title": {
     "defaultMessage": "思考レベルの自動選択"
@@ -4718,6 +4718,24 @@
   "settings.agentLoop.operations.cutoff.label": {
     "defaultMessage": "カットオフ"
   },
+  "settings.agentLoop.operations.decisionModel.description": {
+    "defaultMessage": "思考レベルの自動選択とモデルルーティングが各リクエストの前に参照する高速な分類器です。リクエストのテキストは選択したベンダーに送信されます。スキルとレシピのスラッシュコマンドには、展開されたローカルの指示が含まれます。"
+  },
+  "settings.agentLoop.operations.decisionModel.subqApiKey.label": {
+    "defaultMessage": "SubQ APIキー"
+  },
+  "settings.agentLoop.operations.decisionModel.title": {
+    "defaultMessage": "判定モデル"
+  },
+  "settings.agentLoop.operations.decisionModel.vendor.label": {
+    "defaultMessage": "ベンダー"
+  },
+  "settings.agentLoop.operations.decisionModel.vendor.subq": {
+    "defaultMessage": "SubQ Snap"
+  },
+  "settings.agentLoop.operations.decisionModel.vendor.typesafe": {
+    "defaultMessage": "TypeSafe Jev"
+  },
   "settings.agentLoop.operations.enable": {
     "defaultMessage": "{operation}を有効にする"
   },
@@ -4732,6 +4750,12 @@
   },
   "settings.agentLoop.operations.maxTurns.title": {
     "defaultMessage": "最大ターン数"
+  },
+  "settings.agentLoop.operations.modelRouting.description": {
+    "defaultMessage": "判定モデルを使って、リクエストごとに config.yaml の GOOSE_MODEL_ROUTING_MODELS から処理可能な最も軽いモデルを選びます。ACP エージェントなど、独自のセッションを持つプロバイダーはルーティングされません。"
+  },
+  "settings.agentLoop.operations.modelRouting.title": {
+    "defaultMessage": "モデルルーティング"
   },
   "settings.agentLoop.operations.recipeRetry.description": {
     "defaultMessage": "設定された成功チェックが失敗した場合にレシピのチェックを再実行します。"

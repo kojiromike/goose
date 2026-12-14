@@ -4700,8 +4700,8 @@
   "settings.agentLoop.operations.autoEffort.apiKey.save": {
     "defaultMessage": "保存密钥"
   },
-  "settings.agentLoop.operations.autoEffort.description": {
-    "defaultMessage": "使用 Jev 为每个请求选择思考强度。请求文本会发送给 TypeSafe AI；技能和配方斜杠命令会包含展开后的本地指令。"
+  "settings.agentLoop.operations.autoEffort.decisionModelDescription": {
+    "defaultMessage": "使用决策模型为每次请求选择思考强度。"
   },
   "settings.agentLoop.operations.autoEffort.title": {
     "defaultMessage": "自动思考强度"
@@ -4718,6 +4718,24 @@
   "settings.agentLoop.operations.cutoff.label": {
     "defaultMessage": "截断值"
   },
+  "settings.agentLoop.operations.decisionModel.description": {
+    "defaultMessage": "自动思考强度和模型路由在每次请求前都会询问的快速分类器。请求文本会发送给你选择的供应商；技能和配方的斜杠命令会包含其展开后的本地指令。"
+  },
+  "settings.agentLoop.operations.decisionModel.subqApiKey.label": {
+    "defaultMessage": "SubQ API 密钥"
+  },
+  "settings.agentLoop.operations.decisionModel.title": {
+    "defaultMessage": "决策模型"
+  },
+  "settings.agentLoop.operations.decisionModel.vendor.label": {
+    "defaultMessage": "供应商"
+  },
+  "settings.agentLoop.operations.decisionModel.vendor.subq": {
+    "defaultMessage": "SubQ Snap"
+  },
+  "settings.agentLoop.operations.decisionModel.vendor.typesafe": {
+    "defaultMessage": "TypeSafe Jev"
+  },
   "settings.agentLoop.operations.enable": {
     "defaultMessage": "启用{operation}"
   },
@@ -4732,6 +4750,12 @@
   },
   "settings.agentLoop.operations.maxTurns.title": {
     "defaultMessage": "最大轮次"
+  },
+  "settings.agentLoop.operations.modelRouting.description": {
+    "defaultMessage": "使用决策模型，为每次请求从 config.yaml 的 GOOSE_MODEL_ROUTING_MODELS 中选出能胜任的最轻量模型。自行维护会话的提供方（如 ACP 代理）不参与路由。"
+  },
+  "settings.agentLoop.operations.modelRouting.title": {
+    "defaultMessage": "模型路由"
   },
   "settings.agentLoop.operations.recipeRetry.description": {
     "defaultMessage": "当配置的成功检查失败时，重新运行配方检查。"

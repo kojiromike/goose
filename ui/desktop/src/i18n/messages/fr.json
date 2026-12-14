@@ -4700,8 +4700,8 @@
   "settings.agentLoop.operations.autoEffort.apiKey.save": {
     "defaultMessage": "Enregistrer la clé"
   },
-  "settings.agentLoop.operations.autoEffort.description": {
-    "defaultMessage": "Utilise Jev pour choisir l’effort de raisonnement de chaque requête. Le texte est envoyé à TypeSafe AI ; les commandes de compétences et de recettes incluent leurs instructions locales développées."
+  "settings.agentLoop.operations.autoEffort.decisionModelDescription": {
+    "defaultMessage": "Utilise le modèle de décision pour choisir l'effort de raisonnement de chaque requête."
   },
   "settings.agentLoop.operations.autoEffort.title": {
     "defaultMessage": "Effort de raisonnement automatique"
@@ -4718,6 +4718,24 @@
   "settings.agentLoop.operations.cutoff.label": {
     "defaultMessage": "Seuil de coupure"
   },
+  "settings.agentLoop.operations.decisionModel.description": {
+    "defaultMessage": "Le classificateur rapide que consultent l'effort de raisonnement automatique et le routage de modèles avant chaque requête. Le texte de la requête est envoyé au fournisseur choisi ; les commandes slash des skills et des recettes incluent leurs instructions locales développées."
+  },
+  "settings.agentLoop.operations.decisionModel.subqApiKey.label": {
+    "defaultMessage": "Clé API SubQ"
+  },
+  "settings.agentLoop.operations.decisionModel.title": {
+    "defaultMessage": "Modèle de décision"
+  },
+  "settings.agentLoop.operations.decisionModel.vendor.label": {
+    "defaultMessage": "Fournisseur"
+  },
+  "settings.agentLoop.operations.decisionModel.vendor.subq": {
+    "defaultMessage": "SubQ Snap"
+  },
+  "settings.agentLoop.operations.decisionModel.vendor.typesafe": {
+    "defaultMessage": "TypeSafe Jev"
+  },
   "settings.agentLoop.operations.enable": {
     "defaultMessage": "Activer {operation}"
   },
@@ -4732,6 +4750,12 @@
   },
   "settings.agentLoop.operations.maxTurns.title": {
     "defaultMessage": "Nombre maximal de tours"
+  },
+  "settings.agentLoop.operations.modelRouting.description": {
+    "defaultMessage": "Utilise le modèle de décision pour choisir, pour chaque requête, le modèle le moins puissant de GOOSE_MODEL_ROUTING_MODELS dans config.yaml capable de la traiter. Les fournisseurs qui gèrent leurs propres sessions, comme les agents ACP, ne sont pas routés."
+  },
+  "settings.agentLoop.operations.modelRouting.title": {
+    "defaultMessage": "Routage de modèles"
   },
   "settings.agentLoop.operations.recipeRetry.description": {
     "defaultMessage": "Relance les vérifications de recette lorsqu’une vérification de réussite configurée échoue."

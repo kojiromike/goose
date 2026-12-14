@@ -4700,8 +4700,8 @@
   "settings.agentLoop.operations.autoEffort.apiKey.save": {
     "defaultMessage": "Anahtarı kaydet"
   },
-  "settings.agentLoop.operations.autoEffort.description": {
-    "defaultMessage": "Her istek için düşünme düzeyini seçmek üzere Jev’i kullanır. İstek metni TypeSafe AI’a gönderilir; beceri ve tarif eğik çizgi komutları genişletilmiş yerel talimatlarını içerir."
+  "settings.agentLoop.operations.autoEffort.decisionModelDescription": {
+    "defaultMessage": "Karar modelini kullanarak her istek için düşünme düzeyini seçer."
   },
   "settings.agentLoop.operations.autoEffort.title": {
     "defaultMessage": "Otomatik düşünme düzeyi"
@@ -4718,6 +4718,24 @@
   "settings.agentLoop.operations.cutoff.label": {
     "defaultMessage": "Kesme noktası"
   },
+  "settings.agentLoop.operations.decisionModel.description": {
+    "defaultMessage": "Otomatik düşünme düzeyi ve model yönlendirmenin her istekten önce başvurduğu hızlı sınıflandırıcı. İstek metni seçtiğiniz sağlayıcıya gönderilir; beceri ve tarif eğik çizgi komutları genişletilmiş yerel talimatlarını içerir."
+  },
+  "settings.agentLoop.operations.decisionModel.subqApiKey.label": {
+    "defaultMessage": "SubQ API anahtarı"
+  },
+  "settings.agentLoop.operations.decisionModel.title": {
+    "defaultMessage": "Karar modeli"
+  },
+  "settings.agentLoop.operations.decisionModel.vendor.label": {
+    "defaultMessage": "Sağlayıcı"
+  },
+  "settings.agentLoop.operations.decisionModel.vendor.subq": {
+    "defaultMessage": "SubQ Snap"
+  },
+  "settings.agentLoop.operations.decisionModel.vendor.typesafe": {
+    "defaultMessage": "TypeSafe Jev"
+  },
   "settings.agentLoop.operations.enable": {
     "defaultMessage": "{operation} etkinleştir"
   },
@@ -4732,6 +4750,12 @@
   },
   "settings.agentLoop.operations.maxTurns.title": {
     "defaultMessage": "Maksimum tur"
+  },
+  "settings.agentLoop.operations.modelRouting.description": {
+    "defaultMessage": "Karar modelini kullanarak her istek için config.yaml içindeki GOOSE_MODEL_ROUTING_MODELS listesinden isteği karşılayabilecek en hafif modeli seçer. ACP ajanları gibi kendi oturumlarını tutan sağlayıcılar yönlendirilmez."
+  },
+  "settings.agentLoop.operations.modelRouting.title": {
+    "defaultMessage": "Model yönlendirme"
   },
   "settings.agentLoop.operations.recipeRetry.description": {
     "defaultMessage": "Yapılandırılmış bir başarı denetimi başarısız olduğunda tarif denetimlerini yeniden çalıştırır."

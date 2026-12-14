@@ -4700,8 +4700,8 @@
   "settings.agentLoop.operations.autoEffort.apiKey.save": {
     "defaultMessage": "Сохранить ключ"
   },
-  "settings.agentLoop.operations.autoEffort.description": {
-    "defaultMessage": "Использует Jev для выбора уровня рассуждений для каждого запроса. Текст отправляется в TypeSafe AI; слеш-команды навыков и рецептов включают их развёрнутые локальные инструкции."
+  "settings.agentLoop.operations.autoEffort.decisionModelDescription": {
+    "defaultMessage": "С помощью модели принятия решений выбирает уровень рассуждений для каждого запроса."
   },
   "settings.agentLoop.operations.autoEffort.title": {
     "defaultMessage": "Автоматический уровень рассуждений"
@@ -4718,6 +4718,24 @@
   "settings.agentLoop.operations.cutoff.label": {
     "defaultMessage": "Порог отсечения"
   },
+  "settings.agentLoop.operations.decisionModel.description": {
+    "defaultMessage": "Быстрый классификатор, к которому автоматический уровень рассуждений и маршрутизация моделей обращаются перед каждым запросом. Текст запроса отправляется выбранному поставщику; слэш-команды навыков и рецептов включают развёрнутые локальные инструкции."
+  },
+  "settings.agentLoop.operations.decisionModel.subqApiKey.label": {
+    "defaultMessage": "API-ключ SubQ"
+  },
+  "settings.agentLoop.operations.decisionModel.title": {
+    "defaultMessage": "Модель принятия решений"
+  },
+  "settings.agentLoop.operations.decisionModel.vendor.label": {
+    "defaultMessage": "Поставщик"
+  },
+  "settings.agentLoop.operations.decisionModel.vendor.subq": {
+    "defaultMessage": "SubQ Snap"
+  },
+  "settings.agentLoop.operations.decisionModel.vendor.typesafe": {
+    "defaultMessage": "TypeSafe Jev"
+  },
   "settings.agentLoop.operations.enable": {
     "defaultMessage": "Включить {operation}"
   },
@@ -4732,6 +4750,12 @@
   },
   "settings.agentLoop.operations.maxTurns.title": {
     "defaultMessage": "Максимум ходов"
+  },
+  "settings.agentLoop.operations.modelRouting.description": {
+    "defaultMessage": "С помощью модели принятия решений выбирает для каждого запроса наименее мощную модель из GOOSE_MODEL_ROUTING_MODELS в config.yaml, способную с ним справиться. Провайдеры с собственными сеансами, например ACP-агенты, не маршрутизируются."
+  },
+  "settings.agentLoop.operations.modelRouting.title": {
+    "defaultMessage": "Маршрутизация моделей"
   },
   "settings.agentLoop.operations.recipeRetry.description": {
     "defaultMessage": "Повторно запускает проверки рецепта, если настроенная проверка успеха завершается неудачно."

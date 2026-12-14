@@ -4700,8 +4700,8 @@
   "settings.agentLoop.operations.autoEffort.apiKey.save": {
     "defaultMessage": "Simpan kunci"
   },
-  "settings.agentLoop.operations.autoEffort.description": {
-    "defaultMessage": "Menggunakan Jev untuk memilih tingkat penalaran bagi setiap permintaan. Teks permintaan dikirim ke TypeSafe AI; perintah garis miring skill dan resep menyertakan instruksi lokal yang telah diperluas."
+  "settings.agentLoop.operations.autoEffort.decisionModelDescription": {
+    "defaultMessage": "Menggunakan model keputusan untuk memilih tingkat penalaran setiap permintaan."
   },
   "settings.agentLoop.operations.autoEffort.title": {
     "defaultMessage": "Tingkat penalaran otomatis"
@@ -4718,6 +4718,24 @@
   "settings.agentLoop.operations.cutoff.label": {
     "defaultMessage": "Batas"
   },
+  "settings.agentLoop.operations.decisionModel.description": {
+    "defaultMessage": "Pengklasifikasi cepat yang dirujuk oleh tingkat penalaran otomatis dan perutean model sebelum setiap permintaan. Teks permintaan dikirim ke vendor yang Anda pilih; perintah garis miring skill dan resep menyertakan instruksi lokalnya yang diperluas."
+  },
+  "settings.agentLoop.operations.decisionModel.subqApiKey.label": {
+    "defaultMessage": "Kunci API SubQ"
+  },
+  "settings.agentLoop.operations.decisionModel.title": {
+    "defaultMessage": "Model keputusan"
+  },
+  "settings.agentLoop.operations.decisionModel.vendor.label": {
+    "defaultMessage": "Vendor"
+  },
+  "settings.agentLoop.operations.decisionModel.vendor.subq": {
+    "defaultMessage": "SubQ Snap"
+  },
+  "settings.agentLoop.operations.decisionModel.vendor.typesafe": {
+    "defaultMessage": "TypeSafe Jev"
+  },
   "settings.agentLoop.operations.enable": {
     "defaultMessage": "Aktifkan {operation}"
   },
@@ -4732,6 +4750,12 @@
   },
   "settings.agentLoop.operations.maxTurns.title": {
     "defaultMessage": "Putaran maksimum"
+  },
+  "settings.agentLoop.operations.modelRouting.description": {
+    "defaultMessage": "Menggunakan model keputusan untuk memilih, pada setiap permintaan, model paling sederhana dari GOOSE_MODEL_ROUTING_MODELS di config.yaml yang mampu menanganinya. Penyedia yang menyimpan sesinya sendiri, seperti agen ACP, tidak dirutekan."
+  },
+  "settings.agentLoop.operations.modelRouting.title": {
+    "defaultMessage": "Perutean model"
   },
   "settings.agentLoop.operations.recipeRetry.description": {
     "defaultMessage": "Menjalankan ulang pemeriksaan resep saat pemeriksaan keberhasilan yang dikonfigurasi gagal."
