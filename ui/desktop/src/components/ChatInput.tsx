@@ -7,6 +7,7 @@ import Stop from './ui/Stop';
 import { Attach, Close, Microphone } from './icons';
 import { ChatState } from '../types/chatState';
 import type { SessionThinkingEffort } from '../acp/thinkingEffort';
+import type { LatestRouting } from '../utils/routedModel';
 import debounce from 'lodash/debounce';
 import { LocalMessageStorage } from '../utils/localMessageStorage';
 import { DirSwitcher } from './bottom_menu/DirSwitcher';
@@ -195,8 +196,8 @@ interface ChatInputProps {
   sessionLoaded?: boolean;
   workingDir?: string | null;
   latestInference?: Message['metadata']['inference'] | null;
-  // The model goose's router picked for the latest reply, when it routed it.
-  routedModel?: string | null;
+  // What goose's model routing decided for the latest reply, if anything.
+  routing?: LatestRouting | null;
   // The effort the session reasons at now, as the server reports it.
   thinkingEffort?: SessionThinkingEffort | null;
   nextChatExtensionDraft?: NextChatExtensionDraft;
@@ -240,7 +241,7 @@ export default function ChatInput({
   sessionLoaded,
   workingDir,
   latestInference,
-  routedModel,
+  routing,
   thinkingEffort,
   nextChatExtensionDraft,
   onNextChatExtensionDraftChange,
@@ -1717,7 +1718,7 @@ export default function ChatInput({
               sessionModel={effectiveModel}
               sessionProvider={effectiveProvider}
               latestInference={latestInference}
-              routedModel={routedModel}
+              routing={routing}
               thinkingEffort={thinkingEffort}
               onModelChanged={setModelOverride}
               onNextChatModelChange={onNextChatModelChange}

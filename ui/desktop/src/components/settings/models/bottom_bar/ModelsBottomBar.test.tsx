@@ -200,30 +200,44 @@ describe('ModelsBottomBar', () => {
     expect(screen.getByTestId('thinking-effort-label')).toHaveTextContent('Extra high');
   });
 
+  const routedBar = (routing: { model: string; applied: boolean } | null) => (
+    <ModelsBottomBar
+      sessionId="session-123"
+      dropdownRef={createDropdownRef()}
+      setView={vi.fn()}
+      sessionModel="session-model"
+      sessionProvider="session-provider"
+      latestInference={{
+        provider: 'session-provider',
+        requestedModel: routing?.applied ? routing.model : 'session-model',
+      }}
+      routing={routing}
+      onModelChanged={mockOnModelChanged}
+      sessionLoaded={true}
+      disabled={false}
+    />
+  );
+
   it('names the routed model when routing picked another one for the last reply', () => {
-    const routed = (routedModel: string | null) => (
-      <ModelsBottomBar
-        sessionId="session-123"
-        dropdownRef={createDropdownRef()}
-        setView={vi.fn()}
-        sessionModel="session-model"
-        sessionProvider="session-provider"
-        latestInference={{ provider: 'session-provider', requestedModel: 'small-model' }}
-        routedModel={routedModel}
-        onModelChanged={mockOnModelChanged}
-        sessionLoaded={true}
-        disabled={false}
-      />
-    );
-    const { rerender } = renderWithIntl(routed('small-model'));
+    const { rerender } = renderWithIntl(routedBar({ model: 'small-model', applied: true }));
 
     expect(screen.getByText('Display small-model')).toBeInTheDocument();
     expect(screen.getByTestId('routed-model-label')).toHaveTextContent('routed');
 
-    rerender(<IntlTestWrapper>{routed(null)}</IntlTestWrapper>);
+    rerender(<IntlTestWrapper>{routedBar(null)}</IntlTestWrapper>);
 
     expect(screen.queryByTestId('routed-model-label')).not.toBeInTheDocument();
     expect(screen.getByText('session-model')).toBeInTheDocument();
+  });
+
+  it('shows a suggested model beside the chat model without replacing it', () => {
+    renderWithIntl(routedBar({ model: 'small-model', applied: false }));
+
+    expect(screen.getByText('session-model')).toBeInTheDocument();
+    expect(screen.getByTestId('suggested-model-label')).toHaveTextContent(
+      'router: Display small-model'
+    );
+    expect(screen.queryByTestId('routed-model-label')).not.toBeInTheDocument();
   });
 
   it('hides the thinking effort when it is off or unknown', () => {

@@ -1,7 +1,15 @@
 import type { Message } from '../types/message';
 
-// The client log goose's model routing operation attaches to a routed reply.
-const ROUTING_LOG_PREFIX = 'ops_model_routing: model ';
+// The client logs goose's model routing operation attaches to a reply: one for a
+// model it switched to, one for a pick it only suggested.
+const ROUTED_PREFIX = 'ops_model_routing: model ';
+const SUGGESTED_PREFIX = 'ops_model_routing: suggests model ';
+
+export interface LatestRouting {
+  model: string;
+  // False when routing only suggested the model and the reply ran on the chat's own.
+  applied: boolean;
+}
 
 function startsPrompt(message: Message): boolean {
   return (
@@ -11,13 +19,25 @@ function startsPrompt(message: Message): boolean {
   );
 }
 
+function routingOf(logs: string[] | undefined): LatestRouting | undefined {
+  for (const log of logs ?? []) {
+    if (log.startsWith(SUGGESTED_PREFIX)) {
+      return { model: log.slice(SUGGESTED_PREFIX.length), applied: false };
+    }
+    if (log.startsWith(ROUTED_PREFIX)) {
+      return { model: log.slice(ROUTED_PREFIX.length), applied: true };
+    }
+  }
+  return undefined;
+}
+
 /**
- * The model goose's router picked for the latest reply, or null when that reply was
- * not routed. The routing log rides only on the first reply of each inference, so look
- * back through the latest turn for it, and trust it only while the replies after it
- * asked for the same model.
+ * What goose's model routing decided for the latest reply, or null when it decided
+ * nothing. The routing log rides only on the first reply of each inference, so look
+ * back through the latest turn for it. An applied route counts only while the replies
+ * after it asked for that same model.
  */
-export function latestRoutedModel(messages: Message[]): string | null {
+export function latestRouting(messages: Message[]): LatestRouting | null {
   let requested: string | null = null;
   for (let i = messages.length - 1; i >= 0; i--) {
     const message = messages[i];
@@ -33,11 +53,9 @@ export function latestRoutedModel(messages: Message[]): string | null {
     } else if (inference.requestedModel !== requested) {
       return null;
     }
-    const routed = message.metadata.operationLogs
-      ?.find((log) => log.startsWith(ROUTING_LOG_PREFIX))
-      ?.slice(ROUTING_LOG_PREFIX.length);
-    if (routed !== undefined) {
-      return routed === requested ? routed : null;
+    const routing = routingOf(message.metadata.operationLogs);
+    if (routing) {
+      return !routing.applied || routing.model === requested ? routing : null;
     }
   }
   return null;

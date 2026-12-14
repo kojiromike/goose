@@ -2597,6 +2597,12 @@
   "modelsBottomBar.routedTitle": {
     "defaultMessage": "मॉडल रूटिंग ने पिछले जवाब के लिए {routed} चुना। चैट का मॉडल {model} है।"
   },
+  "modelsBottomBar.suggestedTag": {
+    "defaultMessage": "राउटर: {suggested}"
+  },
+  "modelsBottomBar.suggestedTitle": {
+    "defaultMessage": "मॉडल रूटिंग पिछले जवाब के लिए {suggested} चुनता। यह केवल सुझाव देता है, इसलिए जवाब {model} पर चला।"
+  },
   "modelsBottomBar.selectModel": {
     "defaultMessage": "मॉडल का चयन करें"
   },
@@ -4498,6 +4504,9 @@
   },
   "settings.agentLoop.operations.modelRouting.acp.label": {
     "defaultMessage": "claude-acp जैसे ACP एजेंट भी रूट करें। हर बदलाव चैट को प्रॉम्प्ट कैश के बिना फिर से पढ़ता है; बंद होने पर वे चैट अपने ही मॉडल पर रहते हैं।"
+  },
+  "settings.agentLoop.operations.modelRouting.suggestOnly.label": {
+    "defaultMessage": "केवल सुझाव: हर चैट में (ACP एजेंट सहित) रूटिंग जो मॉडल चुनेगा उसे दर्ज करें और दिखाएँ, पर हर चैट को उसके अपने मॉडल पर रखें।"
   },
   "settings.agentLoop.operations.modelRouting.optInDescription": {
     "defaultMessage": "हर अनुरोध के लिए निर्णय मॉडल की मदद से config.yaml में GOOSE_MODEL_ROUTING_MODELS से वह सबसे कम सक्षम मॉडल चुनता है जो उसे संभाल सके। ACP एजेंट केवल तभी रूट होते हैं जब नीचे वाला विकल्प चालू हो।"

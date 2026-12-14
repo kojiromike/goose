@@ -2597,6 +2597,12 @@
   "modelsBottomBar.routedTitle": {
     "defaultMessage": "Penghalaan model memilih {routed} untuk balasan terakhir. Model sembang ialah {model}."
   },
+  "modelsBottomBar.suggestedTag": {
+    "defaultMessage": "penghala: {suggested}"
+  },
+  "modelsBottomBar.suggestedTitle": {
+    "defaultMessage": "Penghalaan model akan memilih {suggested} untuk balasan terakhir. Ia hanya mencadangkan, jadi balasan berjalan pada {model}."
+  },
   "modelsBottomBar.selectModel": {
     "defaultMessage": "Pilih Model"
   },
@@ -4498,6 +4504,9 @@
   },
   "settings.agentLoop.operations.modelRouting.acp.label": {
     "defaultMessage": "Halakan juga ejen ACP seperti claude-acp. Setiap pertukaran membaca semula sembang tanpa cache prompt; jika dimatikan, sembang itu kekal pada modelnya sendiri."
+  },
+  "settings.agentLoop.operations.modelRouting.suggestOnly.label": {
+    "defaultMessage": "Cadangan sahaja: rekod dan tunjukkan model yang akan dipilih penghalaan, dalam setiap sembang termasuk ejen ACP, tetapi kekalkan setiap sembang pada modelnya sendiri."
   },
   "settings.agentLoop.operations.modelRouting.optInDescription": {
     "defaultMessage": "Menggunakan model keputusan untuk memilih, bagi setiap permintaan, model paling ringkas daripada GOOSE_MODEL_ROUTING_MODELS dalam config.yaml yang mampu mengendalikannya. Ejen ACP hanya dihalakan apabila pilihan di bawah dihidupkan."

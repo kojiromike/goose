@@ -2597,6 +2597,12 @@
   "modelsBottomBar.routedTitle": {
     "defaultMessage": "O roteamento de modelos escolheu {routed} para a última resposta. O modelo do chat é {model}."
   },
+  "modelsBottomBar.suggestedTag": {
+    "defaultMessage": "roteador: {suggested}"
+  },
+  "modelsBottomBar.suggestedTitle": {
+    "defaultMessage": "O roteamento de modelos teria escolhido {suggested} para a última resposta. Ele apenas sugere, então a resposta rodou em {model}."
+  },
   "modelsBottomBar.selectModel": {
     "defaultMessage": "Selecionar Modelo"
   },
@@ -4498,6 +4504,9 @@
   },
   "settings.agentLoop.operations.modelRouting.acp.label": {
     "defaultMessage": "Rotear também agentes ACP como claude-acp. Cada troca relê o chat sem cache de prompt; desativado, esses chats ficam no próprio modelo."
+  },
+  "settings.agentLoop.operations.modelRouting.suggestOnly.label": {
+    "defaultMessage": "Apenas sugerir: registrar e mostrar o modelo que o roteamento escolheria, em todos os chats incluindo agentes ACP, mas manter cada chat no próprio modelo."
   },
   "settings.agentLoop.operations.modelRouting.optInDescription": {
     "defaultMessage": "Usa o modelo de decisão para escolher, em cada solicitação, o modelo menos capaz de GOOSE_MODEL_ROUTING_MODELS no config.yaml que consiga atendê-la. Agentes ACP só são roteados quando a opção abaixo está ativada."

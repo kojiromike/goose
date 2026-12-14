@@ -468,6 +468,92 @@ async fn auto_effort_is_scoped_to_each_turn_and_reused_across_inferences() -> Re
 }
 
 #[tokio::test]
+async fn suggest_only_routing_records_the_pick_but_keeps_the_session_model() -> Result<()> {
+    use std::sync::Arc;
+
+    use oi_kit_providers::api_client::{ApiClient, AuthMethod};
+    use oi_kit_providers::model::ModelConfig;
+    use oi_kit_providers::typesafe::TypeSafeProvider;
+    use serde_json::json;
+    use wiremock::matchers::{method, path};
+    use wiremock::{Mock, MockServer, ResponseTemplate};
+
+    use crate::agents::state_machine::{ModelRoutingOperation, RouteCandidate};
+
+    let snap = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/v1/systemone"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "model": "subq-snap-1.3",
+            "answers": {
+                "model": {
+                    "type": "choice",
+                    "choice": "small-model",
+                    "confidence": 0.55,
+                    "probabilities": {"small-model": 0.55, "big-model": 0.45}
+                }
+            },
+            "usage": {"input_tokens": 12, "output_tokens": 0}
+        })))
+        .expect(2)
+        .mount(&snap)
+        .await;
+
+    let decision_provider = TypeSafeProvider::new(ApiClient::new_with_tls(
+        snap.uri(),
+        AuthMethod::BearerToken("test-key".to_string()),
+        None,
+    )?);
+    let candidates = vec![
+        RouteCandidate {
+            config: ModelConfig::new("small-model").with_context_limit(Some(200_000)),
+            description: "Greetings and short answers.".to_string(),
+        },
+        RouteCandidate {
+            config: ModelConfig::new("session-model").with_context_limit(Some(1_000_000)),
+            description: "Everything else.".to_string(),
+        },
+    ];
+    let (pipeline, api) = test_pipeline().await?;
+    let pipeline = pipeline
+        .with_model_config(ModelConfig::new("session-model").with_context_limit(Some(1_000_000)))
+        .await
+        .record_model_configs()
+        .with_model_routing(Arc::new(
+            ModelRoutingOperation::new(
+                Arc::new(decision_provider),
+                "subq-snap-latest".to_string(),
+                candidates,
+            )
+            .with_suggest_only(true),
+        ));
+    api.on("hello").reply("hi there!");
+    api.on("again").reply("hi again!");
+
+    let result = pipeline.run(["hello", "again"]).await?;
+
+    assert_eq!(
+        pipeline.recorded_models(),
+        vec!["session-model", "session-model"],
+        "a suggestion never switches the model"
+    );
+    let decisions: Vec<_> = result
+        .conversation()
+        .messages()
+        .iter()
+        .filter_map(|message| message.metadata.operation_note("model_routing", "decision"))
+        .cloned()
+        .collect();
+    assert_eq!(decisions.len(), 2);
+    assert_eq!(
+        decisions[1]["model"], "small-model",
+        "an unconfident downgrade is still recorded as the decision model picked it"
+    );
+    assert_eq!(decisions[1]["suggested_only"], true);
+    Ok(())
+}
+
+#[tokio::test]
 async fn model_routing_picks_a_model_per_turn_and_reuses_it_across_inferences() -> Result<()> {
     use std::sync::Arc;
 

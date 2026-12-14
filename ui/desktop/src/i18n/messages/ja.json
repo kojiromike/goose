@@ -2597,6 +2597,12 @@
   "modelsBottomBar.routedTitle": {
     "defaultMessage": "モデルルーティングが直前の応答に {routed} を選びました。チャットのモデルは {model} です。"
   },
+  "modelsBottomBar.suggestedTag": {
+    "defaultMessage": "ルーター: {suggested}"
+  },
+  "modelsBottomBar.suggestedTitle": {
+    "defaultMessage": "モデルルーティングは直前の応答に {suggested} を選ぶはずでした。提案のみのため、応答は {model} で実行されました。"
+  },
   "modelsBottomBar.selectModel": {
     "defaultMessage": "モデルを選択"
   },
@@ -4498,6 +4504,9 @@
   },
   "settings.agentLoop.operations.modelRouting.acp.label": {
     "defaultMessage": "claude-acp などの ACP エージェントもルーティングします。切り替えのたびにプロンプトキャッシュなしでチャットを読み直します。オフにすると、それらのチャットは自分のモデルのままです。"
+  },
+  "settings.agentLoop.operations.modelRouting.suggestOnly.label": {
+    "defaultMessage": "提案のみ: ルーティングが選ぶモデルを、ACP エージェントを含むすべてのチャットで記録・表示しますが、各チャットは自分のモデルのままにします。"
   },
   "settings.agentLoop.operations.modelRouting.optInDescription": {
     "defaultMessage": "判定モデルを使って、リクエストごとに config.yaml の GOOSE_MODEL_ROUTING_MODELS から処理可能な最も軽いモデルを選びます。ACP エージェントは下のオプションがオンのときだけルーティングされます。"

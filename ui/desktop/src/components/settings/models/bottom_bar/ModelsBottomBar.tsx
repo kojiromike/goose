@@ -33,6 +33,7 @@ import type { Message } from '../../../../types/message';
 import type { RecentModel } from '../../../../utils/settings';
 import { addToRecentModels } from '../../../../utils/recentModels';
 import { trackModelChanged } from '../../../../utils/analytics';
+import type { LatestRouting } from '../../../../utils/routedModel';
 import { toastError, toastSuccess } from '../../../../toasts';
 
 const i18n = defineMessages({
@@ -55,6 +56,15 @@ const i18n = defineMessages({
   routedTitle: {
     id: 'modelsBottomBar.routedTitle',
     defaultMessage: 'Model routing picked {routed} for the last reply. The chat model is {model}.',
+  },
+  suggestedTag: {
+    id: 'modelsBottomBar.suggestedTag',
+    defaultMessage: 'router: {suggested}',
+  },
+  suggestedTitle: {
+    id: 'modelsBottomBar.suggestedTitle',
+    defaultMessage:
+      'Model routing would have picked {suggested} for the last reply. It only suggests, so the reply ran on {model}.',
   },
   thinkingEffortTitle: {
     id: 'modelsBottomBar.thinkingEffortTitle',
@@ -128,8 +138,8 @@ interface ModelsBottomBarProps {
   sessionModel?: string | null;
   sessionProvider?: string | null;
   latestInference?: Message['metadata']['inference'] | null;
-  /** The model goose's router picked for the latest reply, when it routed it. */
-  routedModel?: string | null;
+  /** What goose's model routing decided for the latest reply, if anything. */
+  routing?: LatestRouting | null;
   onModelChanged: (override: { model: string; provider: string }) => void;
   /** Keeps a pick for a chat that does not exist yet, instead of saving it as the default. */
   onNextChatModelChange?: (model: Model) => void;
@@ -147,7 +157,7 @@ export default function ModelsBottomBar({
   sessionModel,
   sessionProvider,
   latestInference,
-  routedModel,
+  routing,
   onModelChanged,
   onNextChatModelChange,
   sessionLoaded,
@@ -202,12 +212,15 @@ export default function ModelsBottomBar({
   );
   // The chat model is only the fallback while routing picks each reply's model, so
   // name the model that actually answered.
+  const latestRoutingHere =
+    !isModelLoading && routing && latestInference?.provider === currentProvider ? routing : null;
   const routedLabel =
-    !isModelLoading &&
-    routedModel &&
-    latestInference?.provider === currentProvider &&
-    routedModel !== currentModel
-      ? getModelDisplayName(routedModel)
+    latestRoutingHere?.applied && latestRoutingHere.model !== currentModel
+      ? getModelDisplayName(latestRoutingHere.model)
+      : null;
+  const suggestedLabel =
+    latestRoutingHere && !latestRoutingHere.applied
+      ? getModelDisplayName(latestRoutingHere.model)
       : null;
   const loadingModelLabel = intl.formatMessage(i18n.loadingModel);
   const triggerLabel = isModelLoading ? loadingModelLabel : (routedLabel ?? displayModel);
@@ -442,6 +455,18 @@ export default function ModelsBottomBar({
                 title={triggerTitle}
               >
                 · {intl.formatMessage(i18n.routedTag)}
+              </span>
+            )}
+            {suggestedLabel && (
+              <span
+                data-testid="suggested-model-label"
+                className="ml-1 flex-shrink-0 text-xs text-text-muted"
+                title={intl.formatMessage(i18n.suggestedTitle, {
+                  suggested: suggestedLabel,
+                  model: getModelDisplayName(latestInference?.requestedModel ?? displayModel),
+                })}
+              >
+                · {intl.formatMessage(i18n.suggestedTag, { suggested: suggestedLabel })}
               </span>
             )}
             {effortLabel && (

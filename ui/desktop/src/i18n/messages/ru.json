@@ -2597,6 +2597,12 @@
   "modelsBottomBar.routedTitle": {
     "defaultMessage": "Маршрутизация моделей выбрала {routed} для последнего ответа. Модель чата — {model}."
   },
+  "modelsBottomBar.suggestedTag": {
+    "defaultMessage": "маршрутизатор: {suggested}"
+  },
+  "modelsBottomBar.suggestedTitle": {
+    "defaultMessage": "Маршрутизация моделей выбрала бы {suggested} для последнего ответа. Она только предлагает, поэтому ответ выполнен на {model}."
+  },
   "modelsBottomBar.selectModel": {
     "defaultMessage": "Выбрать модель"
   },
@@ -4498,6 +4504,9 @@
   },
   "settings.agentLoop.operations.modelRouting.acp.label": {
     "defaultMessage": "Маршрутизировать и ACP-агентов, например claude-acp. Каждое переключение заново читает чат без кэша промптов; если выключено, такие чаты остаются на своей модели."
+  },
+  "settings.agentLoop.operations.modelRouting.suggestOnly.label": {
+    "defaultMessage": "Только предлагать: записывать и показывать модель, которую выбрала бы маршрутизация, во всех чатах, включая ACP-агентов, но оставлять каждый чат на его собственной модели."
   },
   "settings.agentLoop.operations.modelRouting.optInDescription": {
     "defaultMessage": "С помощью модели принятия решений выбирает для каждого запроса наименее мощную модель из GOOSE_MODEL_ROUTING_MODELS в config.yaml, способную с ним справиться. ACP-агенты маршрутизируются, только если включён параметр ниже."

@@ -2597,6 +2597,12 @@
   "modelsBottomBar.routedTitle": {
     "defaultMessage": "Định tuyến mô hình đã chọn {routed} cho câu trả lời gần nhất. Mô hình của cuộc trò chuyện là {model}."
   },
+  "modelsBottomBar.suggestedTag": {
+    "defaultMessage": "bộ định tuyến: {suggested}"
+  },
+  "modelsBottomBar.suggestedTitle": {
+    "defaultMessage": "Định tuyến mô hình lẽ ra sẽ chọn {suggested} cho câu trả lời gần nhất. Nó chỉ gợi ý, nên câu trả lời đã chạy trên {model}."
+  },
   "modelsBottomBar.selectModel": {
     "defaultMessage": "Chọn mô hình"
   },
@@ -4498,6 +4504,9 @@
   },
   "settings.agentLoop.operations.modelRouting.acp.label": {
     "defaultMessage": "Định tuyến cả tác tử ACP như claude-acp. Mỗi lần chuyển sẽ đọc lại cuộc trò chuyện mà không có bộ nhớ đệm prompt; khi tắt, các cuộc trò chuyện đó giữ mô hình riêng."
+  },
+  "settings.agentLoop.operations.modelRouting.suggestOnly.label": {
+    "defaultMessage": "Chỉ gợi ý: ghi lại và hiển thị mô hình mà định tuyến sẽ chọn, trong mọi cuộc trò chuyện kể cả tác tử ACP, nhưng giữ mỗi cuộc trò chuyện ở mô hình của nó."
   },
   "settings.agentLoop.operations.modelRouting.optInDescription": {
     "defaultMessage": "Dùng mô hình quyết định để chọn, cho mỗi yêu cầu, mô hình nhẹ nhất trong GOOSE_MODEL_ROUTING_MODELS của config.yaml có thể xử lý yêu cầu đó. Tác tử ACP chỉ được định tuyến khi bật tùy chọn bên dưới."

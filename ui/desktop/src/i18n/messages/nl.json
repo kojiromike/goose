@@ -2597,6 +2597,12 @@
   "modelsBottomBar.routedTitle": {
     "defaultMessage": "Modelroutering koos {routed} voor het laatste antwoord. Het chatmodel is {model}."
   },
+  "modelsBottomBar.suggestedTag": {
+    "defaultMessage": "router: {suggested}"
+  },
+  "modelsBottomBar.suggestedTitle": {
+    "defaultMessage": "Modelroutering zou {suggested} hebben gekozen voor het laatste antwoord. Het doet alleen suggesties, dus het antwoord draaide op {model}."
+  },
   "modelsBottomBar.selectModel": {
     "defaultMessage": "Kies een model"
   },
@@ -4498,6 +4504,9 @@
   },
   "settings.agentLoop.operations.modelRouting.acp.label": {
     "defaultMessage": "Ook ACP-agents zoals claude-acp routeren. Elke wissel leest de chat opnieuw zonder promptcache; uit houdt die chats op hun eigen model."
+  },
+  "settings.agentLoop.operations.modelRouting.suggestOnly.label": {
+    "defaultMessage": "Alleen voorstellen: het model dat routering zou kiezen vastleggen en tonen, in elke chat inclusief ACP-agents, maar elke chat op zijn eigen model houden."
   },
   "settings.agentLoop.operations.modelRouting.optInDescription": {
     "defaultMessage": "Kiest met het beslismodel per verzoek het minst krachtige model uit GOOSE_MODEL_ROUTING_MODELS in config.yaml dat het aankan. ACP-agents worden alleen gerouteerd als de optie hieronder aan staat."

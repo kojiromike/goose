@@ -25,7 +25,7 @@ use crate::agents::state_machine::{
     persist_tool_confirmation_decision, run_goose, AutoEffortOperation, Emitter, GooseEffect,
     ModelRoutingOperation, Operation, RouteCandidate, RouteConfig, StateMachine, DEFAULT_BLOCK_CAP,
     DEFAULT_DOWNGRADE_CONFIDENCE, MODEL_ROUTING_ACP_KEY, MODEL_ROUTING_DOWNGRADE_CONFIDENCE_KEY,
-    MODEL_ROUTING_ENABLED_KEY, MODEL_ROUTING_MODELS_KEY,
+    MODEL_ROUTING_ENABLED_KEY, MODEL_ROUTING_MODELS_KEY, MODEL_ROUTING_SUGGEST_ONLY_KEY,
 };
 use crate::agents::state_machine_builder::{build_state_machine, StateMachineConfig};
 use crate::agents::subagent_handler::ForegroundSubagentRunner;
@@ -306,8 +306,15 @@ fn model_routing_from_config(
                 config
                     .get_param::<f64>(MODEL_ROUTING_DOWNGRADE_CONFIDENCE_KEY)
                     .unwrap_or(DEFAULT_DOWNGRADE_CONFIDENCE),
-            ),
+            )
+            .with_suggest_only(routing_suggests_only(config)),
     ))
+}
+
+fn routing_suggests_only(config: &Config) -> bool {
+    config
+        .get_param::<bool>(MODEL_ROUTING_SUGGEST_ONLY_KEY)
+        .unwrap_or(false)
 }
 
 fn routes_provider(config: &Config, provider: &dyn Provider) -> bool {
@@ -316,6 +323,10 @@ fn routes_provider(config: &Config, provider: &dyn Provider) -> bool {
         .unwrap_or(false)
     {
         return false;
+    }
+    // A suggestion switches nothing, so every provider can be watched.
+    if routing_suggests_only(config) {
+        return true;
     }
     // ACP agents (claude-acp) keep their own session, which switches models in
     // place, so they are routed only on request. This relies on local-build
@@ -341,15 +352,19 @@ fn routed_model_names(
     provider: &dyn Provider,
 ) -> Option<Vec<String>> {
     if let Some(settings) = turn_settings {
-        return settings.model_routing.as_ref().map(|routing| {
-            routing
-                .model_configs()
-                .map(|config| config.model_name)
-                .collect()
-        });
+        return settings
+            .model_routing
+            .as_ref()
+            .filter(|routing| !routing.suggests_only())
+            .map(|routing| {
+                routing
+                    .model_configs()
+                    .map(|config| config.model_name)
+                    .collect()
+            });
     }
     let config = Config::global();
-    if !routes_provider(config, provider) {
+    if routing_suggests_only(config) || !routes_provider(config, provider) {
         return None;
     }
     config

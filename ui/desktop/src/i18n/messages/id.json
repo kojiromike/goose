@@ -2597,6 +2597,12 @@
   "modelsBottomBar.routedTitle": {
     "defaultMessage": "Perutean model memilih {routed} untuk balasan terakhir. Model obrolan adalah {model}."
   },
+  "modelsBottomBar.suggestedTag": {
+    "defaultMessage": "router: {suggested}"
+  },
+  "modelsBottomBar.suggestedTitle": {
+    "defaultMessage": "Perutean model akan memilih {suggested} untuk balasan terakhir. Ini hanya saran, jadi balasan berjalan di {model}."
+  },
   "modelsBottomBar.selectModel": {
     "defaultMessage": "Pilih Model"
   },
@@ -4498,6 +4504,9 @@
   },
   "settings.agentLoop.operations.modelRouting.acp.label": {
     "defaultMessage": "Rutekan juga agen ACP seperti claude-acp. Setiap peralihan membaca ulang obrolan tanpa cache prompt; bila nonaktif, obrolan tersebut tetap memakai modelnya sendiri."
+  },
+  "settings.agentLoop.operations.modelRouting.suggestOnly.label": {
+    "defaultMessage": "Hanya sarankan: catat dan tampilkan model yang akan dipilih perutean, di setiap obrolan termasuk agen ACP, tetapi tetap gunakan model masing-masing obrolan."
   },
   "settings.agentLoop.operations.modelRouting.optInDescription": {
     "defaultMessage": "Menggunakan model keputusan untuk memilih, pada setiap permintaan, model paling sederhana dari GOOSE_MODEL_ROUTING_MODELS di config.yaml yang mampu menanganinya. Agen ACP hanya dirutekan bila opsi di bawah aktif."

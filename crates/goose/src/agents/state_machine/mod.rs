@@ -69,7 +69,7 @@ pub(super) use ops_mcp_prompts::McpPromptOperation;
 pub(super) use ops_model_routing::{
     expected_turn_model, ModelRoutingOperation, RouteCandidate, RouteConfig,
     DEFAULT_DOWNGRADE_CONFIDENCE, MODEL_ROUTING_ACP_KEY, MODEL_ROUTING_DOWNGRADE_CONFIDENCE_KEY,
-    MODEL_ROUTING_ENABLED_KEY, MODEL_ROUTING_MODELS_KEY,
+    MODEL_ROUTING_ENABLED_KEY, MODEL_ROUTING_MODELS_KEY, MODEL_ROUTING_SUGGEST_ONLY_KEY,
 };
 pub(super) use ops_platform_extensions::PlatformExtensionOperation;
 pub(super) use ops_project::ProjectOperation;

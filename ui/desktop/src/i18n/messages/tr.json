@@ -2597,6 +2597,12 @@
   "modelsBottomBar.routedTitle": {
     "defaultMessage": "Model yönlendirme son yanıt için {routed} modelini seçti. Sohbet modeli {model}."
   },
+  "modelsBottomBar.suggestedTag": {
+    "defaultMessage": "yönlendirici: {suggested}"
+  },
+  "modelsBottomBar.suggestedTitle": {
+    "defaultMessage": "Model yönlendirme son yanıt için {suggested} modelini seçerdi. Yalnızca öneri yapar, bu yüzden yanıt {model} üzerinde çalıştı."
+  },
   "modelsBottomBar.selectModel": {
     "defaultMessage": "Modeli Seçin"
   },
@@ -4498,6 +4504,9 @@
   },
   "settings.agentLoop.operations.modelRouting.acp.label": {
     "defaultMessage": "claude-acp gibi ACP ajanlarını da yönlendir. Her geçiş sohbeti istem önbelleği olmadan yeniden okur; kapalıyken bu sohbetler kendi modelinde kalır."
+  },
+  "settings.agentLoop.operations.modelRouting.suggestOnly.label": {
+    "defaultMessage": "Yalnızca öner: yönlendirmenin seçeceği modeli ACP ajanları dahil her sohbette kaydet ve göster, ama her sohbeti kendi modelinde tut."
   },
   "settings.agentLoop.operations.modelRouting.optInDescription": {
     "defaultMessage": "Karar modelini kullanarak her istek için config.yaml içindeki GOOSE_MODEL_ROUTING_MODELS listesinden isteği karşılayabilecek en hafif modeli seçer. ACP ajanları yalnızca aşağıdaki seçenek açıkken yönlendirilir."

@@ -21,6 +21,9 @@ use crate::session::Session;
 pub const MODEL_ROUTING_ENABLED_KEY: &str = "GOOSE_MODEL_ROUTING_ENABLED";
 pub const MODEL_ROUTING_MODELS_KEY: &str = "GOOSE_MODEL_ROUTING_MODELS";
 pub const MODEL_ROUTING_ACP_KEY: &str = "GOOSE_MODEL_ROUTING_ACP";
+/// Records and shows the decision model's pick without switching models, to
+/// judge its picks before trusting them.
+pub const MODEL_ROUTING_SUGGEST_ONLY_KEY: &str = "GOOSE_MODEL_ROUTING_SUGGEST_ONLY";
 pub const MODEL_ROUTING_DOWNGRADE_CONFIDENCE_KEY: &str = "GOOSE_MODEL_ROUTING_DOWNGRADE_CONFIDENCE";
 /// Moving a chat to another model rereads its whole history without prompt-cache
 /// hits, so a cheaper pick only replaces the previous turn's model when the
@@ -61,6 +64,10 @@ struct RoutingDecision {
     decision_model: Option<String>,
     confidence: Option<f64>,
     probabilities: HashMap<String, f64>,
+    /// Recorded for comparison only: the turn ran on the chat's own model, and
+    /// `model` is the decision model's raw pick, with no downgrade hold.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    suggested_only: bool,
 }
 
 pub struct ModelRoutingOperation {
@@ -68,6 +75,7 @@ pub struct ModelRoutingOperation {
     decision_model: String,
     candidates: Vec<RouteCandidate>,
     downgrade_confidence: f64,
+    suggest_only: bool,
 }
 
 impl ModelRoutingOperation {
@@ -81,12 +89,22 @@ impl ModelRoutingOperation {
             decision_model,
             candidates,
             downgrade_confidence: DEFAULT_DOWNGRADE_CONFIDENCE,
+            suggest_only: false,
         }
     }
 
     pub(crate) fn with_downgrade_confidence(mut self, confidence: f64) -> Self {
         self.downgrade_confidence = confidence;
         self
+    }
+
+    pub(crate) fn with_suggest_only(mut self, suggest_only: bool) -> Self {
+        self.suggest_only = suggest_only;
+        self
+    }
+
+    pub(crate) fn suggests_only(&self) -> bool {
+        self.suggest_only
     }
 
     /// Keeps only the routes the provider accepts; `None` when fewer than two remain.
@@ -110,6 +128,7 @@ impl ModelRoutingOperation {
             decision_model: self.decision_model.clone(),
             candidates,
             downgrade_confidence: self.downgrade_confidence,
+            suggest_only: self.suggest_only,
         })
     }
 
@@ -218,6 +237,7 @@ impl ModelRoutingOperation {
             decision_model: Some(response.model),
             confidence: Some(confidence),
             probabilities,
+            suggested_only: false,
         })
     }
 }
@@ -249,7 +269,8 @@ pub(super) fn current_turn_model(conversation: &Conversation) -> Option<String> 
         .metadata
         .operation_note(OPERATION, DECISION)?;
     serde_json::from_value::<RoutingDecision>(decision.clone())
-        .ok()?
+        .ok()
+        .filter(|decision| !decision.suggested_only)?
         .model
 }
 
@@ -282,7 +303,7 @@ impl Operation<Session, GooseEffect> for ModelRoutingOperation {
         }
 
         let eligible = self.eligible(session.reported_context_tokens());
-        let decision = match eligible.as_slice() {
+        let mut decision = match eligible.as_slice() {
             [] => return not_applicable(),
             [only] => RoutingDecision {
                 model: Some(only.config.model_name.clone()),
@@ -291,10 +312,12 @@ impl Operation<Session, GooseEffect> for ModelRoutingOperation {
                 decision_model: None,
                 confidence: None,
                 probabilities: HashMap::new(),
+                suggested_only: false,
             },
             _ => tokio::select! {
                 _ = emit.cancelled() => return not_applicable(),
                 result = self.classify(&request, &eligible) => match result {
+                    Ok(decision) if self.suggest_only => decision,
                     Ok(decision) => self.settle(decision, previous_turn_model(conversation)),
                     Err(error) => {
                         tracing::warn!(%error, "Model routing failed; using the session model");
@@ -308,19 +331,26 @@ impl Operation<Session, GooseEffect> for ModelRoutingOperation {
                             decision_model: None,
                             confidence: None,
                             probabilities: HashMap::new(),
+                            suggested_only: false,
                         }
                     }
                 }
             },
         };
+        decision.suggested_only = self.suggest_only;
         let Some(message_id) = kickoff.id.clone() else {
             return not_applicable();
         };
 
+        let verb = if self.suggest_only {
+            "suggests model"
+        } else {
+            "model"
+        };
         let client_log = decision
             .model
             .as_ref()
-            .map(|model| format!("model {model}"));
+            .map(|model| format!("{verb} {model}"));
         let mut effects = vec![ConversationEffect::SetMessageOperationNote {
             message_id: message_id.clone(),
             operation: self.name().to_string(),
@@ -380,6 +410,7 @@ mod tests {
             decision_model: Some("decision".to_string()),
             confidence: Some(confidence),
             probabilities: HashMap::new(),
+            suggested_only: false,
         }
     }
 

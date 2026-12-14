@@ -2597,6 +2597,12 @@
   "modelsBottomBar.routedTitle": {
     "defaultMessage": "Das Modell-Routing hat {routed} für die letzte Antwort gewählt. Das Chat-Modell ist {model}."
   },
+  "modelsBottomBar.suggestedTag": {
+    "defaultMessage": "Router: {suggested}"
+  },
+  "modelsBottomBar.suggestedTitle": {
+    "defaultMessage": "Das Modell-Routing hätte {suggested} für die letzte Antwort gewählt. Es macht nur Vorschläge, daher lief die Antwort auf {model}."
+  },
   "modelsBottomBar.selectModel": {
     "defaultMessage": "Modell auswählen"
   },
@@ -4498,6 +4504,9 @@
   },
   "settings.agentLoop.operations.modelRouting.acp.label": {
     "defaultMessage": "Auch ACP-Agenten wie claude-acp routen. Jeder Wechsel liest den Chat ohne Prompt-Caching neu; aus lässt diese Chats bei ihrem eigenen Modell."
+  },
+  "settings.agentLoop.operations.modelRouting.suggestOnly.label": {
+    "defaultMessage": "Nur vorschlagen: das Modell, das das Routing wählen würde, in jedem Chat (auch bei ACP-Agenten) aufzeichnen und anzeigen, aber jeden Chat bei seinem eigenen Modell lassen."
   },
   "settings.agentLoop.operations.modelRouting.optInDescription": {
     "defaultMessage": "Wählt mit dem Entscheidungsmodell für jede Anfrage das am wenigsten leistungsfähige Modell aus GOOSE_MODEL_ROUTING_MODELS in config.yaml, das sie bewältigen kann. ACP-Agenten werden nur geroutet, wenn die Option unten aktiviert ist."
