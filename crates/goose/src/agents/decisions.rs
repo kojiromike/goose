@@ -15,6 +15,15 @@ pub(crate) const DECISION_MODEL_KEY: &str = "GOOSE_DECISION_MODEL";
 /// Points the vendor's System One API somewhere else, such as a self-hosted
 /// or test deployment.
 pub(crate) const DECISION_HOST_KEY: &str = "GOOSE_DECISION_HOST";
+/// Records and shows what model routing and automatic effort would pick without
+/// applying it, to judge the decision model before trusting it.
+pub(crate) const DECISION_SUGGEST_ONLY_KEY: &str = "GOOSE_DECISION_SUGGEST_ONLY";
+
+pub(crate) fn decisions_suggest_only(config: &Config) -> bool {
+    config
+        .get_param::<bool>(DECISION_SUGGEST_ONLY_KEY)
+        .unwrap_or(false)
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum DecisionVendor {

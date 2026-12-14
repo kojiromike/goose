@@ -25,6 +25,9 @@ struct EffortDecision {
     model: Option<String>,
     confidence: Option<f64>,
     probabilities: HashMap<String, f64>,
+    /// Recorded for comparison only: the turn ran at the chat's own effort.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    suggested_only: bool,
 }
 
 impl EffortDecision {
@@ -34,6 +37,7 @@ impl EffortDecision {
             model: None,
             confidence: None,
             probabilities: HashMap::new(),
+            suggested_only: false,
         }
     }
 }
@@ -42,6 +46,7 @@ pub struct AutoEffortOperation {
     provider: Arc<dyn DecisionProvider>,
     model: String,
     efforts: Vec<ThinkingEffort>,
+    suggest_only: bool,
 }
 
 impl AutoEffortOperation {
@@ -54,7 +59,13 @@ impl AutoEffortOperation {
             provider,
             model,
             efforts,
+            suggest_only: false,
         }
+    }
+
+    pub(crate) fn with_suggest_only(mut self, suggest_only: bool) -> Self {
+        self.suggest_only = suggest_only;
+        self
     }
 
     async fn classify(&self, request: &str) -> Result<EffortDecision> {
@@ -124,6 +135,7 @@ impl AutoEffortOperation {
             model: Some(response.model),
             confidence: Some(confidence),
             probabilities,
+            suggested_only: false,
         })
     }
 }
@@ -156,7 +168,8 @@ pub(super) fn current_turn_effort(conversation: &Conversation) -> Option<Thinkin
         .metadata
         .operation_note(OPERATION, DECISION)?;
     serde_json::from_value::<EffortDecision>(decision.clone())
-        .ok()?
+        .ok()
+        .filter(|decision| !decision.suggested_only)?
         .effort
 }
 
@@ -188,7 +201,7 @@ impl Operation<Session, GooseEffect> for AutoEffortOperation {
             return not_applicable();
         }
 
-        let decision = tokio::select! {
+        let mut decision = tokio::select! {
             _ = emit.cancelled() => return not_applicable(),
             result = self.classify(&request) => match result {
                 Ok(decision) => decision,
@@ -198,12 +211,18 @@ impl Operation<Session, GooseEffect> for AutoEffortOperation {
                 }
             }
         };
+        decision.suggested_only = self.suggest_only;
         let Some(message_id) = kickoff.id.clone() else {
             return not_applicable();
         };
 
         let mut effects = Vec::new();
-        let client_log = decision.effort.map(|effort| format!("thinking {effort}"));
+        let verb = if self.suggest_only {
+            "suggests thinking"
+        } else {
+            "thinking"
+        };
+        let client_log = decision.effort.map(|effort| format!("{verb} {effort}"));
         effects.push(
             ConversationEffect::SetMessageOperationNote {
                 message_id: message_id.clone(),

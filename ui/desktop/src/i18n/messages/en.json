@@ -2604,7 +2604,7 @@
     "defaultMessage": "router: {suggested}"
   },
   "modelsBottomBar.suggestedTitle": {
-    "defaultMessage": "Model routing would have picked {suggested} for the last reply. It only suggests, so the reply ran on {model}."
+    "defaultMessage": "The decision model would have picked {suggested} for the last reply. It only suggests, so the reply ran on {model}."
   },
   "modelsBottomBar.thinkingEffortTitle": {
     "defaultMessage": "Thinking effort: {effort}"
@@ -4481,6 +4481,9 @@
   "settings.agentLoop.operations.decisionModel.subqApiKey.label": {
     "defaultMessage": "SubQ API key"
   },
+  "settings.agentLoop.operations.decisionModel.suggestOnly.label": {
+    "defaultMessage": "Suggest only: record and show the model and thinking effort the decision model would pick, in every chat including ACP agents, but keep each chat on its own model and effort."
+  },
   "settings.agentLoop.operations.decisionModel.title": {
     "defaultMessage": "Decision model"
   },
@@ -4513,9 +4516,6 @@
   },
   "settings.agentLoop.operations.modelRouting.optInDescription": {
     "defaultMessage": "Uses the decision model to pick, for each request, the least capable model from GOOSE_MODEL_ROUTING_MODELS in config.yaml that can handle it. ACP agents are routed only when the option below is on."
-  },
-  "settings.agentLoop.operations.modelRouting.suggestOnly.label": {
-    "defaultMessage": "Suggest only: record and show the model routing would pick, in every chat including ACP agents, but keep each chat on its own model."
   },
   "settings.agentLoop.operations.modelRouting.title": {
     "defaultMessage": "Model routing"

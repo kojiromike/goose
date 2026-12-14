@@ -33,7 +33,7 @@ import type { Message } from '../../../../types/message';
 import type { RecentModel } from '../../../../utils/settings';
 import { addToRecentModels } from '../../../../utils/recentModels';
 import { trackModelChanged } from '../../../../utils/analytics';
-import type { LatestRouting } from '../../../../utils/routedModel';
+import type { LatestDecisions } from '../../../../utils/routedModel';
 import { toastError, toastSuccess } from '../../../../toasts';
 
 const i18n = defineMessages({
@@ -64,7 +64,7 @@ const i18n = defineMessages({
   suggestedTitle: {
     id: 'modelsBottomBar.suggestedTitle',
     defaultMessage:
-      'Model routing would have picked {suggested} for the last reply. It only suggests, so the reply ran on {model}.',
+      'The decision model would have picked {suggested} for the last reply. It only suggests, so the reply ran on {model}.',
   },
   thinkingEffortTitle: {
     id: 'modelsBottomBar.thinkingEffortTitle',
@@ -138,8 +138,8 @@ interface ModelsBottomBarProps {
   sessionModel?: string | null;
   sessionProvider?: string | null;
   latestInference?: Message['metadata']['inference'] | null;
-  /** What goose's model routing decided for the latest reply, if anything. */
-  routing?: LatestRouting | null;
+  /** What goose's decision model decided for the latest reply, if anything. */
+  decisions?: LatestDecisions | null;
   onModelChanged: (override: { model: string; provider: string }) => void;
   /** Keeps a pick for a chat that does not exist yet, instead of saving it as the default. */
   onNextChatModelChange?: (model: Model) => void;
@@ -157,7 +157,7 @@ export default function ModelsBottomBar({
   sessionModel,
   sessionProvider,
   latestInference,
-  routing,
+  decisions,
   onModelChanged,
   onNextChatModelChange,
   sessionLoaded,
@@ -212,16 +212,22 @@ export default function ModelsBottomBar({
   );
   // The chat model is only the fallback while routing picks each reply's model, so
   // name the model that actually answered.
-  const latestRoutingHere =
-    !isModelLoading && routing && latestInference?.provider === currentProvider ? routing : null;
+  const decisionsHere =
+    !isModelLoading && decisions && latestInference?.provider === currentProvider
+      ? decisions
+      : null;
+  const decidedModel = decisionsHere?.model;
   const routedLabel =
-    latestRoutingHere?.applied && latestRoutingHere.model !== currentModel
-      ? getModelDisplayName(latestRoutingHere.model)
+    decidedModel?.applied && decidedModel.name !== currentModel
+      ? getModelDisplayName(decidedModel.name)
       : null;
   const suggestedLabel =
-    latestRoutingHere && !latestRoutingHere.applied
-      ? getModelDisplayName(latestRoutingHere.model)
-      : null;
+    [
+      decidedModel && !decidedModel.applied ? getModelDisplayName(decidedModel.name) : null,
+      decisionsHere?.suggestedEffort,
+    ]
+      .filter(Boolean)
+      .join(', ') || null;
   const loadingModelLabel = intl.formatMessage(i18n.loadingModel);
   const triggerLabel = isModelLoading ? loadingModelLabel : (routedLabel ?? displayModel);
   const triggerProvider =
@@ -459,11 +465,16 @@ export default function ModelsBottomBar({
             )}
             {suggestedLabel && (
               <span
-                data-testid="suggested-model-label"
+                data-testid="decision-suggestion-label"
                 className="ml-1 flex-shrink-0 text-xs text-text-muted"
                 title={intl.formatMessage(i18n.suggestedTitle, {
                   suggested: suggestedLabel,
-                  model: getModelDisplayName(latestInference?.requestedModel ?? displayModel),
+                  model: [
+                    getModelDisplayName(latestInference?.requestedModel ?? displayModel),
+                    effortLabel,
+                  ]
+                    .filter(Boolean)
+                    .join(', '),
                 })}
               >
                 · {intl.formatMessage(i18n.suggestedTag, { suggested: suggestedLabel })}

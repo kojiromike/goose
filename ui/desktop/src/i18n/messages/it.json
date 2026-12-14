@@ -2601,7 +2601,10 @@
     "defaultMessage": "router: {suggested}"
   },
   "modelsBottomBar.suggestedTitle": {
-    "defaultMessage": "Il routing dei modelli avrebbe scelto {suggested} per l’ultima risposta. Si limita a suggerire, quindi la risposta è stata eseguita su {model}."
+    "defaultMessage": "Il modello decisionale avrebbe scelto {suggested} per l’ultima risposta. Si limita a suggerire, quindi la risposta è stata eseguita su {model}."
+  },
+  "modelsBottomBar.thinkingEffortTitle": {
+    "defaultMessage": "Sforzo di ragionamento: {effort}"
   },
   "modelsBottomBar.selectModel": {
     "defaultMessage": "Seleziona modello"
@@ -4436,6 +4439,9 @@
   "settings.agentLoop.operations.auto.placeholder": {
     "defaultMessage": "Automatico"
   },
+  "settings.agentLoop.operations.autoEffort.acp.label": {
+    "defaultMessage": "Scegli lo sforzo anche per gli agenti ACP come claude-acp, tra i livelli offerti dall’agente. Disattivato lascia quelle chat sul proprio sforzo."
+  },
   "settings.agentLoop.operations.autoEffort.apiKey.configured": {
     "defaultMessage": "Configurata"
   },
@@ -4475,6 +4481,9 @@
   "settings.agentLoop.operations.decisionModel.subqApiKey.label": {
     "defaultMessage": "Chiave API SubQ"
   },
+  "settings.agentLoop.operations.decisionModel.suggestOnly.label": {
+    "defaultMessage": "Solo suggerimenti: registra e mostra il modello e lo sforzo di ragionamento che sceglierebbe il modello decisionale, in ogni chat compresi gli agenti ACP, ma lascia ogni chat sul proprio modello e sforzo."
+  },
   "settings.agentLoop.operations.decisionModel.title": {
     "defaultMessage": "Modello decisionale"
   },
@@ -4504,9 +4513,6 @@
   },
   "settings.agentLoop.operations.modelRouting.acp.label": {
     "defaultMessage": "Instrada anche gli agenti ACP come claude-acp. Ogni cambio rilegge la chat senza cache dei prompt; se disattivato, quelle chat restano sul proprio modello."
-  },
-  "settings.agentLoop.operations.modelRouting.suggestOnly.label": {
-    "defaultMessage": "Solo suggerimenti: registra e mostra il modello che il routing sceglierebbe, in ogni chat compresi gli agenti ACP, ma lascia ogni chat sul proprio modello."
   },
   "settings.agentLoop.operations.modelRouting.optInDescription": {
     "defaultMessage": "Usa il modello decisionale per scegliere, per ogni richiesta, il modello meno potente in GOOSE_MODEL_ROUTING_MODELS di config.yaml in grado di gestirla. Gli agenti ACP vengono instradati solo se l'opzione qui sotto è attiva."

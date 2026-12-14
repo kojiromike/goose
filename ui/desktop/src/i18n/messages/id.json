@@ -2601,7 +2601,10 @@
     "defaultMessage": "router: {suggested}"
   },
   "modelsBottomBar.suggestedTitle": {
-    "defaultMessage": "Perutean model akan memilih {suggested} untuk balasan terakhir. Ini hanya saran, jadi balasan berjalan di {model}."
+    "defaultMessage": "Model keputusan akan memilih {suggested} untuk balasan terakhir. Ini hanya saran, jadi balasan berjalan di {model}."
+  },
+  "modelsBottomBar.thinkingEffortTitle": {
+    "defaultMessage": "Upaya berpikir: {effort}"
   },
   "modelsBottomBar.selectModel": {
     "defaultMessage": "Pilih Model"
@@ -4436,6 +4439,9 @@
   "settings.agentLoop.operations.auto.placeholder": {
     "defaultMessage": "Otomatis"
   },
+  "settings.agentLoop.operations.autoEffort.acp.label": {
+    "defaultMessage": "Pilih juga upaya untuk agen ACP seperti claude-acp, dari level yang ditawarkan agen. Nonaktif membuat obrolan itu tetap pada upayanya sendiri."
+  },
   "settings.agentLoop.operations.autoEffort.apiKey.configured": {
     "defaultMessage": "Terkonfigurasi"
   },
@@ -4475,6 +4481,9 @@
   "settings.agentLoop.operations.decisionModel.subqApiKey.label": {
     "defaultMessage": "Kunci API SubQ"
   },
+  "settings.agentLoop.operations.decisionModel.suggestOnly.label": {
+    "defaultMessage": "Hanya sarankan: catat dan tampilkan model dan upaya berpikir yang akan dipilih model keputusan, di setiap obrolan termasuk agen ACP, tetapi tetap gunakan model dan upaya masing-masing obrolan."
+  },
   "settings.agentLoop.operations.decisionModel.title": {
     "defaultMessage": "Model keputusan"
   },
@@ -4504,9 +4513,6 @@
   },
   "settings.agentLoop.operations.modelRouting.acp.label": {
     "defaultMessage": "Rutekan juga agen ACP seperti claude-acp. Setiap peralihan membaca ulang obrolan tanpa cache prompt; bila nonaktif, obrolan tersebut tetap memakai modelnya sendiri."
-  },
-  "settings.agentLoop.operations.modelRouting.suggestOnly.label": {
-    "defaultMessage": "Hanya sarankan: catat dan tampilkan model yang akan dipilih perutean, di setiap obrolan termasuk agen ACP, tetapi tetap gunakan model masing-masing obrolan."
   },
   "settings.agentLoop.operations.modelRouting.optInDescription": {
     "defaultMessage": "Menggunakan model keputusan untuk memilih, pada setiap permintaan, model paling sederhana dari GOOSE_MODEL_ROUTING_MODELS di config.yaml yang mampu menanganinya. Agen ACP hanya dirutekan bila opsi di bawah aktif."

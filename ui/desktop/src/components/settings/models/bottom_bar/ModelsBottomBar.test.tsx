@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, render, type RenderOptions, screen, waitFor } from '@testing-library/react';
 import ModelsBottomBar from './ModelsBottomBar';
+import type { LatestDecisions } from '../../../../utils/routedModel';
 import { IntlTestWrapper } from '../../../../i18n/test-utils';
 
 const renderWithIntl = (ui: React.ReactElement, options?: RenderOptions) =>
@@ -200,7 +201,7 @@ describe('ModelsBottomBar', () => {
     expect(screen.getByTestId('thinking-effort-label')).toHaveTextContent('Extra high');
   });
 
-  const routedBar = (routing: { model: string; applied: boolean } | null) => (
+  const decidedBar = (decisions: LatestDecisions | null) => (
     <ModelsBottomBar
       sessionId="session-123"
       dropdownRef={createDropdownRef()}
@@ -209,9 +210,9 @@ describe('ModelsBottomBar', () => {
       sessionProvider="session-provider"
       latestInference={{
         provider: 'session-provider',
-        requestedModel: routing?.applied ? routing.model : 'session-model',
+        requestedModel: decisions?.model?.applied ? decisions.model.name : 'session-model',
       }}
-      routing={routing}
+      decisions={decisions}
       onModelChanged={mockOnModelChanged}
       sessionLoaded={true}
       disabled={false}
@@ -219,25 +220,35 @@ describe('ModelsBottomBar', () => {
   );
 
   it('names the routed model when routing picked another one for the last reply', () => {
-    const { rerender } = renderWithIntl(routedBar({ model: 'small-model', applied: true }));
+    const { rerender } = renderWithIntl(
+      decidedBar({ model: { name: 'small-model', applied: true }, suggestedEffort: null })
+    );
 
     expect(screen.getByText('Display small-model')).toBeInTheDocument();
     expect(screen.getByTestId('routed-model-label')).toHaveTextContent('routed');
 
-    rerender(<IntlTestWrapper>{routedBar(null)}</IntlTestWrapper>);
+    rerender(<IntlTestWrapper>{decidedBar(null)}</IntlTestWrapper>);
 
     expect(screen.queryByTestId('routed-model-label')).not.toBeInTheDocument();
     expect(screen.getByText('session-model')).toBeInTheDocument();
   });
 
-  it('shows a suggested model beside the chat model without replacing it', () => {
-    renderWithIntl(routedBar({ model: 'small-model', applied: false }));
+  it('shows suggested model and effort beside the chat model without replacing it', () => {
+    const { rerender } = renderWithIntl(
+      decidedBar({ model: { name: 'small-model', applied: false }, suggestedEffort: 'low' })
+    );
 
     expect(screen.getByText('session-model')).toBeInTheDocument();
-    expect(screen.getByTestId('suggested-model-label')).toHaveTextContent(
-      'router: Display small-model'
+    expect(screen.getByTestId('decision-suggestion-label')).toHaveTextContent(
+      'router: Display small-model, low'
     );
     expect(screen.queryByTestId('routed-model-label')).not.toBeInTheDocument();
+
+    rerender(
+      <IntlTestWrapper>{decidedBar({ model: null, suggestedEffort: 'max' })}</IntlTestWrapper>
+    );
+
+    expect(screen.getByTestId('decision-suggestion-label')).toHaveTextContent('router: max');
   });
 
   it('hides the thinking effort when it is off or unknown', () => {

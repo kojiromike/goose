@@ -2601,7 +2601,10 @@
     "defaultMessage": "라우터: {suggested}"
   },
   "modelsBottomBar.suggestedTitle": {
-    "defaultMessage": "모델 라우팅이라면 마지막 응답에 {suggested}을(를) 선택했을 것입니다. 제안만 하므로 응답은 {model}에서 실행되었습니다."
+    "defaultMessage": "결정 모델이라면 마지막 응답에 {suggested}을(를) 선택했을 것입니다. 제안만 하므로 응답은 {model}에서 실행되었습니다."
+  },
+  "modelsBottomBar.thinkingEffortTitle": {
+    "defaultMessage": "사고 수준: {effort}"
   },
   "modelsBottomBar.selectModel": {
     "defaultMessage": "모델 선택"
@@ -4436,6 +4439,9 @@
   "settings.agentLoop.operations.auto.placeholder": {
     "defaultMessage": "자동"
   },
+  "settings.agentLoop.operations.autoEffort.acp.label": {
+    "defaultMessage": "claude-acp 같은 ACP 에이전트에도 에이전트가 제공하는 수준 중에서 사고 수준을 선택합니다. 끄면 해당 채팅은 자체 수준을 유지합니다."
+  },
   "settings.agentLoop.operations.autoEffort.apiKey.configured": {
     "defaultMessage": "구성됨"
   },
@@ -4475,6 +4481,9 @@
   "settings.agentLoop.operations.decisionModel.subqApiKey.label": {
     "defaultMessage": "SubQ API 키"
   },
+  "settings.agentLoop.operations.decisionModel.suggestOnly.label": {
+    "defaultMessage": "제안만: 결정 모델이 선택할 모델과 사고 수준을 ACP 에이전트를 포함한 모든 채팅에서 기록하고 표시하되, 각 채팅은 자체 모델과 사고 수준을 유지합니다."
+  },
   "settings.agentLoop.operations.decisionModel.title": {
     "defaultMessage": "결정 모델"
   },
@@ -4504,9 +4513,6 @@
   },
   "settings.agentLoop.operations.modelRouting.acp.label": {
     "defaultMessage": "claude-acp 같은 ACP 에이전트도 라우팅합니다. 전환할 때마다 프롬프트 캐시 없이 채팅을 다시 읽으며, 끄면 해당 채팅은 자체 모델을 유지합니다."
-  },
-  "settings.agentLoop.operations.modelRouting.suggestOnly.label": {
-    "defaultMessage": "제안만: 라우팅이 선택할 모델을 ACP 에이전트를 포함한 모든 채팅에서 기록하고 표시하되, 각 채팅은 자체 모델을 유지합니다."
   },
   "settings.agentLoop.operations.modelRouting.optInDescription": {
     "defaultMessage": "결정 모델을 사용해 요청마다 config.yaml의 GOOSE_MODEL_ROUTING_MODELS 중 처리할 수 있는 가장 가벼운 모델을 고릅니다. ACP 에이전트는 아래 옵션이 켜져 있을 때만 라우팅됩니다."

@@ -49,7 +49,7 @@ import { isAcpRecovering, subscribeToAcpRecovery } from '../acp/acpConnection';
 import type { LiveVoiceAvailabilityResponse_unstable } from '@aaif/goose-acp-client';
 import { acpGetLiveVoiceAvailability } from '../acp/liveVoice';
 import type { LiveVoiceController } from '../liveVoice/useLiveVoice';
-import { latestRouting } from '../utils/routedModel';
+import { latestDecisions } from '../utils/routedModel';
 
 const NEW_LIVE_VOICE_GREETING = 'Hello! What can I help you with?';
 
@@ -388,7 +388,7 @@ export default function BaseChat({
     }
     return null;
   }, [messages]);
-  const routing = useMemo(() => latestRouting(messages), [messages]);
+  const decisions = useMemo(() => latestDecisions(messages), [messages]);
 
   // Track if this is the initial render for session resuming
   const initialRenderRef = useRef(true);
@@ -736,7 +736,7 @@ export default function BaseChat({
               workingDir={session?.working_dir}
               onWorkingDirChange={handleWorkingDirChange}
               latestInference={latestInference}
-              routing={routing}
+              decisions={decisions}
               thinkingEffort={thinkingEffort}
               liveVoice={{
                 availability: liveVoiceAvailability,

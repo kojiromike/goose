@@ -25,7 +25,7 @@ use crate::agents::state_machine::{
     persist_tool_confirmation_decision, run_goose, AutoEffortOperation, Emitter, GooseEffect,
     ModelRoutingOperation, Operation, RouteCandidate, RouteConfig, StateMachine, DEFAULT_BLOCK_CAP,
     DEFAULT_DOWNGRADE_CONFIDENCE, MODEL_ROUTING_ACP_KEY, MODEL_ROUTING_DOWNGRADE_CONFIDENCE_KEY,
-    MODEL_ROUTING_ENABLED_KEY, MODEL_ROUTING_MODELS_KEY, MODEL_ROUTING_SUGGEST_ONLY_KEY,
+    MODEL_ROUTING_ENABLED_KEY, MODEL_ROUTING_MODELS_KEY,
 };
 use crate::agents::state_machine_builder::{build_state_machine, StateMachineConfig};
 use crate::agents::subagent_handler::ForegroundSubagentRunner;
@@ -218,13 +218,16 @@ fn auto_effort_from_config(
         return None;
     }
 
+    // A suggestion changes nothing, so ACP agents can be watched without opting in.
+    let suggest_only = crate::agents::decisions::decisions_suggest_only(config);
     let efforts = available_auto_efforts(
         provider.get_name(),
         model_config,
         provider.thinking_effort_support(),
-        config
-            .get_param::<bool>(AUTO_EFFORT_ACP_KEY)
-            .unwrap_or(false),
+        suggest_only
+            || config
+                .get_param::<bool>(AUTO_EFFORT_ACP_KEY)
+                .unwrap_or(false),
     );
     if efforts.is_empty() {
         return None;
@@ -237,11 +240,10 @@ fn auto_effort_from_config(
             return None;
         }
     };
-    Some(Arc::new(AutoEffortOperation::new(
-        backend.provider,
-        backend.model,
-        efforts,
-    )))
+    Some(Arc::new(
+        AutoEffortOperation::new(backend.provider, backend.model, efforts)
+            .with_suggest_only(suggest_only),
+    ))
 }
 
 fn model_routing_from_config(
@@ -312,9 +314,7 @@ fn model_routing_from_config(
 }
 
 fn routing_suggests_only(config: &Config) -> bool {
-    config
-        .get_param::<bool>(MODEL_ROUTING_SUGGEST_ONLY_KEY)
-        .unwrap_or(false)
+    crate::agents::decisions::decisions_suggest_only(config)
 }
 
 fn routes_provider(config: &Config, provider: &dyn Provider) -> bool {

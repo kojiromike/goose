@@ -36,6 +36,11 @@ const i18n = defineMessages({
     defaultMessage:
       'The fast classifier that automatic thinking effort and model routing consult before each request. Request text is sent to the vendor you choose; skill and recipe slash commands include their expanded local instructions.',
   },
+  decisionSuggestOnlyLabel: {
+    id: 'settings.agentLoop.operations.decisionModel.suggestOnly.label',
+    defaultMessage:
+      'Suggest only: record and show the model and thinking effort the decision model would pick, in every chat including ACP agents, but keep each chat on its own model and effort.',
+  },
   decisionVendorLabel: {
     id: 'settings.agentLoop.operations.decisionModel.vendor.label',
     defaultMessage: 'Vendor',
@@ -65,11 +70,6 @@ const i18n = defineMessages({
     id: 'settings.agentLoop.operations.modelRouting.acp.label',
     defaultMessage:
       'Also route ACP agents such as claude-acp. Each switch rereads the chat without prompt caching; off keeps those chats on their own model.',
-  },
-  modelRoutingSuggestOnlyLabel: {
-    id: 'settings.agentLoop.operations.modelRouting.suggestOnly.label',
-    defaultMessage:
-      'Suggest only: record and show the model routing would pick, in every chat including ACP agents, but keep each chat on its own model.',
   },
   autoEffortAcpLabel: {
     id: 'settings.agentLoop.operations.autoEffort.acp.label',
@@ -295,7 +295,7 @@ export default function AgentLoopSettings() {
   const [autoEffortEnabled, setAutoEffortEnabled] = useState(false);
   const [modelRoutingEnabled, setModelRoutingEnabled] = useState(false);
   const [acpRoutingEnabled, setAcpRoutingEnabled] = useState(false);
-  const [routingSuggestOnly, setRoutingSuggestOnly] = useState(false);
+  const [decisionSuggestOnly, setDecisionSuggestOnly] = useState(false);
   const [acpAutoEffortEnabled, setAcpAutoEffortEnabled] = useState(false);
   const [decisionVendor, setDecisionVendor] = useState<DecisionVendor>('typesafe');
   const [decisionApiKey, setDecisionApiKey] = useState('');
@@ -328,7 +328,7 @@ export default function AgentLoopSettings() {
       read('GOOSE_DECISION_PROVIDER', false),
       read('GOOSE_MODEL_ROUTING_ACP', false),
       read('GOOSE_AUTO_EFFORT_ACP', false),
-      read('GOOSE_MODEL_ROUTING_SUGGEST_ONLY', false),
+      read('GOOSE_DECISION_SUGGEST_ONLY', false),
     ]).then(
       ([
         maxTurns,
@@ -355,7 +355,7 @@ export default function AgentLoopSettings() {
         setAutoEffortEnabled(typeof autoEffort === 'boolean' ? autoEffort : false);
         setModelRoutingEnabled(modelRouting === true);
         setAcpRoutingEnabled(acpRouting === true);
-        setRoutingSuggestOnly(suggestOnly === true);
+        setDecisionSuggestOnly(suggestOnly === true);
         setAcpAutoEffortEnabled(acpAutoEffort === true);
         setDecisionVendor(vendor === 'subq' ? 'subq' : 'typesafe');
         setConfiguredVendorKeys({
@@ -436,9 +436,9 @@ export default function AgentLoopSettings() {
     await upsert('GOOSE_MODEL_ROUTING_ACP', checked, false);
   };
 
-  const handleRoutingSuggestOnlyToggle = async (checked: boolean) => {
-    setRoutingSuggestOnly(checked);
-    await upsert('GOOSE_MODEL_ROUTING_SUGGEST_ONLY', checked, false);
+  const handleDecisionSuggestOnlyToggle = async (checked: boolean) => {
+    setDecisionSuggestOnly(checked);
+    await upsert('GOOSE_DECISION_SUGGEST_ONLY', checked, false);
   };
 
   const handleDecisionVendorChange = async (vendor: DecisionVendor) => {
@@ -515,28 +515,16 @@ export default function AgentLoopSettings() {
             enabled={modelRoutingEnabled}
             onEnabledChange={handleModelRoutingToggle}
           >
-            <div className="flex flex-col gap-2">
-              <label className="flex items-center gap-2 text-xs text-text-secondary">
-                <input
-                  type="checkbox"
-                  checked={acpRoutingEnabled}
-                  disabled={!modelRoutingEnabled}
-                  onChange={(event) => handleAcpRoutingToggle(event.target.checked)}
-                  className="h-4 w-4 cursor-pointer rounded border-border-primary accent-bgApp"
-                />
-                <span>{intl.formatMessage(i18n.modelRoutingAcpLabel)}</span>
-              </label>
-              <label className="flex items-center gap-2 text-xs text-text-secondary">
-                <input
-                  type="checkbox"
-                  checked={routingSuggestOnly}
-                  disabled={!modelRoutingEnabled}
-                  onChange={(event) => handleRoutingSuggestOnlyToggle(event.target.checked)}
-                  className="h-4 w-4 cursor-pointer rounded border-border-primary accent-bgApp"
-                />
-                <span>{intl.formatMessage(i18n.modelRoutingSuggestOnlyLabel)}</span>
-              </label>
-            </div>
+            <label className="flex items-center gap-2 text-xs text-text-secondary">
+              <input
+                type="checkbox"
+                checked={acpRoutingEnabled}
+                disabled={!modelRoutingEnabled}
+                onChange={(event) => handleAcpRoutingToggle(event.target.checked)}
+                className="h-4 w-4 cursor-pointer rounded border-border-primary accent-bgApp"
+              />
+              <span>{intl.formatMessage(i18n.modelRoutingAcpLabel)}</span>
+            </label>
           </OperationRow>
 
           <OperationRow
@@ -596,6 +584,16 @@ export default function AgentLoopSettings() {
                   </Button>
                 )}
               </div>
+              <label className="flex items-center gap-2 text-xs text-text-secondary">
+                <input
+                  type="checkbox"
+                  checked={decisionSuggestOnly}
+                  disabled={!decisionModelInUse}
+                  onChange={(event) => handleDecisionSuggestOnlyToggle(event.target.checked)}
+                  className="h-4 w-4 cursor-pointer rounded border-border-primary accent-bgApp"
+                />
+                <span>{intl.formatMessage(i18n.decisionSuggestOnlyLabel)}</span>
+              </label>
             </div>
           </OperationRow>
 

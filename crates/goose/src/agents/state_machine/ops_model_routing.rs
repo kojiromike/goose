@@ -21,9 +21,6 @@ use crate::session::Session;
 pub const MODEL_ROUTING_ENABLED_KEY: &str = "GOOSE_MODEL_ROUTING_ENABLED";
 pub const MODEL_ROUTING_MODELS_KEY: &str = "GOOSE_MODEL_ROUTING_MODELS";
 pub const MODEL_ROUTING_ACP_KEY: &str = "GOOSE_MODEL_ROUTING_ACP";
-/// Records and shows the decision model's pick without switching models, to
-/// judge its picks before trusting them.
-pub const MODEL_ROUTING_SUGGEST_ONLY_KEY: &str = "GOOSE_MODEL_ROUTING_SUGGEST_ONLY";
 pub const MODEL_ROUTING_DOWNGRADE_CONFIDENCE_KEY: &str = "GOOSE_MODEL_ROUTING_DOWNGRADE_CONFIDENCE";
 /// Moving a chat to another model rereads its whole history without prompt-cache
 /// hits, so a cheaper pick only replaces the previous turn's model when the

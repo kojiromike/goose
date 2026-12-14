@@ -2601,7 +2601,10 @@
     "defaultMessage": "маршрутизатор: {suggested}"
   },
   "modelsBottomBar.suggestedTitle": {
-    "defaultMessage": "Маршрутизация моделей выбрала бы {suggested} для последнего ответа. Она только предлагает, поэтому ответ выполнен на {model}."
+    "defaultMessage": "Модель принятия решений выбрала бы {suggested} для последнего ответа. Она только предлагает, поэтому ответ выполнялся на {model}."
+  },
+  "modelsBottomBar.thinkingEffortTitle": {
+    "defaultMessage": "Уровень размышления: {effort}"
   },
   "modelsBottomBar.selectModel": {
     "defaultMessage": "Выбрать модель"
@@ -4436,6 +4439,9 @@
   "settings.agentLoop.operations.auto.placeholder": {
     "defaultMessage": "Автоматически"
   },
+  "settings.agentLoop.operations.autoEffort.acp.label": {
+    "defaultMessage": "Выбирать уровень и для ACP-агентов, таких как claude-acp, из уровней, которые предлагает агент. Выключено оставляет эти чаты на их собственном уровне."
+  },
   "settings.agentLoop.operations.autoEffort.apiKey.configured": {
     "defaultMessage": "Настроено"
   },
@@ -4475,6 +4481,9 @@
   "settings.agentLoop.operations.decisionModel.subqApiKey.label": {
     "defaultMessage": "API-ключ SubQ"
   },
+  "settings.agentLoop.operations.decisionModel.suggestOnly.label": {
+    "defaultMessage": "Только предлагать: записывать и показывать модель и уровень размышления, которые выбрала бы модель принятия решений, во всех чатах, включая ACP-агентов, но оставлять каждый чат на его собственной модели и уровне."
+  },
   "settings.agentLoop.operations.decisionModel.title": {
     "defaultMessage": "Модель принятия решений"
   },
@@ -4504,9 +4513,6 @@
   },
   "settings.agentLoop.operations.modelRouting.acp.label": {
     "defaultMessage": "Маршрутизировать и ACP-агентов, например claude-acp. Каждое переключение заново читает чат без кэша промптов; если выключено, такие чаты остаются на своей модели."
-  },
-  "settings.agentLoop.operations.modelRouting.suggestOnly.label": {
-    "defaultMessage": "Только предлагать: записывать и показывать модель, которую выбрала бы маршрутизация, во всех чатах, включая ACP-агентов, но оставлять каждый чат на его собственной модели."
   },
   "settings.agentLoop.operations.modelRouting.optInDescription": {
     "defaultMessage": "С помощью модели принятия решений выбирает для каждого запроса наименее мощную модель из GOOSE_MODEL_ROUTING_MODELS в config.yaml, способную с ним справиться. ACP-агенты маршрутизируются, только если включён параметр ниже."

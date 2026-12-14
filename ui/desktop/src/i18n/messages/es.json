@@ -2601,7 +2601,10 @@
     "defaultMessage": "enrutador: {suggested}"
   },
   "modelsBottomBar.suggestedTitle": {
-    "defaultMessage": "El enrutamiento de modelos habría elegido {suggested} para la última respuesta. Solo sugiere, así que la respuesta se ejecutó en {model}."
+    "defaultMessage": "El modelo de decisión habría elegido {suggested} para la última respuesta. Solo sugiere, así que la respuesta se ejecutó en {model}."
+  },
+  "modelsBottomBar.thinkingEffortTitle": {
+    "defaultMessage": "Esfuerzo de razonamiento: {effort}"
   },
   "modelsBottomBar.selectModel": {
     "defaultMessage": "Seleccionar modelo"
@@ -4436,6 +4439,9 @@
   "settings.agentLoop.operations.auto.placeholder": {
     "defaultMessage": "Automático"
   },
+  "settings.agentLoop.operations.autoEffort.acp.label": {
+    "defaultMessage": "Elegir también el esfuerzo para agentes ACP como claude-acp, entre los niveles que ofrece el agente. Desactivado mantiene esos chats en su propio esfuerzo."
+  },
   "settings.agentLoop.operations.autoEffort.apiKey.configured": {
     "defaultMessage": "Configurada"
   },
@@ -4475,6 +4481,9 @@
   "settings.agentLoop.operations.decisionModel.subqApiKey.label": {
     "defaultMessage": "Clave de API de SubQ"
   },
+  "settings.agentLoop.operations.decisionModel.suggestOnly.label": {
+    "defaultMessage": "Solo sugerir: registrar y mostrar el modelo y el esfuerzo de razonamiento que elegiría el modelo de decisión, en cada chat incluidos los agentes ACP, pero mantener cada chat en su propio modelo y esfuerzo."
+  },
   "settings.agentLoop.operations.decisionModel.title": {
     "defaultMessage": "Modelo de decisión"
   },
@@ -4504,9 +4513,6 @@
   },
   "settings.agentLoop.operations.modelRouting.acp.label": {
     "defaultMessage": "Enrutar también agentes ACP como claude-acp. Cada cambio vuelve a leer el chat sin caché de prompts; desactivado, esos chats siguen con su propio modelo."
-  },
-  "settings.agentLoop.operations.modelRouting.suggestOnly.label": {
-    "defaultMessage": "Solo sugerir: registrar y mostrar el modelo que elegiría el enrutamiento, en cada chat incluidos los agentes ACP, pero mantener cada chat en su propio modelo."
   },
   "settings.agentLoop.operations.modelRouting.optInDescription": {
     "defaultMessage": "Usa el modelo de decisión para elegir, en cada solicitud, el modelo menos capaz de GOOSE_MODEL_ROUTING_MODELS en config.yaml que pueda resolverla. Los agentes ACP solo se enrutan cuando la opción de abajo está activada."

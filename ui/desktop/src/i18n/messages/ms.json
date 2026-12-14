@@ -2601,7 +2601,10 @@
     "defaultMessage": "penghala: {suggested}"
   },
   "modelsBottomBar.suggestedTitle": {
-    "defaultMessage": "Penghalaan model akan memilih {suggested} untuk balasan terakhir. Ia hanya mencadangkan, jadi balasan berjalan pada {model}."
+    "defaultMessage": "Model keputusan akan memilih {suggested} untuk balasan terakhir. Ia hanya mencadangkan, jadi balasan berjalan pada {model}."
+  },
+  "modelsBottomBar.thinkingEffortTitle": {
+    "defaultMessage": "Usaha berfikir: {effort}"
   },
   "modelsBottomBar.selectModel": {
     "defaultMessage": "Pilih Model"
@@ -4436,6 +4439,9 @@
   "settings.agentLoop.operations.auto.placeholder": {
     "defaultMessage": "Automatik"
   },
+  "settings.agentLoop.operations.autoEffort.acp.label": {
+    "defaultMessage": "Pilih juga usaha untuk ejen ACP seperti claude-acp, daripada tahap yang ditawarkan ejen. Mati mengekalkan sembang itu pada usahanya sendiri."
+  },
   "settings.agentLoop.operations.autoEffort.apiKey.configured": {
     "defaultMessage": "Dikonfigurasi"
   },
@@ -4475,6 +4481,9 @@
   "settings.agentLoop.operations.decisionModel.subqApiKey.label": {
     "defaultMessage": "Kunci API SubQ"
   },
+  "settings.agentLoop.operations.decisionModel.suggestOnly.label": {
+    "defaultMessage": "Cadangan sahaja: rekod dan tunjukkan model dan usaha berfikir yang akan dipilih model keputusan, dalam setiap sembang termasuk ejen ACP, tetapi kekalkan setiap sembang pada model dan usahanya sendiri."
+  },
   "settings.agentLoop.operations.decisionModel.title": {
     "defaultMessage": "Model keputusan"
   },
@@ -4504,9 +4513,6 @@
   },
   "settings.agentLoop.operations.modelRouting.acp.label": {
     "defaultMessage": "Halakan juga ejen ACP seperti claude-acp. Setiap pertukaran membaca semula sembang tanpa cache prompt; jika dimatikan, sembang itu kekal pada modelnya sendiri."
-  },
-  "settings.agentLoop.operations.modelRouting.suggestOnly.label": {
-    "defaultMessage": "Cadangan sahaja: rekod dan tunjukkan model yang akan dipilih penghalaan, dalam setiap sembang termasuk ejen ACP, tetapi kekalkan setiap sembang pada modelnya sendiri."
   },
   "settings.agentLoop.operations.modelRouting.optInDescription": {
     "defaultMessage": "Menggunakan model keputusan untuk memilih, bagi setiap permintaan, model paling ringkas daripada GOOSE_MODEL_ROUTING_MODELS dalam config.yaml yang mampu mengendalikannya. Ejen ACP hanya dihalakan apabila pilihan di bawah dihidupkan."

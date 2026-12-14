@@ -208,6 +208,80 @@ async fn max_turns_counts_inference_calls_and_injects_budget() -> Result<()> {
 }
 
 #[tokio::test]
+async fn suggest_only_effort_records_the_pick_but_keeps_the_chat_effort() -> Result<()> {
+    use std::sync::Arc;
+
+    use oi_kit_providers::api_client::{ApiClient, AuthMethod};
+    use oi_kit_providers::model::ModelConfig;
+    use oi_kit_providers::thinking::ThinkingEffort;
+    use oi_kit_providers::typesafe::TypeSafeProvider;
+    use serde_json::json;
+    use wiremock::matchers::{method, path};
+    use wiremock::{Mock, MockServer, ResponseTemplate};
+
+    use crate::agents::state_machine::AutoEffortOperation;
+
+    let jev = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/v1/systemone"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "model": "jev-latest",
+            "answers": {
+                "effort": {
+                    "type": "choice",
+                    "choice": "off",
+                    "confidence": 0.9,
+                    "probabilities": {"off": 0.9}
+                }
+            },
+            "usage": {"input_tokens": 12, "output_tokens": 3}
+        })))
+        .expect(1)
+        .mount(&jev)
+        .await;
+    let decision_provider = TypeSafeProvider::new(ApiClient::new_with_tls(
+        jev.uri(),
+        AuthMethod::BearerToken("test-key".to_string()),
+        None,
+    )?);
+
+    let (pipeline, api) = test_pipeline().await?;
+    let pipeline = pipeline
+        .with_model_config(
+            ModelConfig::new("session-model").with_thinking_effort(ThinkingEffort::High),
+        )
+        .await
+        .record_model_configs()
+        .with_auto_effort(Arc::new(
+            AutoEffortOperation::new(
+                Arc::new(decision_provider),
+                "test-effort-model".to_string(),
+                vec![ThinkingEffort::Off, ThinkingEffort::High],
+            )
+            .with_suggest_only(true),
+        ));
+    api.on("hello").reply("hi there!");
+
+    let result = pipeline.run(["hello"]).await?;
+
+    assert_eq!(
+        pipeline.recorded_efforts(),
+        vec![Some(ThinkingEffort::High)],
+        "a suggestion never changes the effort"
+    );
+    let decision = result
+        .conversation()
+        .messages()
+        .iter()
+        .find_map(|message| message.metadata.operation_note("auto_effort", "decision"))
+        .cloned()
+        .expect("the suggestion should be recorded");
+    assert_eq!(decision["effort"], "off");
+    assert_eq!(decision["suggested_only"], true);
+    Ok(())
+}
+
+#[tokio::test]
 async fn auto_effort_is_scoped_to_each_turn_and_reused_across_inferences() -> Result<()> {
     use std::sync::Arc;
 

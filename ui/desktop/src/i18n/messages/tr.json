@@ -2601,7 +2601,10 @@
     "defaultMessage": "yönlendirici: {suggested}"
   },
   "modelsBottomBar.suggestedTitle": {
-    "defaultMessage": "Model yönlendirme son yanıt için {suggested} modelini seçerdi. Yalnızca öneri yapar, bu yüzden yanıt {model} üzerinde çalıştı."
+    "defaultMessage": "Karar modeli son yanıt için {suggested} seçerdi. Yalnızca öneri yaptığı için yanıt {model} üzerinde çalıştı."
+  },
+  "modelsBottomBar.thinkingEffortTitle": {
+    "defaultMessage": "Düşünme düzeyi: {effort}"
   },
   "modelsBottomBar.selectModel": {
     "defaultMessage": "Modeli Seçin"
@@ -4436,6 +4439,9 @@
   "settings.agentLoop.operations.auto.placeholder": {
     "defaultMessage": "Otomatik"
   },
+  "settings.agentLoop.operations.autoEffort.acp.label": {
+    "defaultMessage": "claude-acp gibi ACP ajanları için de, ajanın sunduğu düzeylerden düzey seç. Kapalıyken bu sohbetler kendi düzeylerinde kalır."
+  },
   "settings.agentLoop.operations.autoEffort.apiKey.configured": {
     "defaultMessage": "Yapılandırıldı"
   },
@@ -4475,6 +4481,9 @@
   "settings.agentLoop.operations.decisionModel.subqApiKey.label": {
     "defaultMessage": "SubQ API anahtarı"
   },
+  "settings.agentLoop.operations.decisionModel.suggestOnly.label": {
+    "defaultMessage": "Yalnızca öner: karar modelinin seçeceği modeli ve düşünme düzeyini ACP ajanları dahil her sohbette kaydet ve göster, ancak her sohbeti kendi modelinde ve düzeyinde tut."
+  },
   "settings.agentLoop.operations.decisionModel.title": {
     "defaultMessage": "Karar modeli"
   },
@@ -4504,9 +4513,6 @@
   },
   "settings.agentLoop.operations.modelRouting.acp.label": {
     "defaultMessage": "claude-acp gibi ACP ajanlarını da yönlendir. Her geçiş sohbeti istem önbelleği olmadan yeniden okur; kapalıyken bu sohbetler kendi modelinde kalır."
-  },
-  "settings.agentLoop.operations.modelRouting.suggestOnly.label": {
-    "defaultMessage": "Yalnızca öner: yönlendirmenin seçeceği modeli ACP ajanları dahil her sohbette kaydet ve göster, ama her sohbeti kendi modelinde tut."
   },
   "settings.agentLoop.operations.modelRouting.optInDescription": {
     "defaultMessage": "Karar modelini kullanarak her istek için config.yaml içindeki GOOSE_MODEL_ROUTING_MODELS listesinden isteği karşılayabilecek en hafif modeli seçer. ACP ajanları yalnızca aşağıdaki seçenek açıkken yönlendirilir."
