@@ -62,7 +62,19 @@ impl AcpConnection {
             .provider(&goose_session.id)
             .await
             .internal_err_ctx("Failed to get provider while forking ACP session")?;
-        resume_saved_provider_session(&provider, goose_session.conversation.as_ref()).await;
+        // Give the copy its own provider-side session, cut where goose cut the
+        // copy, instead of resuming the source's whole transcript.
+        let kept = goose_session
+            .conversation
+            .as_ref()
+            .map(|conversation| conversation.messages().clone())
+            .unwrap_or_default();
+        if truncate_provider_context(&provider, &kept).await? {
+            self.record_provider_session(&goose_session.id, &provider)
+                .await?;
+        } else {
+            resume_saved_provider_session(&provider, goose_session.conversation.as_ref()).await;
+        }
         let effort_support = agent_thinking_effort_support(&self.services, &goose_session.id).await;
 
         let acp_session_id = SessionId::new(new_session_id.clone());

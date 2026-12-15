@@ -862,6 +862,11 @@ pub struct MessageMetadata {
     /// happened. Never sent to providers.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub operations: Option<Box<OperationNotes>>,
+    /// The provider's own id for the reply this message is part of, recorded by
+    /// providers that keep their own transcript so it can later be cut back to
+    /// this point. Never sent to providers.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub provider_message_id: Option<String>,
 }
 
 impl Default for MessageMetadata {
@@ -878,6 +883,7 @@ impl Default for MessageMetadata {
             usage: None,
             operation_logs: Vec::new(),
             operations: None,
+            provider_message_id: None,
         }
     }
 }
@@ -1362,6 +1368,11 @@ impl Message {
 
     pub fn with_steer(mut self) -> Self {
         self.metadata.steer = true;
+        self
+    }
+
+    pub fn with_provider_message_id(mut self, provider_message_id: Option<String>) -> Self {
+        self.metadata.provider_message_id = provider_message_id;
         self
     }
 
