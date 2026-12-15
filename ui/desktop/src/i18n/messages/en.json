@@ -4436,6 +4436,9 @@
   "sessions.toast.updated": {
     "defaultMessage": "Session description updated successfully"
   },
+  "settings.agentLoop.operations.acpCoveredBySuggestOnly": {
+    "defaultMessage": "Suggest only is on, so ACP agents already get suggestions and nothing is applied. This takes effect once Suggest only is off."
+  },
   "settings.agentLoop.operations.auto.placeholder": {
     "defaultMessage": "Auto"
   },

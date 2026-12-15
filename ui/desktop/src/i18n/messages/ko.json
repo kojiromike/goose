@@ -4439,6 +4439,9 @@
   "settings.agentLoop.operations.auto.placeholder": {
     "defaultMessage": "자동"
   },
+  "settings.agentLoop.operations.acpCoveredBySuggestOnly": {
+    "defaultMessage": "제안만이 켜져 있어 ACP 에이전트도 이미 제안을 받으며 아무것도 적용되지 않습니다. 제안만을 끄면 적용됩니다."
+  },
   "settings.agentLoop.operations.autoEffort.acp.label": {
     "defaultMessage": "claude-acp 같은 ACP 에이전트에도 에이전트가 제공하는 수준 중에서 사고 수준을 선택합니다. 끄면 해당 채팅은 자체 수준을 유지합니다."
   },

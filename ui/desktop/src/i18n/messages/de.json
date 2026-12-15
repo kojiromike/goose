@@ -4439,6 +4439,9 @@
   "settings.agentLoop.operations.auto.placeholder": {
     "defaultMessage": "Automatisch"
   },
+  "settings.agentLoop.operations.acpCoveredBySuggestOnly": {
+    "defaultMessage": "„Nur vorschlagen“ ist an, daher bekommen ACP-Agenten schon Vorschläge und nichts wird angewendet. Dies wirkt erst, wenn „Nur vorschlagen“ aus ist."
+  },
   "settings.agentLoop.operations.autoEffort.acp.label": {
     "defaultMessage": "Den Aufwand auch für ACP-Agenten wie claude-acp wählen, aus den Stufen, die der Agent anbietet. Aus lässt diese Chats bei ihrem eigenen Aufwand."
   },

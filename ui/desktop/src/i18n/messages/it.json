@@ -4439,6 +4439,9 @@
   "settings.agentLoop.operations.auto.placeholder": {
     "defaultMessage": "Automatico"
   },
+  "settings.agentLoop.operations.acpCoveredBySuggestOnly": {
+    "defaultMessage": "Solo suggerimenti è attivo, quindi gli agenti ACP ricevono già suggerimenti e non viene applicato nulla. Ha effetto quando Solo suggerimenti è disattivato."
+  },
   "settings.agentLoop.operations.autoEffort.acp.label": {
     "defaultMessage": "Scegli lo sforzo anche per gli agenti ACP come claude-acp, tra i livelli offerti dall’agente. Disattivato lascia quelle chat sul proprio sforzo."
   },

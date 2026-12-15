@@ -41,6 +41,11 @@ const i18n = defineMessages({
     defaultMessage:
       'Suggest only: record and show the model and thinking effort the decision model would pick, in every chat including ACP agents, but keep each chat on its own model and effort.',
   },
+  acpCoveredBySuggestOnly: {
+    id: 'settings.agentLoop.operations.acpCoveredBySuggestOnly',
+    defaultMessage:
+      'Suggest only is on, so ACP agents already get suggestions and nothing is applied. This takes effect once Suggest only is off.',
+  },
   decisionVendorLabel: {
     id: 'settings.agentLoop.operations.decisionModel.vendor.label',
     defaultMessage: 'Vendor',
@@ -209,6 +214,38 @@ const defaultNumberSettings: NumberSettings = {
 
 function readNumber(value: unknown, fallback: number) {
   return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
+}
+
+// Applying a pick to ACP agents is moot while suggest-only applies nothing, so the opt-in
+// shows as unavailable rather than looking like ACP agents get no picks at all.
+function AcpOptIn({
+  label,
+  checked,
+  disabled,
+  coveredNote,
+  onChange,
+}: {
+  label: string;
+  checked: boolean;
+  disabled: boolean;
+  coveredNote: string | null;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <div className="flex flex-col gap-1">
+      <label className="flex items-center gap-2 text-xs text-text-secondary">
+        <input
+          type="checkbox"
+          checked={checked}
+          disabled={disabled || coveredNote !== null}
+          onChange={(event) => onChange(event.target.checked)}
+          className="h-4 w-4 cursor-pointer rounded border-border-primary accent-bgApp disabled:cursor-not-allowed"
+        />
+        <span className={coveredNote ? 'opacity-50' : undefined}>{label}</span>
+      </label>
+      {coveredNote && <p className="ml-6 text-xs text-text-muted">{coveredNote}</p>}
+    </div>
+  );
 }
 
 function OperationRow({
@@ -497,16 +534,15 @@ export default function AgentLoopSettings() {
             enabled={autoEffortEnabled}
             onEnabledChange={handleAutoEffortToggle}
           >
-            <label className="flex items-center gap-2 text-xs text-text-secondary">
-              <input
-                type="checkbox"
-                checked={acpAutoEffortEnabled}
-                disabled={!autoEffortEnabled}
-                onChange={(event) => handleAcpAutoEffortToggle(event.target.checked)}
-                className="h-4 w-4 cursor-pointer rounded border-border-primary accent-bgApp"
-              />
-              <span>{intl.formatMessage(i18n.autoEffortAcpLabel)}</span>
-            </label>
+            <AcpOptIn
+              label={intl.formatMessage(i18n.autoEffortAcpLabel)}
+              checked={acpAutoEffortEnabled}
+              disabled={!autoEffortEnabled}
+              coveredNote={
+                decisionSuggestOnly ? intl.formatMessage(i18n.acpCoveredBySuggestOnly) : null
+              }
+              onChange={handleAcpAutoEffortToggle}
+            />
           </OperationRow>
 
           <OperationRow
@@ -515,16 +551,15 @@ export default function AgentLoopSettings() {
             enabled={modelRoutingEnabled}
             onEnabledChange={handleModelRoutingToggle}
           >
-            <label className="flex items-center gap-2 text-xs text-text-secondary">
-              <input
-                type="checkbox"
-                checked={acpRoutingEnabled}
-                disabled={!modelRoutingEnabled}
-                onChange={(event) => handleAcpRoutingToggle(event.target.checked)}
-                className="h-4 w-4 cursor-pointer rounded border-border-primary accent-bgApp"
-              />
-              <span>{intl.formatMessage(i18n.modelRoutingAcpLabel)}</span>
-            </label>
+            <AcpOptIn
+              label={intl.formatMessage(i18n.modelRoutingAcpLabel)}
+              checked={acpRoutingEnabled}
+              disabled={!modelRoutingEnabled}
+              coveredNote={
+                decisionSuggestOnly ? intl.formatMessage(i18n.acpCoveredBySuggestOnly) : null
+              }
+              onChange={handleAcpRoutingToggle}
+            />
           </OperationRow>
 
           <OperationRow

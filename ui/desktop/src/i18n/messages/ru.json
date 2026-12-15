@@ -4439,6 +4439,9 @@
   "settings.agentLoop.operations.auto.placeholder": {
     "defaultMessage": "Автоматически"
   },
+  "settings.agentLoop.operations.acpCoveredBySuggestOnly": {
+    "defaultMessage": "Включено «Только предлагать», поэтому ACP-агенты уже получают предложения и ничего не применяется. Настройка подействует, когда «Только предлагать» выключено."
+  },
   "settings.agentLoop.operations.autoEffort.acp.label": {
     "defaultMessage": "Выбирать уровень и для ACP-агентов, таких как claude-acp, из уровней, которые предлагает агент. Выключено оставляет эти чаты на их собственном уровне."
   },

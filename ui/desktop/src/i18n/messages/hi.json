@@ -4439,6 +4439,9 @@
   "settings.agentLoop.operations.auto.placeholder": {
     "defaultMessage": "स्वचालित"
   },
+  "settings.agentLoop.operations.acpCoveredBySuggestOnly": {
+    "defaultMessage": "केवल सुझाव चालू है, इसलिए ACP एजेंट को पहले से सुझाव मिलते हैं और कुछ लागू नहीं होता। यह केवल सुझाव बंद होने पर लागू होगा।"
+  },
   "settings.agentLoop.operations.autoEffort.acp.label": {
     "defaultMessage": "claude-acp जैसे ACP एजेंट के लिए भी, एजेंट के दिए स्तरों में से, प्रयास चुनें। बंद रहने पर वे चैट अपने ही प्रयास पर रहते हैं।"
   },

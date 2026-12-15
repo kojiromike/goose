@@ -4439,6 +4439,9 @@
   "settings.agentLoop.operations.auto.placeholder": {
     "defaultMessage": "自動"
   },
+  "settings.agentLoop.operations.acpCoveredBySuggestOnly": {
+    "defaultMessage": "提案のみがオンのため、ACP エージェントにもすでに提案が出され、何も適用されません。提案のみをオフにすると有効になります。"
+  },
   "settings.agentLoop.operations.autoEffort.acp.label": {
     "defaultMessage": "claude-acp などの ACP エージェントにも、エージェントが提供するレベルから思考レベルを選びます。オフのときは各チャットのレベルのままにします。"
   },

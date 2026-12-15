@@ -4439,6 +4439,9 @@
   "settings.agentLoop.operations.auto.placeholder": {
     "defaultMessage": "Otomatis"
   },
+  "settings.agentLoop.operations.acpCoveredBySuggestOnly": {
+    "defaultMessage": "Hanya sarankan aktif, jadi agen ACP sudah mendapat saran dan tidak ada yang diterapkan. Ini berlaku setelah Hanya sarankan dimatikan."
+  },
   "settings.agentLoop.operations.autoEffort.acp.label": {
     "defaultMessage": "Pilih juga upaya untuk agen ACP seperti claude-acp, dari level yang ditawarkan agen. Nonaktif membuat obrolan itu tetap pada upayanya sendiri."
   },

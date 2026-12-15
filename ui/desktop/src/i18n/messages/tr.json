@@ -4439,6 +4439,9 @@
   "settings.agentLoop.operations.auto.placeholder": {
     "defaultMessage": "Otomatik"
   },
+  "settings.agentLoop.operations.acpCoveredBySuggestOnly": {
+    "defaultMessage": "Yalnızca öner açık, bu yüzden ACP ajanları zaten öneri alıyor ve hiçbir şey uygulanmıyor. Bu, Yalnızca öner kapatıldığında etkili olur."
+  },
   "settings.agentLoop.operations.autoEffort.acp.label": {
     "defaultMessage": "claude-acp gibi ACP ajanları için de, ajanın sunduğu düzeylerden düzey seç. Kapalıyken bu sohbetler kendi düzeylerinde kalır."
   },

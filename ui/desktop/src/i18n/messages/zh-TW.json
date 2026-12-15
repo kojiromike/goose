@@ -4439,6 +4439,9 @@
   "settings.agentLoop.operations.auto.placeholder": {
     "defaultMessage": "自動"
   },
+  "settings.agentLoop.operations.acpCoveredBySuggestOnly": {
+    "defaultMessage": "「僅建議」已開啟，因此 ACP 代理已經會收到建議，且不會套用任何選擇。關閉「僅建議」後此項才生效。"
+  },
   "settings.agentLoop.operations.autoEffort.acp.label": {
     "defaultMessage": "也為 claude-acp 等 ACP 代理選擇強度，從代理提供的級別中選擇。關閉時這些聊天保持各自的強度。"
   },

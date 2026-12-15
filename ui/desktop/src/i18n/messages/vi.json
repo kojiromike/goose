@@ -4439,6 +4439,9 @@
   "settings.agentLoop.operations.auto.placeholder": {
     "defaultMessage": "Tự động"
   },
+  "settings.agentLoop.operations.acpCoveredBySuggestOnly": {
+    "defaultMessage": "Chỉ gợi ý đang bật, nên tác tử ACP đã nhận gợi ý và không có gì được áp dụng. Tùy chọn này có hiệu lực khi tắt Chỉ gợi ý."
+  },
   "settings.agentLoop.operations.autoEffort.acp.label": {
     "defaultMessage": "Cũng chọn mức cho các tác tử ACP như claude-acp, từ các mức mà tác tử cung cấp. Tắt sẽ giữ các cuộc trò chuyện đó ở mức của riêng chúng."
   },

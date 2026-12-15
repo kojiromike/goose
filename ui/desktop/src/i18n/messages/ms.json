@@ -4439,6 +4439,9 @@
   "settings.agentLoop.operations.auto.placeholder": {
     "defaultMessage": "Automatik"
   },
+  "settings.agentLoop.operations.acpCoveredBySuggestOnly": {
+    "defaultMessage": "Cadangan sahaja dihidupkan, jadi ejen ACP sudah menerima cadangan dan tiada apa yang digunakan. Ini berkuat kuasa apabila Cadangan sahaja dimatikan."
+  },
   "settings.agentLoop.operations.autoEffort.acp.label": {
     "defaultMessage": "Pilih juga usaha untuk ejen ACP seperti claude-acp, daripada tahap yang ditawarkan ejen. Mati mengekalkan sembang itu pada usahanya sendiri."
   },

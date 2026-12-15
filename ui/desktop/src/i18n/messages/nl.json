@@ -4439,6 +4439,9 @@
   "settings.agentLoop.operations.auto.placeholder": {
     "defaultMessage": "Automatisch"
   },
+  "settings.agentLoop.operations.acpCoveredBySuggestOnly": {
+    "defaultMessage": "Alleen voorstellen staat aan, dus ACP-agents krijgen al voorstellen en er wordt niets toegepast. Dit werkt pas als Alleen voorstellen uit staat."
+  },
   "settings.agentLoop.operations.autoEffort.acp.label": {
     "defaultMessage": "Ook de inspanning kiezen voor ACP-agents zoals claude-acp, uit de niveaus die de agent biedt. Uit houdt die chats op hun eigen inspanning."
   },
