@@ -420,13 +420,13 @@ export default function ModelsBottomBar({
   );
 
   return (
-    <div className="relative flex items-center" ref={dropdownRef}>
+    <div className="relative flex min-w-0 items-center" ref={dropdownRef}>
       <DropdownMenu open={isModelMenuOpen} onOpenChange={setIsModelMenuOpen}>
         <DropdownMenuTrigger
           disabled={disabled}
-          className="flex items-center hover:cursor-pointer max-w-[180px] md:max-w-[200px] lg:max-w-[380px] min-w-0 text-text-primary/70 hover:text-text-primary transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+          className="flex items-center hover:cursor-pointer max-w-full min-w-0 text-text-primary/70 hover:text-text-primary transition-colors disabled:cursor-not-allowed disabled:opacity-50"
         >
-          <div className="flex items-center truncate max-w-[130px] md:max-w-[200px] lg:max-w-[360px] min-w-0">
+          <div className="flex min-w-0 items-center">
             <Bot className="mr-1 h-4 w-4 flex-shrink-0" />
             {isModelLoading ? (
               <span
@@ -466,7 +466,7 @@ export default function ModelsBottomBar({
             {suggestedLabel && (
               <span
                 data-testid="decision-suggestion-label"
-                className="ml-1 flex-shrink-0 text-xs text-text-muted"
+                className="ml-1 min-w-0 shrink-[4] truncate text-xs text-text-muted"
                 title={intl.formatMessage(i18n.suggestedTitle, {
                   suggested: suggestedLabel,
                   model: [

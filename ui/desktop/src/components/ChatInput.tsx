@@ -1710,7 +1710,7 @@ export default function ChatInput({
       <div ref={bottomBarRef} className="flex flex-row items-center gap-2 px-3 py-2 relative">
         {/* Left: model selector */}
         <Tooltip>
-          <div>
+          <div className="min-w-0">
             <ModelsBottomBar
               sessionId={sessionId}
               dropdownRef={dropdownRef}
