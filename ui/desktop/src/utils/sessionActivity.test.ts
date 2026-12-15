@@ -112,6 +112,68 @@ describe('deriveSessionActivity', () => {
     });
   });
 
+  it('is waiting for the user, not watching, when its STATUS line hands the user a move', () => {
+    const live: LiveSessionSignals = {
+      runningTurn: false,
+      backgroundTasksStartedAt: [NOW - 60_000],
+      backgroundWaits: [{ startedAt: NOW - 60_000, label: 'Wait for PR 981 checks' }],
+    };
+    for (const statusLine of [
+      'STATUS: needs-michael: post the reply to Brady',
+      '  STATUS: blocked: the vendor key is missing  ',
+    ]) {
+      expect(activity(live, { statusLine })).toEqual({
+        state: 'waiting',
+        reason: 'turnEnded',
+        unread: false,
+      });
+    }
+  });
+
+  it('is waiting for the user, not working, when its STATUS line hands the user a move', () => {
+    expect(
+      activity(
+        { runningTurn: false, backgroundTasksStartedAt: [NOW - 60_000] },
+        { statusLine: 'STATUS: needs-michael: approve the plan' }
+      )
+    ).toMatchObject({ state: 'waiting', reason: 'turnEnded' });
+  });
+
+  it('keeps watching when its STATUS line waits on someone else', () => {
+    expect(
+      activity(
+        {
+          runningTurn: false,
+          backgroundTasksStartedAt: [NOW - 60_000],
+          backgroundWaits: [{ startedAt: NOW - 60_000 }],
+        },
+        { statusLine: 'STATUS: waiting-external: CI is running; check back at 11:45' }
+      )
+    ).toMatchObject({ state: 'waiting', reason: 'watching' });
+  });
+
+  it('shows work the agent is reporting on now over a STATUS line that hands the user a move', () => {
+    expect(
+      activity(
+        {
+          runningTurn: false,
+          lastUnpromptedActivityAt: NOW - 5_000,
+          backgroundTasksStartedAt: [NOW - 60_000],
+        },
+        { statusLine: 'STATUS: needs-michael: approve the plan' }
+      )
+    ).toMatchObject({ state: 'working', reason: 'background' });
+  });
+
+  it('is stuck, not waiting for the user, when a turn failed despite the STATUS line', () => {
+    expect(
+      activity(
+        { runningTurn: false, consecutiveFailedTurns: 1 },
+        { statusLine: 'STATUS: needs-michael: approve the plan' }
+      )
+    ).toMatchObject({ state: 'stuck', reason: 'failed' });
+  });
+
   it('is working in the background when any background command does work beside a wait', () => {
     expect(
       activity({

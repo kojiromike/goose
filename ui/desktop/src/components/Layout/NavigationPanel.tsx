@@ -494,6 +494,7 @@ const SessionRow: React.FC<SessionRowProps> = ({
     hasUnread: status?.hasUnreadActivity ?? false,
     now,
     raisedHand,
+    statusLine: session.lastStatusLine,
   });
   const statusLabel = describeSessionActivity(intl, activity, now, snooze);
   const localStreamState = status?.streamState;
@@ -1119,6 +1120,7 @@ export const Navigation: React.FC<{
           hasUnread: status?.hasUnreadActivity ?? false,
           now,
           raisedHand: pendingRaisedHand(session.id),
+          statusLine: session.lastStatusLine,
         }),
       };
     });

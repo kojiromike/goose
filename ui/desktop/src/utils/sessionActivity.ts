@@ -97,6 +97,17 @@ export interface SessionActivityInput {
   now: number;
   /** A raised hand the user has not answered by opening the session. */
   raisedHand?: RaisedHandSignal;
+  /** The `STATUS:` line the agent closed its newest message with, if any. */
+  statusLine?: string;
+}
+
+// The closing STATUS line states that name the user's move: `needs-<person>`
+// (an ask the user can act on now) and `blocked` (only the user can unstick it).
+const STATUS_AWAITS_USER = /^STATUS:\s*(?:needs-[\w-]+|blocked)\s*:/i;
+
+/** Whether an agent's closing `STATUS:` line says the next move is the user's. */
+export function statusAwaitsUser(statusLine: string | undefined): boolean {
+  return statusLine !== undefined && STATUS_AWAITS_USER.test(statusLine.trim());
 }
 
 /**
@@ -124,6 +135,7 @@ export function deriveSessionActivity({
   hasUnread,
   now,
   raisedHand,
+  statusLine,
 }: SessionActivityInput): SessionActivity {
   const unread = hasUnread;
 
@@ -188,6 +200,13 @@ export function deriveSessionActivity({
   }
   const unpromptedAt = live?.lastUnpromptedActivityAt;
   const workingUnprompted = !!unpromptedAt && now - unpromptedAt < UNPROMPTED_WORK_WINDOW_MS;
+  // An agent that closed its turn by handing the user a move outranks the
+  // background work and waits it left running: a spinner or hourglass there
+  // reads as "busy, look later" and hides the ask. Work the agent is reporting
+  // on right now still shows, since its newest words may replace the line.
+  if (!workingUnprompted && statusAwaitsUser(statusLine)) {
+    return { state: 'waiting', reason: 'turnEnded', unread };
+  }
   if (workStarts.length > 0 || workingUnprompted) {
     return {
       state: 'working',
