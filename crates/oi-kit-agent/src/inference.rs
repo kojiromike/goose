@@ -359,7 +359,34 @@ fn should_infer(conversation: &Conversation, turn: &[Message]) -> bool {
     {
         return false;
     }
-    ends_with_provider_turn(&messages_for_provider(conversation, turn, false))
+    let messages = messages_for_provider(conversation, turn, false);
+    ends_with_provider_turn(&messages) && !ends_with_external_tool_results(&messages)
+}
+
+/// Whether the conversation ends on results of tool calls the provider ran
+/// itself. Such a provider (an ACP agent, say) has already finished its turn
+/// when its stream ends, so asking it again sends an empty prompt.
+fn ends_with_external_tool_results(messages: &[Message]) -> bool {
+    let Some(last) = messages.last() else {
+        return false;
+    };
+    let mut response_ids = last
+        .content
+        .iter()
+        .filter_map(MessageContent::as_tool_response)
+        .map(|response| response.id.as_str())
+        .peekable();
+    if response_ids.peek().is_none() {
+        return false;
+    }
+    let external_request_ids: HashSet<&str> = messages
+        .iter()
+        .flat_map(|message| message.content.iter())
+        .filter_map(MessageContent::as_tool_request)
+        .filter(|request| request.was_executed_externally())
+        .map(|request| request.id.as_str())
+        .collect();
+    response_ids.all(|id| external_request_ids.contains(id))
 }
 
 fn inference_span(provider: &dyn Provider, model_config: &ModelConfig) -> tracing::Span {
@@ -710,6 +737,36 @@ mod tests {
         assert!(!is_empty_response(
             &Message::assistant().with_content(MessageContent::thinking("", "sig-omitted"))
         ));
+    }
+
+    fn tool_call_turn(tool_meta: Option<serde_json::Value>) -> Conversation {
+        let call = Ok(rmcp::model::CallToolRequestParams::new("shell"));
+        Conversation::new_unvalidated([
+            Message::user().with_text("run it"),
+            Message::assistant().with_tool_request_with_metadata("call-1", call, None, tool_meta),
+            Message::user().with_tool_response(
+                "call-1",
+                Ok(rmcp::model::CallToolResult::error(vec![
+                    rmcp::model::ContentBlock::text("Claude stopped this tool call before it ran."),
+                ])),
+            ),
+        ])
+    }
+
+    #[test]
+    fn a_turn_ending_on_an_externally_run_tool_call_is_over() {
+        let conversation = tool_call_turn(Some(serde_json::json!({
+            oi_kit_provider_types::conversation::message::TOOL_META_EXTERNAL_DISPATCH_KEY: true,
+        })));
+        let turn = messages_since_kickoff(&conversation).unwrap();
+        assert!(!should_infer(&conversation, turn));
+    }
+
+    #[test]
+    fn a_turn_ending_on_a_dispatched_tool_call_continues() {
+        let conversation = tool_call_turn(None);
+        let turn = messages_since_kickoff(&conversation).unwrap();
+        assert!(should_infer(&conversation, turn));
     }
 
     #[test]
