@@ -27,6 +27,7 @@ use std::sync::{
     Arc, Mutex,
 };
 use std::thread::JoinHandle;
+use std::time::Duration;
 use tokio::io::AsyncReadExt;
 use tokio::process::{Child, Command};
 use tokio::sync::{mpsc, oneshot, watch, Mutex as TokioMutex};
@@ -1110,7 +1111,18 @@ impl Drop for AcpProvider {
         self.tx.take();
         let _cancel_tx = self.cancel_tx.take();
         if let Some(h) = self.loop_thread.take() {
-            if let Err(e) = h.join() {
+            // The loop gives the agent up to AGENT_SHUTDOWN_GRACE to exit; don't
+            // stall a runtime worker for that long.
+            let join = || h.join();
+            let joined = match tokio::runtime::Handle::try_current() {
+                Ok(handle)
+                    if handle.runtime_flavor() == tokio::runtime::RuntimeFlavor::MultiThread =>
+                {
+                    tokio::task::block_in_place(join)
+                }
+                _ => join(),
+            };
+            if let Err(e) = joined {
                 tracing::debug!("AcpClientLoop thread panicked: {e:?}");
             }
         }
@@ -1178,8 +1190,7 @@ impl AcpClientLoop {
         let transport =
             agent_client_protocol::ByteStreams::new(stdin.compat_write(), stdout.compat());
         let result = self.run(transport, rx, init_tx).await;
-        let _ = child.kill().await;
-        let _ = child.wait().await;
+        stop_agent_process(&mut child, AGENT_SHUTDOWN_GRACE).await;
         result
     }
 
@@ -1474,6 +1485,64 @@ fn emit_stderr_line(line: &mut Vec<u8>) {
     let trimmed = line.strip_suffix(b"\r").unwrap_or(line);
     tracing::info!(target: "goose::acp::child::stderr", "{}", String::from_utf8_lossy(trimmed));
     line.clear();
+}
+
+/// How long an agent gets to wind down once goose lets go of it. claude-agent-acp
+/// waits up to 5 s for the turns it cancels before it closes Claude Code.
+const AGENT_SHUTDOWN_GRACE: Duration = Duration::from_secs(8);
+
+/// Asks the agent to exit, gives it and everything it started time to finish,
+/// then kills whatever is left.
+///
+/// A SIGKILL on the agent alone orphans its own children: claude-agent-acp never
+/// gets to close its Claude Code process, which keeps running under launchd with
+/// no window, waking for its background tasks and acting on them. SIGTERM (or
+/// stdin EOF) instead makes the adapter tear its sessions down: it cancels their
+/// turns, stops their background work, and closes Claude Code, leaving the
+/// transcript intact for a later session/load.
+#[cfg(unix)]
+async fn stop_agent_process(child: &mut Child, grace: Duration) {
+    // configure_subprocess makes the agent a process-group leader, so its pid
+    // names the group that holds it and the processes it started.
+    let Some(pid) = child.id() else {
+        return;
+    };
+    let group = pid as libc::pid_t;
+    let deadline = tokio::time::Instant::now() + grace;
+    // SAFETY: kill only sends a signal; the pid is our own unreaped child.
+    unsafe { libc::kill(group, libc::SIGTERM) };
+    if tokio::time::timeout_at(deadline, child.wait())
+        .await
+        .is_ok()
+    {
+        // The agent is gone, but the processes it stopped may still be saving state.
+        while process_group_alive(group) && tokio::time::Instant::now() < deadline {
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+    }
+    if process_group_alive(group) {
+        tracing::warn!(
+            pid,
+            grace_secs = grace.as_secs(),
+            "ACP agent did not exit in time; killing its process group"
+        );
+        // SAFETY: as above, for the agent's own process group.
+        unsafe { libc::killpg(group, libc::SIGKILL) };
+    }
+    let _ = child.kill().await;
+    let _ = child.wait().await;
+}
+
+#[cfg(unix)]
+fn process_group_alive(group: libc::pid_t) -> bool {
+    // SAFETY: signal 0 only checks that the group exists and may be signaled.
+    unsafe { libc::killpg(group, 0) == 0 }
+}
+
+#[cfg(not(unix))]
+async fn stop_agent_process(child: &mut Child, _grace: Duration) {
+    let _ = child.kill().await;
+    let _ = child.wait().await;
 }
 
 async fn spawn_acp_process(config: &AcpProviderConfig) -> Result<Child> {
@@ -2432,6 +2501,80 @@ mod tests {
         drop_thread.join().unwrap();
 
         assert!(returned_without_joining);
+    }
+
+    /// Starts `script` the way goose starts an agent, in a process group of its
+    /// own, and returns it with the pid of the helper it prints on its first line.
+    #[cfg(unix)]
+    async fn spawn_agent_with_helper(script: &str) -> (Child, libc::pid_t) {
+        use tokio::io::AsyncBufReadExt;
+        let mut cmd = Command::new("sh");
+        cmd.arg("-c")
+            .arg(script)
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .kill_on_drop(true);
+        configure_subprocess(&mut cmd);
+        let mut child = cmd.spawn().unwrap();
+        let mut line = String::new();
+        tokio::io::BufReader::new(child.stdout.take().unwrap())
+            .read_line(&mut line)
+            .await
+            .unwrap();
+        (child, line.trim().parse().unwrap())
+    }
+
+    #[cfg(unix)]
+    async fn wait_until_gone(pid: libc::pid_t) -> bool {
+        for _ in 0..100 {
+            // SAFETY: signal 0 only probes whether the process exists.
+            if unsafe { libc::kill(pid, 0) } != 0 {
+                return true;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        false
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn stopping_the_agent_lets_it_end_its_own_children() {
+        let (mut child, helper) = spawn_agent_with_helper(
+            "sleep 60 & helper=$!; trap 'kill $helper; exit 0' TERM; echo $helper; wait",
+        )
+        .await;
+        let started = std::time::Instant::now();
+
+        stop_agent_process(&mut child, Duration::from_secs(5)).await;
+
+        assert!(started.elapsed() < Duration::from_secs(3));
+        assert!(wait_until_gone(helper).await);
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn stopping_the_agent_kills_a_child_it_left_running() {
+        let (mut child, helper) = spawn_agent_with_helper(
+            "sh -c 'trap \"\" TERM; exec sleep 60' & echo $!; trap 'exit 0' TERM; wait",
+        )
+        .await;
+
+        stop_agent_process(&mut child, Duration::from_millis(300)).await;
+
+        assert!(wait_until_gone(helper).await);
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn stopping_the_agent_kills_it_when_it_ignores_the_request() {
+        let (mut child, helper) =
+            spawn_agent_with_helper("trap '' TERM; sleep 60 & echo $!; wait").await;
+        let agent = child.id().unwrap() as libc::pid_t;
+
+        stop_agent_process(&mut child, Duration::from_millis(300)).await;
+
+        assert!(wait_until_gone(agent).await);
+        assert!(wait_until_gone(helper).await);
     }
 
     #[test]
