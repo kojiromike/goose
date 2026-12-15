@@ -199,12 +199,60 @@ impl AcpConnection {
             );
         }
 
+        let session = self
+            .services
+            .session_manager
+            .get_session(session_id, true)
+            .await
+            .internal_err()?;
+        let kept: Vec<Message> = session
+            .conversation
+            .as_ref()
+            .map(|conversation| {
+                conversation
+                    .messages()
+                    .iter()
+                    .filter(|message| message.created < req.truncate_from)
+                    .cloned()
+                    .collect()
+            })
+            .unwrap_or_default();
+
+        // Cut the provider's own copy first: if that fails, the edit fails
+        // with goose's copy intact instead of the two disagreeing. The edited
+        // prompt goes out next, which would unarchive the chat anyway, and an
+        // archived chat has no provider to cut.
+        self.unarchive_for_prompt(session_id).await?;
+        let provider = self.services.provider(session_id).await.internal_err()?;
+        let provider_cut = truncate_provider_context(&provider, &kept).await?;
+
         self.services
             .session_manager
             .truncate_conversation(session_id, req.truncate_from)
             .await
             .internal_err()?;
+
+        if provider_cut {
+            self.record_provider_session(session_id, &provider).await?;
+        }
         Ok(EmptyResponse {})
+    }
+
+    /// Make the conversation name the provider-side session `provider` is on
+    /// now, so the next turn resumes it rather than the one it replaced.
+    pub(super) async fn record_provider_session(
+        &self,
+        session_id: &str,
+        provider: &Arc<dyn Provider>,
+    ) -> Result<(), agent_client_protocol::Error> {
+        let Some(provider_session_id) = provider.provider_session_id() else {
+            return Ok(());
+        };
+        self.services
+            .session_manager
+            .set_latest_provider_session_id(session_id, provider.get_name(), &provider_session_id)
+            .await
+            .internal_err()
     }
 
     pub(super) async fn on_update_session_project(

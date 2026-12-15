@@ -216,6 +216,26 @@ async fn resume_saved_provider_session(
     }
 }
 
+/// Cut a provider's own history back to `kept`. Returns false for a provider
+/// that holds its own history but has no way to cut it, which keeps it all.
+async fn truncate_provider_context(
+    provider: &Arc<dyn Provider>,
+    kept: &[Message],
+) -> Result<bool, agent_client_protocol::Error> {
+    match provider.truncate_context(kept).await {
+        Ok(()) => Ok(true),
+        Err(ProviderError::NotImplemented(reason)) => {
+            warn!(
+                provider = provider.get_name(),
+                %reason,
+                "Conversation is cut in goose only; the provider keeps its own history"
+            );
+            Ok(false)
+        }
+        Err(error) => Err(error).internal_err(),
+    }
+}
+
 pub(super) const DEFAULT_PROVIDER_ID: &str = "goose";
 pub(super) const DEFAULT_PROVIDER_LABEL: &str = "Goose (Default)";
 const PROVIDER_CONFIG_STATUS_CHECK_CONCURRENCY: usize = 16;
@@ -2646,7 +2666,7 @@ impl AcpConnection {
 
     /// Archived sessions are loaded without an agent, so a prompt is what brings one
     /// back. The active run registered first keeps a concurrent archive out.
-    async fn unarchive_for_prompt(
+    pub(super) async fn unarchive_for_prompt(
         &self,
         session_id: &str,
     ) -> Result<(), agent_client_protocol::Error> {

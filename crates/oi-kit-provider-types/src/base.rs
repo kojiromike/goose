@@ -777,6 +777,17 @@ pub trait Provider: MaybeSend + MaybeSync {
         Ok(())
     }
 
+    /// Cut the provider-side conversation back to `kept`, the messages goose
+    /// keeps when the user edits an earlier prompt in place.
+    ///
+    /// Providers that rebuild the request from goose's copy each turn have
+    /// nothing to do. The default for a provider holding its own history is
+    /// [`Self::reset_context`], which is only right for one that hands the kept
+    /// history back to the model on the next prompt.
+    async fn truncate_context(&self, _kept: &[Message]) -> Result<(), ProviderError> {
+        self.reset_context().await
+    }
+
     /// Receives assistant messages the provider produced outside any completion
     /// this session asked for. Backends that drive themselves — resuming a turn
     /// when a backgrounded build finishes, say — have content that belongs in

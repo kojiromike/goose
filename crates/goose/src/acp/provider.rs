@@ -1,14 +1,14 @@
 use agent_client_protocol::schema::v1::{
     Annotations as AcpAnnotations, CancelNotification, ClientCapabilities, CloseSessionRequest,
-    ContentBlock, ContentChunk, EnvVariable, HttpHeader, ImageContent, InitializeRequest,
-    InitializeResponse, ListSessionsRequest, LoadSessionRequest, McpCapabilities, McpServer,
-    McpServerHttp, McpServerStdio, NewSessionRequest, NewSessionResponse, PromptRequest,
-    PromptResponse, RequestPermissionOutcome, RequestPermissionRequest, RequestPermissionResponse,
-    Role as AcpRole, SessionConfigKind, SessionConfigOption, SessionConfigOptionCategory,
-    SessionConfigSelectOption, SessionConfigSelectOptions, SessionId, SessionInfo,
-    SessionModeState, SessionNotification, SessionUpdate, SetSessionConfigOptionRequest,
-    SetSessionModeRequest, SetSessionModeResponse, StopReason, TextContent, ToolCallContent,
-    ToolCallStatus, ToolKind,
+    ContentBlock, ContentChunk, EnvVariable, ForkSessionRequest, HttpHeader, ImageContent,
+    InitializeRequest, InitializeResponse, ListSessionsRequest, LoadSessionRequest,
+    McpCapabilities, McpServer, McpServerHttp, McpServerStdio, NewSessionRequest,
+    NewSessionResponse, PromptRequest, PromptResponse, RequestPermissionOutcome,
+    RequestPermissionRequest, RequestPermissionResponse, Role as AcpRole, SessionConfigKind,
+    SessionConfigOption, SessionConfigOptionCategory, SessionConfigSelectOption,
+    SessionConfigSelectOptions, SessionId, SessionInfo, SessionModeState, SessionNotification,
+    SessionUpdate, SetSessionConfigOptionRequest, SetSessionModeRequest, SetSessionModeResponse,
+    StopReason, TextContent, ToolCallContent, ToolCallStatus, ToolKind,
 };
 use agent_client_protocol::schema::ProtocolVersion;
 use agent_client_protocol::{Agent, Client, ConnectionTo};
@@ -143,6 +143,13 @@ enum ClientRequest {
     CloseSession {
         session_id: SessionId,
     },
+    /// Copy `session_id`'s transcript up to and including the agent message
+    /// `message_id` into a new session, which becomes the active one.
+    ForkSession {
+        session_id: SessionId,
+        message_id: String,
+        response_tx: oneshot::Sender<Result<NewSessionResponse>>,
+    },
     ListSessions {
         cwd: Option<PathBuf>,
         response_tx: oneshot::Sender<Result<Vec<SessionInfo>>>,
@@ -225,8 +232,9 @@ impl Drop for ClientLoopGuard {
 
 #[derive(Debug)]
 enum AcpUpdate {
-    Text(TextContent),
-    Thought(String),
+    /// A reply chunk and the agent's id for the message it belongs to.
+    Text(TextContent, Option<String>),
+    Thought(String, Option<String>),
     ToolCallStart {
         id: String,
         name: String,
@@ -563,7 +571,7 @@ impl OutOfBandMessagePublisher {
             return;
         };
         let message = match update {
-            AcpUpdate::Text(text) => {
+            AcpUpdate::Text(text, message_id) => {
                 let (id, created) = self
                     .run
                     .lock()
@@ -571,9 +579,9 @@ impl OutOfBandMessagePublisher {
                     .text
                     .get_or_insert_with(fresh_text_run)
                     .clone();
-                acp_text_update_message(text, id, created)
+                acp_text_update_message(text, id, created).with_provider_message_id(message_id)
             }
-            AcpUpdate::Thought(text) => {
+            AcpUpdate::Thought(text, message_id) => {
                 let (id, created) = self
                     .run
                     .lock()
@@ -581,10 +589,7 @@ impl OutOfBandMessagePublisher {
                     .thought
                     .get_or_insert_with(fresh_text_run)
                     .clone();
-                Message::new(Role::Assistant, created, vec![])
-                    .with_thinking(text, "")
-                    .with_visibility(true, false)
-                    .with_id(id)
+                acp_thought_update_message(text, id, created, message_id)
             }
             // A tool call interrupts any text run, exactly as it does in a
             // live turn, so following text starts its own message.
@@ -1175,6 +1180,46 @@ impl AcpProvider {
         })
     }
 
+    async fn fork_session(&self, session_id: SessionId, message_id: String) -> Result<AcpSession> {
+        let (response_tx, response_rx) = oneshot::channel();
+        self.tx
+            .as_ref()
+            .unwrap()
+            .send(ClientRequest::ForkSession {
+                session_id,
+                message_id,
+                response_tx,
+            })
+            .await
+            .context("ACP client is unavailable")?;
+        let response =
+            await_child_response(response_rx, "session/fork", CHILD_LOAD_SESSION_TIMEOUT).await??;
+        Ok(AcpSession {
+            id: response.session_id.clone(),
+            response,
+        })
+    }
+
+    /// Make `session`, which already holds its history agent-side, the one
+    /// goose prompts against, and release the session it replaces.
+    async fn switch_to_existing_history(&self, session: AcpSession) {
+        let previous_session_id = std::mem::replace(&mut *self.session.lock().unwrap(), session).id;
+        // The new session runs a fresh query with no model pinned, so whatever
+        // `apply_model_if_changed` last sent no longer holds. Forget it, or the
+        // redundant-send guard suppresses the re-pin and the agent answers on
+        // its own default model.
+        *self.applied_model.lock().unwrap() = None;
+        self.handoff_context_sent.store(true, Ordering::Release);
+        let _ = self
+            .tx
+            .as_ref()
+            .unwrap()
+            .send(ClientRequest::CloseSession {
+                session_id: previous_session_id,
+            })
+            .await;
+    }
+
     /// Lists sessions the ACP agent already has on disk, optionally filtered to
     /// a working directory. Errors when the agent does not advertise
     /// `sessionCapabilities.list`.
@@ -1538,27 +1583,32 @@ impl Provider for AcpProvider {
             return Ok(());
         }
 
-        let previous_session_id = self.acp_session_id();
         let loaded = self
             .load_session(SessionId::new(session_id))
             .await
             .map_err(|error| ProviderError::RequestFailed(error.to_string()))?;
-        *self.session.lock().unwrap() = loaded;
-        // Resuming lands on a fresh query with no model pinned, so whatever
-        // `apply_model_if_changed` last sent no longer holds. Forget it, or the
-        // redundant-send guard suppresses the re-pin and the agent answers on
-        // its own default model.
-        *self.applied_model.lock().unwrap() = None;
-        self.handoff_context_sent.store(true, Ordering::Release);
-        let _ = self
-            .tx
-            .as_ref()
-            .unwrap()
-            .send(ClientRequest::CloseSession {
-                session_id: previous_session_id,
-            })
-            .await;
+        self.switch_to_existing_history(loaded).await;
         Ok(())
+    }
+
+    async fn truncate_context(&self, kept: &[Message]) -> Result<(), ProviderError> {
+        if let Some((source_session_id, message_id)) = fork_point(kept, &self.name) {
+            match self.fork_session(source_session_id, message_id).await {
+                Ok(forked) => {
+                    self.switch_to_existing_history(forked).await;
+                    return Ok(());
+                }
+                Err(error) => {
+                    tracing::warn!(
+                        %error,
+                        "Could not fork the ACP session at the edited prompt; starting a fresh one"
+                    );
+                }
+            }
+        }
+        // A fresh session gets the kept history from goose as a handoff memo
+        // with the next prompt.
+        self.reset_context().await
     }
 
     async fn get_context_limit(&self, model: &str, override_limit: Option<usize>) -> usize {
@@ -1913,22 +1963,20 @@ impl Provider for AcpProvider {
             while let Some(update) = rx.recv().await {
                 updates_seen += 1;
                 match update {
-                    AcpUpdate::Text(text) => {
+                    AcpUpdate::Text(text, message_id) => {
                         let (id, ts) = text_run
                             .get_or_insert_with(fresh_text_run)
                             .clone();
-                        let message = acp_text_update_message(text, id, ts);
+                        let message = acp_text_update_message(text, id, ts)
+                            .with_provider_message_id(message_id);
                         yielded_content = true;
                         yield (Some(message), None);
                     }
-                    AcpUpdate::Thought(text) => {
+                    AcpUpdate::Thought(text, message_id) => {
                         let (id, ts) = thought_run
                             .get_or_insert_with(fresh_text_run)
                             .clone();
-                        let message = Message::new(Role::Assistant, ts, vec![])
-                            .with_thinking(text, "")
-                            .with_visibility(true, false)
-                            .with_id(id);
+                        let message = acp_thought_update_message(text, id, ts, message_id);
                         yielded_content = true;
                         yield (Some(message), None);
                     }
@@ -2029,21 +2077,20 @@ impl Provider for AcpProvider {
                             let deadline = tokio::time::Instant::now() + LATE_CHUNK_GRACE;
                             loop {
                                 match tokio::time::timeout_at(deadline, rx.recv()).await {
-                                    Ok(Some(AcpUpdate::Text(text))) => {
+                                    Ok(Some(AcpUpdate::Text(text, message_id))) => {
                                         let (id, ts) = text_run
                                             .get_or_insert_with(fresh_text_run)
                                             .clone();
-                                        let message = acp_text_update_message(text, id, ts);
+                                        let message = acp_text_update_message(text, id, ts)
+                                            .with_provider_message_id(message_id);
                                         yield (Some(message), None);
                                     }
-                                    Ok(Some(AcpUpdate::Thought(text))) => {
+                                    Ok(Some(AcpUpdate::Thought(text, message_id))) => {
                                         let (id, ts) = thought_run
                                             .get_or_insert_with(fresh_text_run)
                                             .clone();
-                                        let message = Message::new(Role::Assistant, ts, vec![])
-                                            .with_thinking(text, "")
-                                            .with_visibility(true, false)
-                                            .with_id(id);
+                                        let message =
+                                            acp_thought_update_message(text, id, ts, message_id);
                                         yield (Some(message), None);
                                     }
                                     Ok(Some(AcpUpdate::Error(e))) => {
@@ -2442,24 +2489,26 @@ impl AcpClientLoop {
                         let update = match notification.update {
                             SessionUpdate::AgentMessageChunk(ContentChunk {
                                 content: ContentBlock::Text(text),
+                                message_id,
                                 ..
                             }) => {
                                 deliver_or_publish(
                                     tx.as_ref(),
                                     &out_of_band_publisher,
-                                    AcpUpdate::Text(text),
+                                    AcpUpdate::Text(text, message_id.map(|id| id.to_string())),
                                 )
                                 .await;
                                 return Ok(());
                             }
                             SessionUpdate::AgentThoughtChunk(ContentChunk {
                                 content: ContentBlock::Text(TextContent { text, .. }),
+                                message_id,
                                 ..
                             }) => {
                                 deliver_or_publish(
                                     tx.as_ref(),
                                     &out_of_band_publisher,
-                                    AcpUpdate::Thought(text),
+                                    AcpUpdate::Thought(text, message_id.map(|id| id.to_string())),
                                 )
                                 .await;
                                 return Ok(());
@@ -2971,6 +3020,11 @@ async fn handle_requests(
         .close
         .is_some();
     let supports_load = init_response.agent_capabilities.load_session;
+    let supports_fork = init_response
+        .agent_capabilities
+        .session_capabilities
+        .fork
+        .is_some();
     let supports_list_sessions = init_response
         .agent_capabilities
         .session_capabilities
@@ -3094,6 +3148,52 @@ async fn handle_requests(
                 // as superseded: turns arrive empty though the backend answered.
                 latch_active_session(&active_session, &result);
                 log_undelivered(response_tx.send(result), AGENT_METHOD_NAMES.session_load);
+            }
+            ClientRequest::ForkSession {
+                session_id,
+                message_id,
+                response_tx,
+            } => {
+                let result = if supports_fork {
+                    let mcp_servers =
+                        filter_supported_servers(&config.mcp_servers, &mcp_capabilities);
+                    let forked = cx
+                        .send_request(
+                            ForkSessionRequest::new(session_id, config.work_dir.clone())
+                                .mcp_servers(mcp_servers)
+                                .meta(fork_point_meta(&message_id)),
+                        )
+                        .block_task()
+                        .await
+                        .map_err(|err| acp_method_error(AGENT_METHOD_NAMES.session_fork, err));
+                    match forked {
+                        Ok(response) => {
+                            let session = NewSessionResponse::new(response.session_id)
+                                .modes(response.modes)
+                                .config_options(response.config_options)
+                                .meta(response.meta);
+                            *session_state.active_id.lock().unwrap() =
+                                Some(session.session_id.clone());
+                            session_ids.push(session.session_id.clone());
+                            if let Some(config_options) = session.config_options.as_deref() {
+                                publish_effort_state(&session_state.effort, config_options);
+                            }
+                            apply_session_config_options(
+                                &config,
+                                &cx,
+                                session.session_id.clone(),
+                                &session_state.effort,
+                            )
+                            .await?;
+                            apply_session_mode(&config, &goose_mode, &cx, session).await
+                        }
+                        Err(error) => Err(error),
+                    }
+                } else {
+                    Err(anyhow::anyhow!("ACP agent does not support session/fork"))
+                };
+                latch_active_session(&active_session, &result);
+                log_undelivered(response_tx.send(result), AGENT_METHOD_NAMES.session_fork);
             }
             ClientRequest::CloseSession { session_id } => {
                 if supports_close {
@@ -3630,6 +3730,20 @@ fn messages_to_prompt(messages: &[Message], handoff_memo: Option<String>) -> Vec
     content_blocks
 }
 
+/// The agent session and agent message id of the last reply `kept` holds that
+/// this provider produced, which is where its own transcript has to be cut.
+fn fork_point(kept: &[Message], provider: &str) -> Option<(SessionId, String)> {
+    kept.iter().rev().find_map(|message| {
+        let message_id = message.metadata.provider_message_id.clone()?;
+        let inference = message.metadata.inference.as_ref()?;
+        if inference.provider != provider {
+            return None;
+        }
+        let session_id = inference.provider_session_id.clone()?;
+        Some((SessionId::new(session_id), message_id))
+    })
+}
+
 fn is_turn_context_text(text: &str) -> bool {
     text.starts_with(&format!("<{TURN_CONTEXT_TAG}>"))
 }
@@ -3759,6 +3873,30 @@ fn acp_text_update_message(text: TextContent, id: String, created: i64) -> Messa
     Message::new(Role::Assistant, created, vec![])
         .with_content(acp_text_content_to_rmcp(text).into())
         .with_id(id)
+}
+
+/// `session/fork` has no standard field for a fork point yet. claude-agent-acp
+/// reads the one JetBrains AIR sends in `_meta`, naming an agent message id.
+fn fork_point_meta(message_id: &str) -> agent_client_protocol::schema::v1::Meta {
+    let mut meta = agent_client_protocol::schema::v1::Meta::new();
+    meta.insert(
+        "jetbrains".to_string(),
+        serde_json::json!({ "air": { "fork": { "version": 1, "messageId": message_id } } }),
+    );
+    meta
+}
+
+fn acp_thought_update_message(
+    text: String,
+    id: String,
+    created: i64,
+    message_id: Option<String>,
+) -> Message {
+    Message::new(Role::Assistant, created, vec![])
+        .with_thinking(text, "")
+        .with_visibility(true, false)
+        .with_id(id)
+        .with_provider_message_id(message_id)
 }
 
 /// Convert ACP `ToolCallContent` blocks into the rmcp `Content` shape goose's
@@ -4095,6 +4233,7 @@ fn permission_decision_from_mode(goose_mode: GooseMode) -> Option<PermissionDeci
 mod tests {
     use super::*;
     use crate::agents::extension::Envs;
+    use crate::conversation::message::InferenceMetadata;
     use agent_client_protocol::schema::v1::{
         ConfigOptionUpdate, ErrorCode, SessionConfigSelectGroup, SessionConfigSelectOption,
         SessionMode, SessionModeId,
@@ -4596,10 +4735,13 @@ mod tests {
         let publisher = OutOfBandMessagePublisher::default();
         let published = collect_published(&publisher);
 
-        publisher.publish(AcpUpdate::Text(TextContent::new("the build ")));
-        publisher.publish(AcpUpdate::Text(TextContent::new("passed")));
+        publisher.publish(AcpUpdate::Text(TextContent::new("the build "), None));
+        publisher.publish(AcpUpdate::Text(TextContent::new("passed"), None));
         publisher.end_run();
-        publisher.publish(AcpUpdate::Text(TextContent::new("and so did the tests")));
+        publisher.publish(AcpUpdate::Text(
+            TextContent::new("and so did the tests"),
+            None,
+        ));
 
         let published = published.lock().unwrap();
         let texts: Vec<String> = published.iter().map(|m| m.as_concat_text()).collect();
@@ -4613,7 +4755,7 @@ mod tests {
         let publisher = OutOfBandMessagePublisher::default();
         let published = collect_published(&publisher);
 
-        publisher.publish(AcpUpdate::Thought("still waiting".to_string()));
+        publisher.publish(AcpUpdate::Thought("still waiting".to_string(), None));
 
         let published = published.lock().unwrap();
         assert_eq!(published.len(), 1);
@@ -4638,7 +4780,7 @@ mod tests {
 
         let subagent = Some("toolu_agent".to_string());
         let updates = vec![
-            AcpUpdate::Text(TextContent::new("and it mat")),
+            AcpUpdate::Text(TextContent::new("and it mat"), None),
             AcpUpdate::ToolCallStart {
                 id: "sub-call".to_string(),
                 name: "git grep".to_string(),
@@ -4653,7 +4795,7 @@ mod tests {
                 is_error: false,
                 parent_tool_call_id: subagent,
             },
-            AcpUpdate::Text(TextContent::new("ters: a lot")),
+            AcpUpdate::Text(TextContent::new("ters: a lot"), None),
             AcpUpdate::ToolCallStart {
                 id: "own-call".to_string(),
                 name: "ls".to_string(),
@@ -4661,7 +4803,7 @@ mod tests {
                 raw_input: None,
                 parent_tool_call_id: None,
             },
-            AcpUpdate::Text(TextContent::new("after my own call")),
+            AcpUpdate::Text(TextContent::new("after my own call"), None),
             AcpUpdate::Complete(StopReason::EndTurn, None),
         ];
         for update in updates {
@@ -4727,7 +4869,7 @@ mod tests {
         let publisher = OutOfBandMessagePublisher::default();
         let published = collect_published(&publisher);
 
-        publisher.publish(AcpUpdate::Text(TextContent::new("the build ")));
+        publisher.publish(AcpUpdate::Text(TextContent::new("the build "), None));
         publisher.publish(AcpUpdate::ToolCallStart {
             id: "sub-call".to_string(),
             name: "git grep".to_string(),
@@ -4735,7 +4877,7 @@ mod tests {
             raw_input: None,
             parent_tool_call_id: Some("toolu_agent".to_string()),
         });
-        publisher.publish(AcpUpdate::Text(TextContent::new("passed")));
+        publisher.publish(AcpUpdate::Text(TextContent::new("passed"), None));
 
         let published = published.lock().unwrap();
         assert_eq!(published.len(), 3);
@@ -4837,7 +4979,7 @@ mod tests {
         let publisher = OutOfBandMessagePublisher::default();
         let published = collect_published(&publisher);
 
-        publisher.publish(AcpUpdate::Text(TextContent::new("running the tests")));
+        publisher.publish(AcpUpdate::Text(TextContent::new("running the tests"), None));
         publisher.publish(AcpUpdate::ToolCallStart {
             id: "call-1".to_string(),
             name: "Bash".to_string(),
@@ -4845,7 +4987,7 @@ mod tests {
             raw_input: None,
             parent_tool_call_id: None,
         });
-        publisher.publish(AcpUpdate::Text(TextContent::new("they passed")));
+        publisher.publish(AcpUpdate::Text(TextContent::new("they passed"), None));
 
         let published = published.lock().unwrap();
         assert_eq!(published.len(), 3);
@@ -4875,7 +5017,7 @@ mod tests {
             .await
             .unwrap();
         response_tx
-            .send(AcpUpdate::Text(TextContent::new("late reply")))
+            .send(AcpUpdate::Text(TextContent::new("late reply"), None))
             .await
             .unwrap();
         drop(response_tx);
@@ -4909,7 +5051,7 @@ mod tests {
         };
 
         response_tx
-            .send(AcpUpdate::Text(TextContent::new("reply")))
+            .send(AcpUpdate::Text(TextContent::new("reply"), None))
             .await
             .unwrap();
         response_tx
@@ -4917,7 +5059,10 @@ mod tests {
             .await
             .unwrap();
         response_tx
-            .send(AcpUpdate::Text(TextContent::new("after the turn ended")))
+            .send(AcpUpdate::Text(
+                TextContent::new("after the turn ended"),
+                None,
+            ))
             .await
             .unwrap();
         drop(response_tx);
@@ -4951,7 +5096,10 @@ mod tests {
         };
 
         response_tx
-            .send(AcpUpdate::Text(TextContent::new("waiting on the build")))
+            .send(AcpUpdate::Text(
+                TextContent::new("waiting on the build"),
+                None,
+            ))
             .await
             .unwrap();
         response_tx
@@ -4964,7 +5112,7 @@ mod tests {
         deliver_or_publish(
             Some(&response_tx),
             &provider.out_of_band_publisher,
-            AcpUpdate::Text(TextContent::new("the build passed")),
+            AcpUpdate::Text(TextContent::new("the build passed"), None),
         )
         .await;
 
@@ -4991,7 +5139,7 @@ mod tests {
         deliver_or_publish(
             Some(&response_tx),
             &provider.out_of_band_publisher,
-            AcpUpdate::Text(TextContent::new("late reply")),
+            AcpUpdate::Text(TextContent::new("late reply"), None),
         )
         .await;
         response_tx
@@ -5025,7 +5173,7 @@ mod tests {
         deliver_or_publish(
             None,
             &publisher,
-            AcpUpdate::Text(TextContent::new("replayed history")),
+            AcpUpdate::Text(TextContent::new("replayed history"), None),
         )
         .await;
 
@@ -7690,6 +7838,168 @@ mod tests {
             rx.try_recv().is_err(),
             "session setup (mode, config options) belongs to the client loop; reset_context must send nothing beyond the swap"
         );
+    }
+
+    fn acp_reply(text: &str, provider_session_id: &str, message_id: Option<&str>) -> Message {
+        Message::assistant()
+            .with_text(text)
+            .with_inference(InferenceMetadata {
+                provider: "acp-test".to_string(),
+                requested_model: "model".to_string(),
+                resolved_model: None,
+                provider_session_id: Some(provider_session_id.to_string()),
+            })
+            .with_provider_message_id(message_id.map(str::to_string))
+    }
+
+    #[tokio::test]
+    async fn stream_records_the_agent_message_id_on_each_chunk() {
+        use futures::StreamExt;
+
+        let (tx, mut rx) = mpsc::channel(1);
+        let (provider, model) = test_provider_with_tx(Some(tx));
+
+        let messages = vec![Message::user().with_text("hello")];
+        let mut stream = provider.stream(&model, "", &messages, &[]).await.unwrap();
+
+        let response_tx = match rx.recv().await.expect("expected ACP prompt request") {
+            ClientRequest::Prompt { response_tx, .. } => response_tx,
+            _ => panic!("expected ACP prompt request"),
+        };
+        for update in [
+            AcpUpdate::Thought("thinking".to_string(), Some("msg_a".to_string())),
+            AcpUpdate::Text(TextContent::new("reply"), Some("msg_a".to_string())),
+            AcpUpdate::Complete(StopReason::EndTurn, None),
+        ] {
+            response_tx.send(update).await.unwrap();
+        }
+        drop(response_tx);
+
+        let mut ids = Vec::new();
+        while let Some(item) = stream.next().await {
+            if let (Some(message), _) = item.unwrap() {
+                ids.push(message.metadata.provider_message_id);
+            }
+        }
+        assert_eq!(
+            ids,
+            vec![Some("msg_a".to_string()), Some("msg_a".to_string())]
+        );
+    }
+
+    #[tokio::test]
+    async fn truncate_context_forks_the_agent_session_at_the_last_kept_reply() {
+        let (tx, mut rx) = mpsc::channel(4);
+        let (provider, _) = test_provider_with_tx(Some(tx));
+        *provider.applied_model.lock().unwrap() = Some("stale-model".to_string());
+        let kept = vec![
+            Message::user().with_text("first"),
+            acp_reply("first reply", "old-session", Some("msg_1")),
+            Message::user().with_text("second"),
+            acp_reply("second reply", "old-session", Some("msg_2")),
+            acp_reply("unrecorded tail", "old-session", None),
+        ];
+
+        let handle = tokio::spawn(async move {
+            provider.truncate_context(&kept).await.unwrap();
+            provider
+        });
+
+        match rx.recv().await.expect("expected a ForkSession request") {
+            ClientRequest::ForkSession {
+                session_id,
+                message_id,
+                response_tx,
+            } => {
+                assert_eq!(session_id, SessionId::new("old-session"));
+                assert_eq!(message_id, "msg_2");
+                let _ = response_tx.send(Ok(NewSessionResponse::new("forked-session")));
+            }
+            _ => panic!("unexpected request kind"),
+        }
+        match rx.recv().await.expect("expected a CloseSession request") {
+            ClientRequest::CloseSession { session_id } => {
+                assert_eq!(session_id, SessionId::new("test-session"));
+            }
+            _ => panic!("unexpected request kind"),
+        }
+
+        let provider = handle.await.unwrap();
+        assert_eq!(provider.acp_session_id(), SessionId::new("forked-session"));
+        assert!(
+            provider.handoff_context_sent.load(Ordering::Acquire),
+            "the fork already holds the kept history, so no handoff memo may repeat it"
+        );
+        assert!(provider.applied_model.lock().unwrap().is_none());
+    }
+
+    #[tokio::test]
+    async fn truncate_context_starts_fresh_when_no_kept_reply_names_a_fork_point() {
+        let (tx, mut rx) = mpsc::channel(4);
+        let (provider, _) = test_provider_with_tx(Some(tx));
+        provider.handoff_context_sent.store(true, Ordering::Release);
+        let kept = vec![
+            Message::user().with_text("first"),
+            acp_reply("reply saved before ids were recorded", "old-session", None),
+        ];
+
+        let handle = tokio::spawn(async move {
+            provider.truncate_context(&kept).await.unwrap();
+            provider
+        });
+
+        match rx.recv().await.expect("expected a NewSession request") {
+            ClientRequest::NewSession { response_tx } => {
+                let _ = response_tx.send(Ok(NewSessionResponse::new("fresh-session")));
+            }
+            _ => panic!("unexpected request kind"),
+        }
+        assert!(matches!(
+            rx.recv().await,
+            Some(ClientRequest::CloseSession { .. })
+        ));
+
+        let provider = handle.await.unwrap();
+        assert_eq!(provider.acp_session_id(), SessionId::new("fresh-session"));
+        assert!(
+            !provider.handoff_context_sent.load(Ordering::Acquire),
+            "the fresh session needs the kept history as a handoff memo"
+        );
+    }
+
+    #[tokio::test]
+    async fn truncate_context_starts_fresh_when_the_fork_fails() {
+        let (tx, mut rx) = mpsc::channel(4);
+        let (provider, _) = test_provider_with_tx(Some(tx));
+        let kept = vec![
+            Message::user().with_text("first"),
+            acp_reply("first reply", "old-session", Some("msg_1")),
+        ];
+
+        let handle = tokio::spawn(async move {
+            provider.truncate_context(&kept).await.unwrap();
+            provider
+        });
+
+        match rx.recv().await.expect("expected a ForkSession request") {
+            ClientRequest::ForkSession { response_tx, .. } => {
+                let _ = response_tx.send(Err(anyhow::anyhow!("fork point not found")));
+            }
+            _ => panic!("unexpected request kind"),
+        }
+        match rx.recv().await.expect("expected a NewSession request") {
+            ClientRequest::NewSession { response_tx } => {
+                let _ = response_tx.send(Ok(NewSessionResponse::new("fresh-session")));
+            }
+            _ => panic!("unexpected request kind"),
+        }
+        assert!(matches!(
+            rx.recv().await,
+            Some(ClientRequest::CloseSession { .. })
+        ));
+
+        let provider = handle.await.unwrap();
+        assert_eq!(provider.acp_session_id(), SessionId::new("fresh-session"));
     }
 
     fn mode_config_option_session() -> NewSessionResponse {

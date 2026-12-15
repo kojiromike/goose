@@ -240,8 +240,8 @@ pub fn fix_conversation(conversation: Conversation) -> (Conversation, Vec<String
 
     // Create a shadow map: track each message as either Visible or NonVisible with its index
     enum MessageSlot {
-        Visible(usize),      // Index into agent_visible_messages
-        NonVisible(Message), // Non-visible messages pass through unchanged
+        Visible(usize),           // Index into agent_visible_messages
+        NonVisible(Box<Message>), // Non-visible messages pass through unchanged
     }
 
     let mut agent_visible_messages = Vec::new();
@@ -253,7 +253,7 @@ pub fn fix_conversation(conversation: Conversation) -> (Conversation, Vec<String
                 agent_visible_messages.push(msg.clone());
                 MessageSlot::Visible(idx)
             } else {
-                MessageSlot::NonVisible(msg.clone())
+                MessageSlot::NonVisible(Box::new(msg.clone()))
             }
         })
         .collect();
@@ -266,7 +266,7 @@ pub fn fix_conversation(conversation: Conversation) -> (Conversation, Vec<String
         .into_iter()
         .filter_map(|slot| match slot {
             MessageSlot::Visible(idx) => fixed_visible.get(idx).cloned(),
-            MessageSlot::NonVisible(msg) => Some(msg),
+            MessageSlot::NonVisible(msg) => Some(*msg),
         })
         .collect();
 

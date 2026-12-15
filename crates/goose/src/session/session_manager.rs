@@ -659,6 +659,22 @@ impl SessionManager {
             .await
     }
 
+    /// Point the conversation's latest inference record at `provider_session_id`,
+    /// the provider-side session the conversation continues in. Each turn
+    /// resumes whatever session that record names, so this is what makes a
+    /// replacement session stick. Does nothing when the latest record belongs
+    /// to another provider.
+    pub async fn set_latest_provider_session_id(
+        &self,
+        session_id: &str,
+        provider: &str,
+        provider_session_id: &str,
+    ) -> Result<()> {
+        self.storage
+            .set_latest_provider_session_id(session_id, provider, provider_session_id)
+            .await
+    }
+
     pub async fn truncate_conversation_from_message(
         &self,
         session_id: &str,
@@ -3136,6 +3152,30 @@ impl SessionStorage {
         Ok(())
     }
 
+    async fn set_latest_provider_session_id(
+        &self,
+        session_id: &str,
+        provider: &str,
+        provider_session_id: &str,
+    ) -> Result<()> {
+        let pool = self.pool().await?;
+        sqlx::query(
+            "UPDATE messages \
+             SET metadata_json = json_set(metadata_json, '$.inference.providerSessionId', ?) \
+             WHERE id = ( \
+                 SELECT id FROM messages \
+                 WHERE session_id = ? AND json_extract(metadata_json, '$.inference') IS NOT NULL \
+                 ORDER BY created_timestamp DESC, id DESC LIMIT 1 \
+             ) AND json_extract(metadata_json, '$.inference.provider') = ?",
+        )
+        .bind(provider_session_id)
+        .bind(session_id)
+        .bind(provider)
+        .execute(pool)
+        .await?;
+        Ok(())
+    }
+
     async fn truncate_conversation_from_message(
         &self,
         session_id: &str,
@@ -4109,6 +4149,73 @@ mod tests {
         assert_eq!(messages.len(), 1);
         assert_eq!(messages[0].id.as_deref(), Some("assistant"));
         assert_eq!(messages[0].as_concat_text(), "assistant reply");
+    }
+
+    #[tokio::test]
+    async fn test_set_latest_provider_session_id_repoints_only_the_latest_record() {
+        use crate::conversation::message::InferenceMetadata;
+
+        fn reply(id: &str, provider: &str) -> Message {
+            Message::assistant()
+                .with_text(id)
+                .with_id(id)
+                .with_inference(InferenceMetadata {
+                    provider: provider.to_string(),
+                    requested_model: "model".to_string(),
+                    resolved_model: None,
+                    provider_session_id: Some("old-session".to_string()),
+                })
+        }
+        fn provider_session_ids(messages: &[Message]) -> Vec<Option<String>> {
+            messages
+                .iter()
+                .map(|message| {
+                    message
+                        .metadata
+                        .inference
+                        .as_ref()
+                        .and_then(|inference| inference.provider_session_id.clone())
+                })
+                .collect()
+        }
+
+        let temp_dir = TempDir::new().unwrap();
+        let sm = SessionManager::new(temp_dir.path().to_path_buf());
+        let session = sm
+            .create_session(
+                temp_dir.path().to_path_buf(),
+                "Provider session repoint".to_string(),
+                SessionType::User,
+                GooseMode::default(),
+            )
+            .await
+            .unwrap();
+        for message in [
+            reply("first", "claude-acp"),
+            reply("second", "claude-acp"),
+            Message::user().with_text("next prompt").with_id("prompt"),
+        ] {
+            sm.add_message(&session.id, &message).await.unwrap();
+        }
+
+        sm.set_latest_provider_session_id(&session.id, "other-provider", "new-session")
+            .await
+            .unwrap();
+        sm.set_latest_provider_session_id(&session.id, "claude-acp", "new-session")
+            .await
+            .unwrap();
+
+        let reloaded = sm.get_session(&session.id, true).await.unwrap();
+        let messages = reloaded.conversation.unwrap().messages().to_vec();
+        assert_eq!(
+            provider_session_ids(&messages),
+            vec![
+                Some("old-session".to_string()),
+                Some("new-session".to_string()),
+                None,
+            ]
+        );
+        assert_eq!(messages[1].as_concat_text(), "second");
     }
 
     #[tokio::test]
