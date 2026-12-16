@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
@@ -47,9 +47,17 @@ pub struct ProviderManager {
     /// Where session agents are locked across processes; unset, they are not.
     agent_lock_dir: std::sync::OnceLock<PathBuf>,
     agent_locks: Mutex<HashMap<String, AgentLock>>,
+    disabled_extension_keys: Arc<HashSet<String>>,
 }
 
 impl ProviderManager {
+    pub(super) fn with_disabled_extensions(disabled_extension_keys: Arc<HashSet<String>>) -> Self {
+        Self {
+            disabled_extension_keys,
+            ..Self::default()
+        }
+    }
+
     pub fn set_services(&self, services: std::sync::Weak<StateMachineServices>) {
         let _ = self.services.set(services);
     }
@@ -101,10 +109,11 @@ impl ProviderManager {
         }
         let agent_lock = self.acquire_agent_lock(&session.id).await?;
 
-        let extensions = EnabledExtensionsState::extensions_or_default(
+        let mut extensions = EnabledExtensionsState::extensions_or_default(
             Some(&session.extension_data),
             Config::global(),
         );
+        extensions.retain(|config| !self.disabled_extension_keys.contains(&config.key()));
         let extensions = match self.services.get().and_then(|weak| weak.upgrade()) {
             Some(services) => {
                 crate::acp::bridge_platform_extensions(&name, &session.id, extensions, &services)

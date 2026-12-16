@@ -3,9 +3,12 @@ import type { GooseServeExitSignal, GooseServeResult, Logger } from './gooseServ
 export const GOOSE_SERVE_EXITED_USER_MESSAGE =
   "This window's Goose backend stopped. Close this window and open a new chat to start a new backend. If this keeps happening, restart Goose Desktop.";
 
-export interface GooseServeLease {
-  acpUrl: string;
-  isManagedBackend: boolean;
+export interface AcpConnectionInfo {
+  readonly acpUrl: string;
+  readonly isManagedBackend: boolean;
+}
+
+export interface GooseServeLease extends AcpConnectionInfo {
   secretKey: string;
   cleanup: () => Promise<void>;
   windowIds: Set<number>;
@@ -99,6 +102,10 @@ export class GooseServeLeaseRegistry {
   }
 
   getAcpUrl(windowId: number): string | null {
+    return this.getAcpConnectionInfo(windowId)?.acpUrl ?? null;
+  }
+
+  getAcpConnectionInfo(windowId: number): AcpConnectionInfo | null {
     const lease = this.get(windowId);
     if (!lease) {
       return null;
@@ -106,7 +113,7 @@ export class GooseServeLeaseRegistry {
     if (lease.exited) {
       throw new Error(GOOSE_SERVE_EXITED_USER_MESSAGE);
     }
-    return lease.acpUrl;
+    return { acpUrl: lease.acpUrl, isManagedBackend: lease.isManagedBackend };
   }
 
   getSecretKey(windowId: number): string | null {

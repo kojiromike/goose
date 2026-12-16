@@ -144,6 +144,7 @@ describe('ACP providers', () => {
     expect(applied).toEqual({
       providerId: 'anthropic',
       modelId: 'claude-sonnet-4-5',
+      thinkingEffort: { value: 'high', label: 'high' },
     });
   });
 

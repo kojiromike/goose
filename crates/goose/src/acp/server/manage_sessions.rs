@@ -171,6 +171,7 @@ impl AcpConnection {
             })?;
 
         let active_run = self.has_active_run(session_id) || self.run_lock_held(session_id);
+        let active_run_id = self.runs().agent_run_id(session_id);
         let status_line = self
             .services
             .session_manager
@@ -179,11 +180,12 @@ impl AcpConnection {
             .internal_err()?
             .remove(&session.id);
         Ok(GetSessionInfoResponse {
-            session: build_session_info_with_status(
+            session: build_session_info_with_active_run(
                 session,
                 active_run,
                 status_line.as_deref(),
                 self.agent_elsewhere(session_id),
+                active_run_id.as_deref(),
             ),
         })
     }
