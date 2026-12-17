@@ -581,6 +581,12 @@ pub trait Provider: MaybeSend + MaybeSync {
         None
     }
 
+    /// Whether the agent compacted its conversation since this was last asked,
+    /// clearing the answer. Only agents that compact on their own report it.
+    fn take_compaction(&self) -> bool {
+        false
+    }
+
     async fn resume(&self, _session_id: &str) -> Result<(), ProviderError> {
         Ok(())
     }

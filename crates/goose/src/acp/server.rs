@@ -2610,6 +2610,7 @@ impl AcpConnection {
         }
 
         self.clear_staged_prompt(&session_id).await;
+        self.move_after_compaction(&session_id).await;
 
         let user_message = Self::convert_acp_prompt_to_message(&args.prompt);
         // The client's trace context must stay attached while the turn's spans and tool calls are polled.

@@ -125,9 +125,18 @@ impl AcpResumeState {
 /// The LLM backend this session runs on when it is not the provider's saved
 /// default: chosen when the session was spawned, then kept through restarts and
 /// resumes so a switch of the default elsewhere does not move it.
+///
+/// A backend goose picked by usage left is only where the chat started: goose
+/// may move the chat to the account with more left when its agent restarts or
+/// its conversation is compacted. One a person or agent asked for stays put.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct LlmBackendChoice {
     pub backend: crate::acp::llm_backend::LlmBackendKind,
+    /// `Some(true)` when goose picked it, `Some(false)` when it was asked for.
+    /// Choices saved before this was recorded carry neither; most were picks,
+    /// so they count as movable.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub picked: Option<bool>,
 }
 
 impl ExtensionState for LlmBackendChoice {
@@ -136,8 +145,33 @@ impl ExtensionState for LlmBackendChoice {
 }
 
 impl LlmBackendChoice {
+    /// A backend someone asked for, which goose never moves.
+    pub fn chosen(backend: crate::acp::llm_backend::LlmBackendKind) -> Self {
+        Self {
+            backend,
+            picked: Some(false),
+        }
+    }
+
+    /// A backend goose picked by usage left, which it may move later.
+    pub fn picked(backend: crate::acp::llm_backend::LlmBackendKind) -> Self {
+        Self {
+            backend,
+            picked: Some(true),
+        }
+    }
+
     pub fn of(extension_data: &ExtensionData) -> Option<crate::acp::llm_backend::LlmBackendKind> {
-        <Self as ExtensionState>::from_extension_data(extension_data).map(|choice| choice.backend)
+        Self::read(extension_data).map(|choice| choice.backend)
+    }
+
+    pub fn read(extension_data: &ExtensionData) -> Option<Self> {
+        <Self as ExtensionState>::from_extension_data(extension_data)
+    }
+
+    /// Whether goose may move the session to another account.
+    pub fn movable(&self) -> bool {
+        self.picked != Some(false)
     }
 
     pub fn remove_from(extension_data: &mut ExtensionData) -> bool {

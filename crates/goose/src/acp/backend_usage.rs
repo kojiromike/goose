@@ -103,6 +103,63 @@ pub async fn pick_for_new_chat(provider_name: &str) -> Option<LlmBackendKind> {
     chosen
 }
 
+/// The account a chat goose placed on `current` should move to, or `None` to
+/// leave it: picking is off, `current` is not a subscription, or no other
+/// account has clearly more left.
+///
+/// Moving a chat restarts its agent and throws away its prompt cache, so it
+/// takes a real difference, not a few points, to make it worth doing.
+pub async fn repick(provider_name: &str, current: LlmBackendKind) -> Option<LlmBackendKind> {
+    let settings = load_settings(Config::global(), provider_name);
+    if !settings.pick_by_usage {
+        return None;
+    }
+    let candidates = subscriptions(&settings);
+    if candidates.len() < 2 || !candidates.contains(&current) {
+        return None;
+    }
+    let readings = join_all(
+        candidates
+            .iter()
+            .map(|kind| async { (*kind, read_usage(*kind, &settings).await) }),
+    )
+    .await;
+    let moved = better_elsewhere(&readings, current);
+    info!(
+        provider = provider_name,
+        ?readings,
+        current = backend_id(current),
+        moved = moved.map(backend_id),
+        "Checked whether a chat should move to another subscription"
+    );
+    moved
+}
+
+/// How much more another account must have left before a chat moves to it.
+const MOVE_MARGIN: f64 = 0.1;
+
+/// The account with the most left, when it beats `current` by `MOVE_MARGIN`.
+/// An account whose usage could not be read is never moved to or away from,
+/// since nothing says which side of the margin it is on.
+fn better_elsewhere(
+    readings: &[(LlmBackendKind, Option<Usage>)],
+    current: LlmBackendKind,
+) -> Option<LlmBackendKind> {
+    let left_on = |kind: LlmBackendKind| {
+        readings
+            .iter()
+            .find(|(candidate, _)| *candidate == kind)
+            .and_then(|(_, usage)| usage.map(|usage| usage.remaining()))
+    };
+    let here = left_on(current)?;
+    let (best, most) = readings
+        .iter()
+        .filter(|(kind, _)| *kind != current)
+        .filter_map(|(kind, usage)| usage.map(|usage| (*kind, usage.remaining())))
+        .max_by(|(_, a), (_, b)| a.total_cmp(b))?;
+    (most > 0.0 && most - here >= MOVE_MARGIN).then_some(best)
+}
+
 /// The configured accounts that carry their own allowance. Anthropic routed
 /// through a gateway is somebody else's account, not the login's.
 fn subscriptions(settings: &LlmBackendSettings) -> Vec<LlmBackendKind> {
@@ -316,6 +373,54 @@ mod tests {
             choose(&[(MAIN, usage(1.0, 1.0)), (SECOND, usage(0.3, 1.0))], None),
             None
         );
+    }
+
+    /// 2026-12-14: chats placed on one account while the other was spent kept
+    /// spending it after the other reset, until it ran out too.
+    #[test]
+    fn a_chat_moves_once_the_other_account_has_clearly_more_left() {
+        let readings = [(MAIN, usage(0.3, 0.89)), (SECOND, usage(0.0, 0.03))];
+
+        assert_eq!(better_elsewhere(&readings, MAIN), Some(SECOND));
+        assert_eq!(better_elsewhere(&readings, SECOND), None);
+    }
+
+    #[test]
+    fn a_small_difference_does_not_move_a_chat() {
+        let readings = [(MAIN, usage(0.1, 0.45)), (SECOND, usage(0.2, 0.4))];
+
+        assert_eq!(better_elsewhere(&readings, MAIN), None);
+    }
+
+    #[test]
+    fn a_limited_account_moves_its_chats_to_one_with_room() {
+        let limited = Some(Usage {
+            five_hour: 0.0,
+            seven_day: 1.0,
+            limited: true,
+        });
+        let readings = [(MAIN, limited), (SECOND, usage(0.8, 0.5))];
+
+        assert_eq!(better_elsewhere(&readings, MAIN), Some(SECOND));
+    }
+
+    #[test]
+    fn an_unreadable_account_neither_gains_nor_loses_chats() {
+        assert_eq!(
+            better_elsewhere(&[(MAIN, None), (SECOND, usage(0.0, 0.0))], MAIN),
+            None
+        );
+        assert_eq!(
+            better_elsewhere(&[(MAIN, usage(0.9, 0.9)), (SECOND, None)], MAIN),
+            None
+        );
+    }
+
+    #[test]
+    fn two_spent_accounts_leave_the_chat_where_it_is() {
+        let readings = [(MAIN, usage(1.0, 1.0)), (SECOND, usage(0.2, 1.0))];
+
+        assert_eq!(better_elsewhere(&readings, MAIN), None);
     }
 
     #[test]

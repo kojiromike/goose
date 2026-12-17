@@ -422,12 +422,14 @@ impl OrchestratorClient {
             None => provider_name_for(&caller).map_err(|e| e.to_string())?,
         };
         let model = optional_string(&args, "model");
-        let (backend, backend_model) = child_backend(
-            &caller,
-            &child_provider,
-            optional_string(&args, "backend"),
-            model.is_some(),
-        )?;
+        let requested_backend = optional_string(&args, "backend");
+        // A child that inherits a backend goose picked for its caller may be
+        // moved the same way; one asked for by name stays where it was put.
+        let backend_movable = requested_backend.is_none()
+            && LlmBackendChoice::read(&caller.extension_data)
+                .is_some_and(|choice| choice.movable());
+        let (backend, backend_model) =
+            child_backend(&caller, &child_provider, requested_backend, model.is_some())?;
         let (provider_name, model_config) = self
             .child_provider_and_model(session_id, provider, model.or(backend_model))
             .await?;
@@ -452,7 +454,12 @@ impl OrchestratorClient {
                 .map_err(|e| format!("Failed to copy extensions: {}", e))?;
         }
         if let Some(backend) = backend {
-            LlmBackendChoice { backend }
+            let choice = if backend_movable {
+                LlmBackendChoice::picked(backend)
+            } else {
+                LlmBackendChoice::chosen(backend)
+            };
+            choice
                 .to_extension_data(&mut extension_data)
                 .map_err(|e| format!("Failed to record the backend: {}", e))?;
         }
@@ -1274,7 +1281,7 @@ mod tests {
         let session = caller_on(session_manager, working_dir, "claude-acp", "opus").await;
         if let Some(backend) = choice {
             let mut extension_data = session.extension_data.clone();
-            LlmBackendChoice { backend }
+            LlmBackendChoice::chosen(backend)
                 .to_extension_data(&mut extension_data)
                 .unwrap();
             session_manager

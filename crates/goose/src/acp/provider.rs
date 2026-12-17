@@ -1563,6 +1563,10 @@ impl Provider for AcpProvider {
         Some(self.activity.snapshot())
     }
 
+    fn take_compaction(&self) -> bool {
+        self.activity.take_compaction()
+    }
+
     fn get_name(&self) -> &str {
         &self.name
     }

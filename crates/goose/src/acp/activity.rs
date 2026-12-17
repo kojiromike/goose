@@ -56,6 +56,13 @@ const MAX_TRACKED_BACKGROUND_TASKS: usize = 32;
 /// Open tool calls whose input is kept; bounds the map if results are missed.
 const MAX_TRACKED_CALL_INPUTS: usize = 64;
 
+/// The title claude-agent-acp gives the tool call that stands in for a
+/// compaction, for a client that does not take ACP's compaction updates.
+const COMPACTION_TITLE: &str = "Compact conversation";
+
+/// Open compactions tracked; bounds the set if their ends are missed.
+const MAX_TRACKED_COMPACTIONS: usize = 8;
+
 /// A description starting with one of these words names a wait.
 const WAIT_VERBS: &[&str] = &["wait", "waiting", "watch", "watching", "poll", "polling"];
 
@@ -95,6 +102,10 @@ struct ActivityState {
     call_inputs: HashMap<String, CallInput>,
     last_turn_error: Option<String>,
     consecutive_failed_turns: u32,
+    /// Compactions announced and not yet over, by tool call id.
+    compactions: HashSet<String>,
+    /// A compaction finished since this was last taken.
+    compacted: bool,
 }
 
 struct BackgroundTask {
@@ -176,6 +187,9 @@ impl AcpActivity {
                     }
                 }
             }
+            if compaction_completed(&mut state.compactions, update) {
+                state.compacted = true;
+            }
             if let Some(stopped) = stopped_background_task(&mut state.stop_calls, update) {
                 state.background_tasks.retain(|task| task.id != stopped);
             }
@@ -204,6 +218,13 @@ impl AcpActivity {
                     .retain(|task| task.terminal_id.as_deref() != Some(exited));
             }
         });
+    }
+
+    /// Whether the agent compacted its conversation since this was last
+    /// asked, clearing the answer. A compaction throws away the prompt cache,
+    /// which makes it the cheap moment to move a chat to another account.
+    pub(crate) fn take_compaction(&self) -> bool {
+        self.with_state(|state| std::mem::take(&mut state.compacted))
     }
 
     pub(crate) fn turn_started(&self, now: i64) {
@@ -493,6 +514,42 @@ fn stopped_background_task(
 fn is_stop_title(title: &str) -> bool {
     let title = title.to_lowercase();
     title.contains("stop") || title.contains("kill")
+}
+
+/// Whether `update` ends a compaction successfully. claude-agent-acp reports a
+/// compaction as a tool call titled `COMPACTION_TITLE`; the title is only on the
+/// announcement, so open ones are tracked by id until their end arrives.
+fn compaction_completed(open: &mut HashSet<String>, update: &SessionUpdate) -> bool {
+    match update {
+        SessionUpdate::ToolCall(call) if call.title == COMPACTION_TITLE => {
+            let id = call.tool_call_id.0.to_string();
+            match call.status {
+                ToolCallStatus::Completed => {
+                    open.remove(&id);
+                    true
+                }
+                ToolCallStatus::Failed => {
+                    open.remove(&id);
+                    false
+                }
+                _ => {
+                    if open.len() < MAX_TRACKED_COMPACTIONS {
+                        open.insert(id);
+                    }
+                    false
+                }
+            }
+        }
+        SessionUpdate::ToolCallUpdate(update) => match update.fields.status {
+            Some(ToolCallStatus::Completed) => open.remove(update.tool_call_id.0.as_ref()),
+            Some(ToolCallStatus::Failed) => {
+                open.remove(update.tool_call_id.0.as_ref());
+                false
+            }
+            _ => false,
+        },
+        _ => false,
+    }
 }
 
 #[cfg(test)]
@@ -1115,5 +1172,57 @@ mod tests {
         let snapshot = activity.snapshot();
         assert_eq!(snapshot.last_update_at, Some(1_000));
         assert_eq!(snapshot.last_unprompted_update_at, None);
+    }
+
+    fn compaction_started(id: &str) -> SessionUpdate {
+        SessionUpdate::ToolCall(
+            ToolCall::new(ToolCallId::new(id.to_string()), COMPACTION_TITLE)
+                .kind(agent_client_protocol::schema::v1::ToolKind::Think)
+                .status(ToolCallStatus::InProgress),
+        )
+    }
+
+    fn call_finished(id: &str, status: ToolCallStatus) -> SessionUpdate {
+        SessionUpdate::ToolCallUpdate(ToolCallUpdate::new(
+            ToolCallId::new(id.to_string()),
+            ToolCallUpdateFields::new().status(status),
+        ))
+    }
+
+    #[test]
+    fn a_finished_compaction_is_reported_once() {
+        let activity = AcpActivity::default();
+        activity.turn_started(1);
+        activity.record_update(&compaction_started("compact-1"), 2);
+        assert!(!activity.take_compaction());
+
+        activity.record_update(&call_finished("compact-1", ToolCallStatus::Completed), 3);
+        assert!(activity.take_compaction());
+        assert!(!activity.take_compaction());
+    }
+
+    #[test]
+    fn a_failed_compaction_or_another_tool_is_not_a_compaction() {
+        let activity = AcpActivity::default();
+        activity.turn_started(1);
+        activity.record_update(&compaction_started("compact-1"), 2);
+        activity.record_update(&call_finished("compact-1", ToolCallStatus::Failed), 3);
+        activity.record_update(
+            &SessionUpdate::ToolCall(ToolCall::new(ToolCallId::new("bash-1".to_string()), "ls")),
+            4,
+        );
+        activity.record_update(&call_finished("bash-1", ToolCallStatus::Completed), 5);
+
+        assert!(!activity.take_compaction());
+    }
+
+    /// A resumed session replays its history, compactions included.
+    #[test]
+    fn a_replayed_compaction_does_not_count() {
+        let activity = AcpActivity::default();
+        activity.record_update(&compaction_started("compact-1"), 1);
+        activity.record_update(&call_finished("compact-1", ToolCallStatus::Completed), 2);
+
+        assert!(!activity.take_compaction());
     }
 }

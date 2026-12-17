@@ -218,6 +218,84 @@ impl AcpConnection {
         Ok(())
     }
 
+    /// Moves a chat goose placed on a subscription to the other one, when its
+    /// agent compacted since the last turn and the other account has clearly
+    /// more left. Called as a turn starts, before the prompt reaches the agent.
+    ///
+    /// A compaction already threw away the prompt cache, so restarting the
+    /// agent on another account costs nothing more there. Anything that keeps
+    /// the agent busy between turns (a background command, a permission
+    /// prompt, an unprompted run) would die with it, so the chat stays put.
+    /// Failing to move is logged and never fails the turn.
+    pub(super) async fn move_after_compaction(&self, session_id: &str) {
+        if let Err(error) = self.try_move_after_compaction(session_id).await {
+            tracing::warn!(
+                session_id,
+                "Could not move a compacted chat to another account: {error:#}"
+            );
+        }
+    }
+
+    async fn try_move_after_compaction(&self, session_id: &str) -> anyhow::Result<()> {
+        let session = self
+            .services
+            .session_manager
+            .get_session(session_id, false)
+            .await?;
+        let Some(provider) = self.services.providers.pinned(&session).await else {
+            return Ok(());
+        };
+        if !provider.take_compaction() {
+            return Ok(());
+        }
+        let Some(choice) = LlmBackendChoice::read(&session.extension_data) else {
+            return Ok(());
+        };
+        if !choice.movable() {
+            return Ok(());
+        }
+        if provider
+            .activity()
+            .is_some_and(|activity| busy_between_turns(&activity))
+        {
+            tracing::info!(
+                session_id,
+                "A compacted chat stays on its account: its agent has work running"
+            );
+            return Ok(());
+        }
+        let provider_name = provider.get_name().to_string();
+        drop(provider);
+        let Some(moved) = crate::acp::repick_backend(&provider_name, choice.backend).await else {
+            return Ok(());
+        };
+
+        // Record the move first: the replacement agent reads its backend from it.
+        let mut extension_data = session.extension_data;
+        LlmBackendChoice::picked(moved).to_extension_data(&mut extension_data)?;
+        self.services
+            .session_manager
+            .update(session_id)
+            .extension_data(extension_data)
+            .apply()
+            .await?;
+
+        // Both accounts serve the same model ids, so the model stays as it is.
+        let model_config = self.services.model_config_for_session(session_id).await?;
+        self.services.providers.release(session_id);
+        self.services
+            .switch_provider(session_id, &provider_name, model_config)
+            .await?;
+        self.subscribe_thinking_effort_updates(session_id).await;
+        tracing::info!(
+            session_id,
+            from = backend_id(choice.backend),
+            to = backend_id(moved),
+            "Moved a compacted chat to the account with more left"
+        );
+        Ok(())
+    }
+
     /// Signing in opens a browser, so it only happens when the user asked for
     /// this backend; otherwise the caller gets an error it can offer to fix.
     async fn ensure_google_cloud_signin(
@@ -265,7 +343,7 @@ impl AcpConnection {
             .internal_err()?;
         let mut extension_data = session.extension_data;
         match kind {
-            Some(backend) => LlmBackendChoice { backend }
+            Some(backend) => LlmBackendChoice::chosen(backend)
                 .to_extension_data(&mut extension_data)
                 .internal_err()?,
             None => {
@@ -302,6 +380,13 @@ fn for_session(
         },
         None => settings.clone(),
     }
+}
+
+/// Whether the agent has work that a restart would kill.
+fn busy_between_turns(activity: &oi_kit_providers::base::ProviderActivity) -> bool {
+    !activity.background_tasks_started_at.is_empty()
+        || activity.pending_permissions > 0
+        || activity.last_unprompted_update_at.is_some()
 }
 
 fn needs_google_cloud(backend: Option<&LlmBackend>) -> bool {

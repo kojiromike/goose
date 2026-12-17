@@ -152,19 +152,29 @@ impl ProviderManager {
         Ok(provider)
     }
 
-    /// The backend the session chose for itself. A chat that has never run and
-    /// chose none may be given the subscription with the most usage left, which
-    /// is then recorded so the chat stays on it through every rebuild.
+    /// The backend the session runs on. A chat that has never run and chose
+    /// none may be given the subscription with the most usage left. A chat goose
+    /// placed that way is checked again each time its agent is (re)built, and
+    /// moved when another account has clearly more left. Either is recorded so
+    /// the chat stays on it until the next check.
     async fn backend_choice(
         &self,
         provider_name: &str,
         session: &Session,
     ) -> Option<crate::acp::LlmBackendKind> {
-        let chosen = LlmBackendChoice::of(&session.extension_data);
-        if chosen.is_some() || AcpResumeState::session_id_from(&session.extension_data).is_some() {
-            return chosen;
-        }
-        let picked = crate::acp::pick_backend_for_new_chat(provider_name).await?;
+        let picked = match LlmBackendChoice::read(&session.extension_data) {
+            Some(choice) if choice.movable() => {
+                match crate::acp::repick_backend(provider_name, choice.backend).await {
+                    Some(moved) => moved,
+                    None => return Some(choice.backend),
+                }
+            }
+            Some(choice) => return Some(choice.backend),
+            None if AcpResumeState::session_id_from(&session.extension_data).is_some() => {
+                return None
+            }
+            None => crate::acp::pick_backend_for_new_chat(provider_name).await?,
+        };
         if let Some(services) = self.services.get().and_then(|weak| weak.upgrade()) {
             if let Err(error) = record_backend_choice(&services, &session.id, picked).await {
                 warn!(session_id = %session.id, "Failed to record the picked backend: {error:#}");
@@ -264,7 +274,7 @@ async fn record_backend_choice(
         .get_session(session_id, false)
         .await?;
     let mut extension_data = session.extension_data;
-    LlmBackendChoice { backend }.to_extension_data(&mut extension_data)?;
+    LlmBackendChoice::picked(backend).to_extension_data(&mut extension_data)?;
     services
         .session_manager
         .update(session_id)

@@ -22,6 +22,7 @@ pub(crate) mod tool_call_notifier;
 pub mod transport;
 
 pub(crate) use backend_usage::pick_for_new_chat as pick_backend_for_new_chat;
+pub(crate) use backend_usage::repick as repick_backend;
 pub use common::{map_permission_response, PermissionDecision};
 pub use goose_acp_types::{custom_notifications, custom_requests};
 pub use llm_backend::{LlmBackend, LlmBackendKind, LlmBackendSettings, VertexRouting};
