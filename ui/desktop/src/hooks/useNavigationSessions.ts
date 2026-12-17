@@ -10,7 +10,11 @@ import {
   type SessionListItem,
 } from '../acp/sessions';
 import { acpListLiveSessions, type LiveSession, type RaisedHand } from '../acp/liveSessions';
-import { replaceSessions, sessionsHeldElsewhere } from '../utils/sessionsElsewhere';
+import {
+  replaceSessions,
+  sessionsHeldElsewhere,
+  sessionsWhoseTurnEnded,
+} from '../utils/sessionsElsewhere';
 import { compareNewestCreatedFirst, groupSessionsByProject } from '../utils/projectSessions';
 import type { ViewOptions } from '../utils/navigationUtils';
 
@@ -153,8 +157,19 @@ export function useNavigationSessions() {
   // instance, so what the list said about it (running, unread) goes stale.
   // Refresh just those chats alongside the live-session poll; listing every
   // session is too slow to poll.
+  // Also refresh the chats whose turn ended since the last poll, so their
+  // closing STATUS line (and the snooze it suggests) is the new one.
+  const previousLiveRef = useRef<Map<string, LiveSession>>(new Map());
   const refreshSessionsHeldElsewhere = useCallback(async (live: Map<string, LiveSession>) => {
-    const ids = sessionsHeldElsewhere(recentSessionsRef.current, live);
+    const ended = sessionsWhoseTurnEnded(previousLiveRef.current, live);
+    previousLiveRef.current = live;
+    const listed = new Set(recentSessionsRef.current.map((session) => session.id));
+    const ids = [
+      ...new Set([
+        ...sessionsHeldElsewhere(recentSessionsRef.current, live),
+        ...ended.filter((id) => listed.has(id)),
+      ]),
+    ];
     if (ids.length === 0) return;
     const items = await Promise.all(
       ids.map((sessionId) => acpGetSessionListItem(sessionId).catch(() => null))

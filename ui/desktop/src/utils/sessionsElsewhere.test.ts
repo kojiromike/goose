@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { SessionListItem } from '../acp/sessions';
-import { replaceSessions, sessionsHeldElsewhere } from './sessionsElsewhere';
+import {
+  replaceSessions,
+  sessionsHeldElsewhere,
+  sessionsWhoseTurnEnded,
+} from './sessionsElsewhere';
 
 function session(id: string, extra: Partial<SessionListItem> = {}): SessionListItem {
   return {
@@ -36,5 +40,23 @@ describe('replaceSessions', () => {
     expect(result[0].activeRun).toBeUndefined();
     expect(result[0].agentElsewhere).toEqual({ pid: 1 });
     expect(result[1]).toBe(stale[1]);
+  });
+});
+
+describe('sessionsWhoseTurnEnded', () => {
+  it('picks sessions that were running and now are not, or are gone', () => {
+    const previous = new Map([
+      ['ended', { runningTurn: true }],
+      ['gone', { runningTurn: true }],
+      ['still', { runningTurn: true }],
+      ['idle', { runningTurn: false }],
+    ]);
+    const current = new Map([
+      ['ended', { runningTurn: false }],
+      ['still', { runningTurn: true }],
+      ['idle', { runningTurn: false }],
+      ['started', { runningTurn: true }],
+    ]);
+    expect(sessionsWhoseTurnEnded(previous, current)).toEqual(['ended', 'gone']);
   });
 });
