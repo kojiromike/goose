@@ -171,8 +171,8 @@ fn subscriptions(settings: &LlmBackendSettings) -> Vec<LlmBackendKind> {
     if !gateway {
         kinds.push(LlmBackendKind::Anthropic);
     }
-    if matches!(settings.backend(LlmBackendKind::SecondAccount), Ok(Some(_))) {
-        kinds.push(LlmBackendKind::SecondAccount);
+    if matches!(settings.backend(LlmBackendKind::TokenAccount), Ok(Some(_))) {
+        kinds.push(LlmBackendKind::TokenAccount);
     }
     kinds
 }
@@ -242,11 +242,11 @@ fn readings() -> std::sync::MutexGuard<'static, HashMap<&'static str, (Instant, 
 
 async fn probe(kind: LlmBackendKind, settings: &LlmBackendSettings) -> Result<Usage> {
     let token_ref = settings
-        .second_account
+        .token_account
         .as_ref()
         .map(|account| account.token_ref.clone());
     let token = tokio::task::spawn_blocking(move || match kind {
-        LlmBackendKind::SecondAccount => {
+        LlmBackendKind::TokenAccount => {
             super::spawn_secrets::resolve(token_ref.as_deref().unwrap_or_default())
         }
         _ => login_token(),
@@ -306,7 +306,7 @@ fn now_ms() -> i64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::acp::llm_backend::SecondAccount;
+    use crate::acp::llm_backend::TokenAccount;
     use reqwest::header::HeaderValue;
 
     fn usage(five_hour: f64, seven_day: f64) -> Option<Usage> {
@@ -318,7 +318,7 @@ mod tests {
     }
 
     const MAIN: LlmBackendKind = LlmBackendKind::Anthropic;
-    const SECOND: LlmBackendKind = LlmBackendKind::SecondAccount;
+    const SECOND: LlmBackendKind = LlmBackendKind::TokenAccount;
 
     #[test]
     fn the_account_with_more_left_wins() {
@@ -463,18 +463,18 @@ mod tests {
 
     #[test]
     fn only_subscriptions_are_compared() {
-        let second_account = Some(SecondAccount {
+        let token_account = Some(TokenAccount {
             token_ref: "op://vault/item/token".to_string(),
         });
         let settings = LlmBackendSettings {
-            second_account: second_account.clone(),
+            token_account: token_account.clone(),
             ..Default::default()
         };
         assert_eq!(subscriptions(&settings), vec![MAIN, SECOND]);
 
         let gateway = LlmBackendSettings {
             anthropic_base_url: Some("https://gateway.internal".to_string()),
-            second_account,
+            token_account,
             ..Default::default()
         };
         assert_eq!(subscriptions(&gateway), vec![SECOND]);

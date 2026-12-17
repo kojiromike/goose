@@ -414,12 +414,12 @@ describe('ModelsBottomBar', () => {
   it('shows the backend a new chat starts on before any chat exists', async () => {
     mockReadDefaultLlmBackend.mockResolvedValue({
       supported: true,
-      active: 'second_account',
+      active: 'token_account',
       selected: 'anthropic',
       appliesNextSession: false,
       options: [
         { id: 'anthropic', label: 'Anthropic API', configured: true },
-        { id: 'second_account', label: 'Anthropic API (second account)', configured: true },
+        { id: 'token_account', label: 'Anthropic API (token account)', configured: true },
       ],
     });
 
@@ -436,7 +436,7 @@ describe('ModelsBottomBar', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Open model menu' }));
 
     expect(await screen.findByTestId('next-chat-backend')).toHaveTextContent(
-      'Anthropic API (second account)'
+      'Anthropic API (token account)'
     );
     expect(mockReadDefaultLlmBackend).toHaveBeenCalledWith('config-provider');
     expect(mockReadLlmBackend).not.toHaveBeenCalled();

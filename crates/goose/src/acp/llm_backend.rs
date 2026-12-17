@@ -24,7 +24,7 @@ use std::collections::HashMap;
 use crate::config::{Config, ConfigError};
 
 pub use oi_kit_providers::llm_backend::{
-    LlmBackend, LlmBackendKind, LlmBackendState, SecondAccount, VertexRouting,
+    LlmBackend, LlmBackendKind, LlmBackendState, TokenAccount, VertexRouting,
 };
 
 /// The single mutually exclusive backend slot claude-agent-acp exposes.
@@ -35,15 +35,22 @@ pub fn backend_id(kind: LlmBackendKind) -> &'static str {
     match kind {
         LlmBackendKind::Anthropic => "anthropic",
         LlmBackendKind::Vertex => "vertex",
-        LlmBackendKind::SecondAccount => "second_account",
+        LlmBackendKind::TokenAccount => "token_account",
     }
 }
 
+/// What the token account was called before it was renamed. Sessions and
+/// config written then still carry it.
+const LEGACY_TOKEN_ACCOUNT_ID: &str = "second_account";
+
 pub fn backend_kind(id: &str) -> Option<LlmBackendKind> {
+    if id == LEGACY_TOKEN_ACCOUNT_ID {
+        return Some(LlmBackendKind::TokenAccount);
+    }
     [
         LlmBackendKind::Anthropic,
         LlmBackendKind::Vertex,
-        LlmBackendKind::SecondAccount,
+        LlmBackendKind::TokenAccount,
     ]
     .into_iter()
     .find(|kind| backend_id(*kind) == id)
@@ -78,7 +85,7 @@ pub fn set_provider_request(backend: &LlmBackend) -> SetProvider {
         backend.base_url(),
     );
     SetProvider(match backend {
-        LlmBackend::AnthropicGateway { .. } | LlmBackend::SecondAccount(_) => request,
+        LlmBackend::AnthropicGateway { .. } | LlmBackend::TokenAccount(_) => request,
         LlmBackend::Vertex(vertex) => request.meta(vertex_meta(vertex)),
     })
 }
@@ -91,9 +98,7 @@ pub fn disable_request() -> DisableProvider {
 
 fn protocol(backend: &LlmBackend) -> LlmProtocol {
     match backend {
-        LlmBackend::AnthropicGateway { .. } | LlmBackend::SecondAccount(_) => {
-            LlmProtocol::Anthropic
-        }
+        LlmBackend::AnthropicGateway { .. } | LlmBackend::TokenAccount(_) => LlmProtocol::Anthropic,
         LlmBackend::Vertex(_) => LlmProtocol::Vertex,
     }
 }
@@ -130,10 +135,14 @@ pub struct LlmBackendSettings {
     pub anthropic_base_url: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub vertex: Option<VertexRouting>,
-    /// A second Claude subscription to fall back on when the main login nears
+    /// A Claude subscription reached by its setup-token, to fall back on when the keychain login nears
     /// its usage limit. Offered only once this is set.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub second_account: Option<SecondAccount>,
+    #[serde(
+        default,
+        alias = "second_account",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub token_account: Option<TokenAccount>,
     /// Start each new chat that has no backend of its own on whichever Claude
     /// subscription has the most usage left, rather than on `active`. Vertex
     /// bills per token, so it is never picked this way; `active` stays the
@@ -181,13 +190,13 @@ impl LlmBackendSettings {
                 }
                 _ => bail!("Vertex AI is selected but its project and region are not configured"),
             },
-            LlmBackendKind::SecondAccount => match self.second_account.clone() {
+            LlmBackendKind::TokenAccount => match self.token_account.clone() {
                 Some(account) if !account.token_ref.trim().is_empty() => {
-                    Ok(Some(LlmBackend::SecondAccount(account)))
+                    Ok(Some(LlmBackend::TokenAccount(account)))
                 }
-                _ => bail!(
-                    "The second Claude account is selected but its token reference is not configured"
-                ),
+                _ => {
+                    bail!("The token account is selected but its token reference is not configured")
+                }
             },
         }
     }
@@ -214,6 +223,17 @@ impl LlmBackendSettings {
             .filter(|account| !account.is_empty())
     }
 
+    /// Moves `models` and `accounts` entries saved under the token account's
+    /// old id to its current one, so the next save writes only the new key.
+    fn migrate_legacy_ids(&mut self) {
+        let current = model_key(LlmBackendKind::TokenAccount);
+        for entries in [&mut self.models, &mut self.accounts] {
+            if let Some(value) = entries.remove(LEGACY_TOKEN_ACCOUNT_ID) {
+                entries.entry(current.to_string()).or_insert(value);
+            }
+        }
+    }
+
     pub fn remember_model(&mut self, kind: LlmBackendKind, model: impl Into<String>) {
         self.models
             .insert(model_key(kind).to_string(), model.into());
@@ -224,7 +244,7 @@ fn model_key(kind: LlmBackendKind) -> &'static str {
     match kind {
         LlmBackendKind::Anthropic => "anthropic",
         LlmBackendKind::Vertex => "vertex",
-        LlmBackendKind::SecondAccount => "second_account",
+        LlmBackendKind::TokenAccount => "token_account",
     }
 }
 
@@ -235,6 +255,10 @@ pub fn load_settings(config: &Config, provider_name: &str) -> LlmBackendSettings
         .get_param::<SettingsByProvider>(CONFIG_KEY)
         .unwrap_or_default()
         .remove(provider_name)
+        .map(|mut settings| {
+            settings.migrate_legacy_ids();
+            settings
+        })
         .unwrap_or_default()
 }
 
@@ -247,6 +271,8 @@ pub fn save_settings(
     let settings = settings.clone();
     config.update_param::<SettingsByProvider, _, _>(CONFIG_KEY, |mut all| {
         all.insert(provider_name, settings);
+        all.values_mut()
+            .for_each(LlmBackendSettings::migrate_legacy_ids);
         all
     })
 }
@@ -277,7 +303,7 @@ mod tests {
                 region: "us-east5".to_string(),
                 base_url: None,
             }),
-            second_account: None,
+            token_account: None,
             pick_by_usage: false,
             models: HashMap::new(),
             accounts: HashMap::new(),
@@ -398,24 +424,24 @@ mod tests {
     /// Only the reference is stored; the agent is started with the token it
     /// names, so the backend never goes over the wire.
     #[test]
-    fn a_second_account_starts_the_agent_with_its_token() {
+    fn a_token_account_starts_the_agent_with_its_token() {
         let settings = LlmBackendSettings {
-            active: Some(LlmBackendKind::SecondAccount),
-            second_account: Some(SecondAccount {
+            active: Some(LlmBackendKind::TokenAccount),
+            token_account: Some(TokenAccount {
                 token_ref: "op://vault/item/token".to_string(),
             }),
             ..Default::default()
         };
 
-        let backend = settings.resolve().unwrap().expect("second account");
+        let backend = settings.resolve().unwrap().expect("token account");
         assert!(!backend.is_routable());
-        assert!(!settings.requires_model(LlmBackendKind::SecondAccount));
+        assert!(!settings.requires_model(LlmBackendKind::TokenAccount));
     }
 
     #[test]
-    fn selecting_a_second_account_without_a_token_reference_is_an_error() {
+    fn selecting_a_token_account_without_a_token_reference_is_an_error() {
         let settings = LlmBackendSettings {
-            active: Some(LlmBackendKind::SecondAccount),
+            active: Some(LlmBackendKind::TokenAccount),
             ..Default::default()
         };
 
@@ -465,6 +491,49 @@ mod tests {
             configured_backend(&config, "claude-acp").unwrap(),
             Some(LlmBackend::Vertex(_))
         ));
+    }
+
+    /// Config and sessions saved before the rename still name the token
+    /// account `second_account`; they keep working and the next save moves
+    /// them to the new key.
+    #[test]
+    fn the_old_token_account_id_still_loads() {
+        let (_directory, config) = test_config();
+        config
+            .set_param(
+                CONFIG_KEY,
+                serde_json::json!({"claude-acp": {
+                    "active": "second_account",
+                    "second_account": {"tokenRef": "op://vault/item/token"},
+                    "models": {"second_account": "claude-opus"},
+                    "accounts": {"second_account": "dev@example.com"},
+                }}),
+            )
+            .unwrap();
+
+        let settings = load_settings(&config, "claude-acp");
+        assert_eq!(settings.active, Some(LlmBackendKind::TokenAccount));
+        assert!(matches!(
+            settings.resolve().unwrap(),
+            Some(LlmBackend::TokenAccount(_))
+        ));
+        assert_eq!(
+            settings.model_for(LlmBackendKind::TokenAccount),
+            Some("claude-opus")
+        );
+        assert_eq!(
+            settings.account_for(LlmBackendKind::TokenAccount),
+            Some("dev@example.com")
+        );
+        assert_eq!(
+            backend_kind("second_account"),
+            Some(LlmBackendKind::TokenAccount)
+        );
+
+        save_settings(&config, "claude-acp", &settings).unwrap();
+        let saved = config.get_param::<serde_json::Value>(CONFIG_KEY).unwrap();
+        assert!(!saved.to_string().contains("second_account"), "{saved}");
+        assert_eq!(load_settings(&config, "claude-acp"), settings);
     }
 
     #[test]

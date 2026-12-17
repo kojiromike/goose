@@ -106,7 +106,7 @@ fn provider_config(
         .as_ref()
         .map(|backend| backend.spawn_env())
         .unwrap_or_default();
-    // A second account's token is read now, from the reference the settings
+    // The token account's token is read now, from the reference the settings
     // hold, rather than stored anywhere goose writes.
     if let Some(backend) = backend.as_ref() {
         env.extend(crate::acp::spawn_secrets::resolve_env(

@@ -8,7 +8,7 @@ use crate::session::{ExtensionState, LlmBackendChoice};
 
 const ANTHROPIC_ID: &str = "anthropic";
 const VERTEX_ID: &str = "vertex";
-const SECOND_ACCOUNT_ID: &str = "second_account";
+const TOKEN_ACCOUNT_ID: &str = "token_account";
 
 impl AcpConnection {
     pub(super) async fn on_read_llm_backend(
@@ -472,19 +472,19 @@ fn status(
         },
     ];
     // Most users have one subscription, so the option appears only once a
-    // token reference for a second one is in config.yaml.
-    if settings.backend(LlmBackendKind::SecondAccount).is_ok() {
+    // token reference for another one is in config.yaml.
+    if settings.backend(LlmBackendKind::TokenAccount).is_ok() {
         options.push(LlmBackendOptionDto {
-            id: SECOND_ACCOUNT_ID.to_string(),
+            id: TOKEN_ACCOUNT_ID.to_string(),
             label: account_label(
                 settings,
-                LlmBackendKind::SecondAccount,
-                "Anthropic API (second account)",
+                LlmBackendKind::TokenAccount,
+                "Anthropic API (token account)",
             ),
             configured: true,
-            detail: Some("A second Claude login, by its setup-token".to_string()),
+            detail: Some("A Claude login reached by its setup-token".to_string()),
             model: settings
-                .model_for(LlmBackendKind::SecondAccount)
+                .model_for(LlmBackendKind::TokenAccount)
                 .map(str::to_string),
         });
     }
@@ -521,7 +521,7 @@ fn default_status(
 }
 
 /// A subscription is named by the account it signs in as once one is
-/// configured: "second account" says nothing about which login that is.
+/// configured: "token account" says nothing about which login that is.
 fn account_label(settings: &LlmBackendSettings, kind: LlmBackendKind, fallback: &str) -> String {
     settings.account_for(kind).unwrap_or(fallback).to_string()
 }
@@ -577,7 +577,7 @@ mod tests {
                 region: "us-east5".to_string(),
                 base_url: None,
             }),
-            second_account: None,
+            token_account: None,
             pick_by_usage: false,
             models: Default::default(),
             accounts: Default::default(),
@@ -640,36 +640,36 @@ mod tests {
     }
 
     #[test]
-    fn a_second_account_is_offered_only_once_configured() {
+    fn a_token_account_is_offered_only_once_configured() {
         let unconfigured = status(&LlmBackendSettings::default(), None, None);
         assert!(unconfigured
             .options
             .iter()
-            .all(|option| option.id != SECOND_ACCOUNT_ID));
+            .all(|option| option.id != TOKEN_ACCOUNT_ID));
 
         let settings = LlmBackendSettings {
-            second_account: Some(crate::acp::llm_backend::SecondAccount {
+            token_account: Some(crate::acp::llm_backend::TokenAccount {
                 token_ref: "op://vault/item/token".to_string(),
             }),
             ..LlmBackendSettings::default()
         };
         let response = status(&settings, None, None);
-        let second = response
+        let token = response
             .options
             .iter()
-            .find(|option| option.id == SECOND_ACCOUNT_ID)
-            .expect("second account option");
-        assert!(second.configured);
-        assert!(!second.detail.as_deref().unwrap().contains("op://"));
+            .find(|option| option.id == TOKEN_ACCOUNT_ID)
+            .expect("token account option");
+        assert!(token.configured);
+        assert!(!token.detail.as_deref().unwrap().contains("op://"));
     }
 
-    /// Leaving the second account for the main login has to drop the token
+    /// Leaving the token account for the main login has to drop the token
     /// from the agent's environment, which only a new agent can do.
     #[test]
-    fn leaving_the_second_account_restarts_the_session() {
+    fn leaving_the_token_account_restarts_the_session() {
         let settings = LlmBackendSettings {
-            active: Some(LlmBackendKind::SecondAccount),
-            second_account: Some(crate::acp::llm_backend::SecondAccount {
+            active: Some(LlmBackendKind::TokenAccount),
+            token_account: Some(crate::acp::llm_backend::TokenAccount {
                 token_ref: "op://vault/item/token".to_string(),
             }),
             ..LlmBackendSettings::default()
@@ -775,14 +775,14 @@ mod tests {
         assert_eq!(model, "claude-opus-5[1m]");
     }
 
-    /// A session spawned on the second account reports that account as its
+    /// A session spawned on the token account reports that account as its
     /// selection, not the default the other chats start on.
     #[test]
     fn a_sessions_own_choice_stands_in_for_the_default() {
         let saved = vertex_settings();
 
-        let session = for_session(&saved, Some(LlmBackendKind::SecondAccount));
-        assert_eq!(session.active, Some(LlmBackendKind::SecondAccount));
+        let session = for_session(&saved, Some(LlmBackendKind::TokenAccount));
+        assert_eq!(session.active, Some(LlmBackendKind::TokenAccount));
         assert_eq!(session.vertex, saved.vertex);
 
         assert_eq!(for_session(&saved, None), saved);
@@ -814,16 +814,16 @@ mod tests {
     fn a_new_chat_is_reported_on_the_usage_pick() {
         let settings = LlmBackendSettings {
             active: Some(LlmBackendKind::Anthropic),
-            second_account: Some(crate::acp::llm_backend::SecondAccount {
+            token_account: Some(crate::acp::llm_backend::TokenAccount {
                 token_ref: "op://vault/item/token".to_string(),
             }),
             pick_by_usage: true,
             ..LlmBackendSettings::default()
         };
 
-        let response = default_status(&settings, Some(LlmBackendKind::SecondAccount), None);
+        let response = default_status(&settings, Some(LlmBackendKind::TokenAccount), None);
 
-        assert_eq!(response.active.as_deref(), Some("second_account"));
+        assert_eq!(response.active.as_deref(), Some("token_account"));
         assert_eq!(response.selected.as_deref(), Some("anthropic"));
         assert!(!response.applies_next_session);
     }
@@ -833,14 +833,14 @@ mod tests {
     #[test]
     fn subscriptions_are_labeled_by_their_accounts() {
         let mut settings = LlmBackendSettings {
-            second_account: Some(crate::acp::llm_backend::SecondAccount {
+            token_account: Some(crate::acp::llm_backend::TokenAccount {
                 token_ref: "op://vault/item/token".to_string(),
             }),
             ..LlmBackendSettings::default()
         };
         settings
             .accounts
-            .insert("second_account".to_string(), "dev@example.com".to_string());
+            .insert("token_account".to_string(), "dev@example.com".to_string());
 
         let response = status(&settings, None, None);
         let label = |id: &str| {
@@ -852,7 +852,7 @@ mod tests {
         };
 
         assert_eq!(label(ANTHROPIC_ID).as_deref(), Some("Anthropic API"));
-        assert_eq!(label(SECOND_ACCOUNT_ID).as_deref(), Some("dev@example.com"));
+        assert_eq!(label(TOKEN_ACCOUNT_ID).as_deref(), Some("dev@example.com"));
         assert_eq!(label(VERTEX_ID).as_deref(), Some("Vertex AI"));
     }
 

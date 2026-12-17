@@ -71,7 +71,7 @@ struct StartAgentParams {
     /// to the provider's default model.
     model: Option<String>,
     /// LLM backend for a claude-acp session: "anthropic" (the Claude Code login),
-    /// "second_account" (a second Claude subscription), or "vertex". Defaults to the
+    /// "token_account" (the Claude subscription reached by its setup-token), or "vertex". Defaults to the
     /// caller's own backend choice, else the saved default. Without a model, the
     /// session runs the model last used on that backend.
     backend: Option<String>,
@@ -832,7 +832,7 @@ fn schema<T: JsonSchema>() -> JsonObject {
 /// used on it when one was asked for by name.
 ///
 /// Without a request, a child on the caller's provider inherits the caller's own
-/// choice, so a session spawned from one on the second account stays there; a
+/// choice, so a session spawned from one on the token account stays there; a
 /// caller that made no choice leaves the child on the saved default too.
 fn child_backend(
     caller: &Session,
@@ -852,7 +852,7 @@ fn child_backend(
         ));
     }
     let kind = backend_kind(&id).ok_or_else(|| {
-        format!("Unknown backend '{id}'. Use \"anthropic\", \"second_account\" or \"vertex\".")
+        format!("Unknown backend '{id}'. Use \"anthropic\", \"token_account\" or \"vertex\".")
     })?;
     let settings = load_settings(Config::global(), child_provider);
     settings.backend(kind).map_err(|e| e.to_string())?;
@@ -1297,7 +1297,7 @@ mod tests {
             .unwrap()
     }
 
-    /// A session spawned from one on the second account stays on it, so a
+    /// A session spawned from one on the token account stays on it, so a
     /// fan-out started while the main login is spent does not land back there.
     #[tokio::test]
     async fn child_inherits_the_callers_backend_choice() {
@@ -1306,13 +1306,13 @@ mod tests {
         let caller = claude_caller(
             &session_manager,
             temp_dir.path(),
-            Some(LlmBackendKind::SecondAccount),
+            Some(LlmBackendKind::TokenAccount),
         )
         .await;
 
         assert_eq!(
             child_backend(&caller, "claude-acp", None, false).unwrap(),
-            (Some(LlmBackendKind::SecondAccount), None)
+            (Some(LlmBackendKind::TokenAccount), None)
         );
         assert_eq!(
             child_backend(&caller, "openai", None, false).unwrap(),

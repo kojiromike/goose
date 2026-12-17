@@ -5,7 +5,7 @@
 //! restarting that harness.
 //!
 //! Note what is *not* here: the harness's own credentials, and any secret at
-//! all — a second account is named by a reference to its token, which is read
+//! all — a token account is named by a reference to its token, which is read
 //! only when the harness starts. Handing routing back to the agent is the
 //! absence of a backend, not a variant — see
 //! `providers/disable` in the ACP client. A harness told to route "to Anthropic"
@@ -23,16 +23,17 @@ pub enum LlmBackend {
         base_url: String,
     },
     Vertex(VertexRouting),
-    /// A second Claude subscription, reached by starting the agent with that
+    /// A Claude subscription reached by starting the agent with that
     /// account's long-lived `claude setup-token` token instead of the login in
     /// its keychain. Everything else the agent reads from its config directory
-    /// (settings, hooks, skills, memory) stays shared with the main account.
-    SecondAccount(SecondAccount),
+    /// (settings, hooks, skills, memory) stays shared with the keychain login.
+    #[serde(alias = "second_account")]
+    TokenAccount(TokenAccount),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct SecondAccount {
+pub struct TokenAccount {
     /// Where the token lives, as a secret reference such as an
     /// `op://vault/item/field` 1Password URI. Only the reference is stored;
     /// the token itself is read when an agent starts on this account.
@@ -59,7 +60,9 @@ pub enum LlmBackendKind {
     /// installing routing of its own.
     Anthropic,
     Vertex,
-    SecondAccount,
+    /// Saved as `second_account` before it was renamed.
+    #[serde(alias = "second_account")]
+    TokenAccount,
 }
 
 /// A provider's current backend routing. `active: None` means the harness is
@@ -98,7 +101,7 @@ impl LlmBackend {
                 ),
                 ("CLOUD_ML_REGION".to_string(), vertex.region.clone()),
             ],
-            Self::SecondAccount(_) => vec![],
+            Self::TokenAccount(_) => vec![],
         }
     }
 
@@ -107,7 +110,7 @@ impl LlmBackend {
     /// reference when it spawns the harness, so no secret is held in settings.
     pub fn spawn_secret_env(&self) -> Vec<(String, String)> {
         match self {
-            Self::SecondAccount(account) => vec![(
+            Self::TokenAccount(account) => vec![(
                 CLAUDE_OAUTH_TOKEN_ENV.to_string(),
                 account.token_ref.clone(),
             )],
@@ -125,7 +128,7 @@ impl LlmBackend {
         match self {
             Self::AnthropicGateway { .. } => LlmBackendKind::Anthropic,
             Self::Vertex(_) => LlmBackendKind::Vertex,
-            Self::SecondAccount(_) => LlmBackendKind::SecondAccount,
+            Self::TokenAccount(_) => LlmBackendKind::TokenAccount,
         }
     }
 
@@ -136,7 +139,7 @@ impl LlmBackend {
                 .base_url
                 .clone()
                 .unwrap_or_else(|| vertex_base_url(&vertex.region)),
-            Self::SecondAccount(_) => ANTHROPIC_API_URL.to_string(),
+            Self::TokenAccount(_) => ANTHROPIC_API_URL.to_string(),
         }
     }
 
@@ -145,12 +148,12 @@ impl LlmBackend {
         match self {
             Self::AnthropicGateway { .. } => "anthropic gateway",
             Self::Vertex(_) => "vertex",
-            Self::SecondAccount(_) => "second account",
+            Self::TokenAccount(_) => "token account",
         }
     }
 }
 
-/// The first-party API, which a second account reaches with its own token.
+/// The first-party API, which a token account reaches with its own token.
 pub const ANTHROPIC_API_URL: &str = "https://api.anthropic.com";
 
 /// The endpoint Claude Code derives for a Vertex region when
@@ -204,8 +207,8 @@ mod tests {
     /// The token is a secret, so the backend carries only where to find it,
     /// and it reaches the agent at spawn rather than over the wire.
     #[test]
-    fn a_second_account_is_started_with_its_token_reference() {
-        let backend = LlmBackend::SecondAccount(SecondAccount {
+    fn a_token_account_is_started_with_its_token_reference() {
+        let backend = LlmBackend::TokenAccount(TokenAccount {
             token_ref: "op://vault/item/token".to_string(),
         });
 
@@ -218,6 +221,6 @@ mod tests {
             )]
         );
         assert!(!backend.is_routable());
-        assert_eq!(backend.kind(), LlmBackendKind::SecondAccount);
+        assert_eq!(backend.kind(), LlmBackendKind::TokenAccount);
     }
 }
