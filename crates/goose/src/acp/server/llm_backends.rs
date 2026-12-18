@@ -254,12 +254,13 @@ impl AcpConnection {
         if !choice.movable() {
             return Ok(());
         }
-        if provider
+        if let Some(work) = provider
             .activity()
-            .is_some_and(|activity| busy_between_turns(&activity))
+            .and_then(|activity| work_between_turns(&activity, crate::acp::activity::now_ms()))
         {
             tracing::info!(
                 session_id,
+                work,
                 "A compacted chat stays on its account: its agent has work running"
             );
             return Ok(());
@@ -382,11 +383,29 @@ fn for_session(
     }
 }
 
-/// Whether the agent has work that a restart would kill.
-fn busy_between_turns(activity: &oi_kit_providers::base::ProviderActivity) -> bool {
-    !activity.background_tasks_started_at.is_empty()
-        || activity.pending_permissions > 0
-        || activity.last_unprompted_update_at.is_some()
+/// The work a restart would kill, if the agent has any.
+///
+/// An unprompted run counts only while it is still reporting. claude-agent-acp
+/// marks the end of a run it started itself on the run's usage report, and a
+/// run that produced no answer, such as an idle compaction, sends none. Such a
+/// run would otherwise look open until the next turn, which is exactly when
+/// this is asked.
+fn work_between_turns(
+    activity: &oi_kit_providers::base::ProviderActivity,
+    now: i64,
+) -> Option<&'static str> {
+    use crate::acp::activity::UNPROMPTED_RUN_GAP_MS;
+
+    if !activity.background_tasks_started_at.is_empty() {
+        return Some("background task");
+    }
+    if activity.pending_permissions > 0 {
+        return Some("permission prompt");
+    }
+    activity
+        .last_unprompted_update_at
+        .filter(|at| now - at <= UNPROMPTED_RUN_GAP_MS)
+        .map(|_| "unprompted run")
 }
 
 fn needs_google_cloud(backend: Option<&LlmBackend>) -> bool {
@@ -558,6 +577,47 @@ fn google_cloud_dto(status: AdcStatus) -> GoogleCloudAuthDto {
 
 #[cfg(test)]
 mod tests {
+    fn activity_with(
+        background: usize,
+        permissions: u32,
+        unprompted_at: Option<i64>,
+    ) -> oi_kit_providers::base::ProviderActivity {
+        oi_kit_providers::base::ProviderActivity {
+            background_tasks_started_at: vec![0; background],
+            pending_permissions: permissions,
+            last_unprompted_update_at: unprompted_at,
+            ..Default::default()
+        }
+    }
+
+    /// 2026-12-17: every compacted chat stayed put, because an idle
+    /// compaction's run never reported its end.
+    #[test]
+    fn a_quiet_unprompted_run_is_over() {
+        let now = 1_000_000;
+        assert_eq!(
+            work_between_turns(&activity_with(0, 0, Some(now - 5 * 60_000)), now),
+            None
+        );
+        assert_eq!(
+            work_between_turns(&activity_with(0, 0, Some(now - 1_000)), now),
+            Some("unprompted run")
+        );
+    }
+
+    #[test]
+    fn background_work_and_permission_prompts_keep_a_chat_in_place() {
+        assert_eq!(
+            work_between_turns(&activity_with(1, 0, None), 0),
+            Some("background task")
+        );
+        assert_eq!(
+            work_between_turns(&activity_with(0, 1, None), 0),
+            Some("permission prompt")
+        );
+        assert_eq!(work_between_turns(&activity_with(0, 0, None), 0), None);
+    }
+
     use super::*;
 
     fn vertex_backend() -> LlmBackend {

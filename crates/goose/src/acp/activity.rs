@@ -44,7 +44,7 @@ const TERMINAL_EXIT_META_KEY: &str = "terminal_exit";
 
 /// An unprompted run that goes this long without an update is over. Only
 /// matters for an agent that does not report the result of each run.
-const UNPROMPTED_RUN_GAP_MS: i64 = 60_000;
+pub(crate) const UNPROMPTED_RUN_GAP_MS: i64 = 60_000;
 
 /// claude-agent-acp sends a usage update carrying this key with the result of
 /// every cycle the agent runs, naming what started the cycle.
