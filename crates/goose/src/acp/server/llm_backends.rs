@@ -637,6 +637,7 @@ mod tests {
                 region: "us-east5".to_string(),
                 base_url: None,
             }),
+            anthropic: None,
             token_account: None,
             pick_by_usage: false,
             models: Default::default(),

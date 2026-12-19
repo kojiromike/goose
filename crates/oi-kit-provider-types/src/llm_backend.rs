@@ -29,6 +29,11 @@ pub enum LlmBackend {
     /// (settings, hooks, skills, memory) stays shared with the keychain login.
     #[serde(alias = "second_account")]
     TokenAccount(TokenAccount),
+    /// The Anthropic subscription reached by its own setup-token rather than
+    /// by the keychain login, so no Claude Code login is needed at all. Its
+    /// kind stays [`LlmBackendKind::Anthropic`]: it is the same account choice,
+    /// only reached with a token goose supplies.
+    AnthropicToken(TokenAccount),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -101,7 +106,7 @@ impl LlmBackend {
                 ),
                 ("CLOUD_ML_REGION".to_string(), vertex.region.clone()),
             ],
-            Self::TokenAccount(_) => vec![],
+            Self::TokenAccount(_) | Self::AnthropicToken(_) => vec![],
         }
     }
 
@@ -110,7 +115,7 @@ impl LlmBackend {
     /// reference when it spawns the harness, so no secret is held in settings.
     pub fn spawn_secret_env(&self) -> Vec<(String, String)> {
         match self {
-            Self::TokenAccount(account) => vec![(
+            Self::TokenAccount(account) | Self::AnthropicToken(account) => vec![(
                 CLAUDE_OAUTH_TOKEN_ENV.to_string(),
                 account.token_ref.clone(),
             )],
@@ -129,6 +134,7 @@ impl LlmBackend {
             Self::AnthropicGateway { .. } => LlmBackendKind::Anthropic,
             Self::Vertex(_) => LlmBackendKind::Vertex,
             Self::TokenAccount(_) => LlmBackendKind::TokenAccount,
+            Self::AnthropicToken(_) => LlmBackendKind::Anthropic,
         }
     }
 
@@ -139,7 +145,7 @@ impl LlmBackend {
                 .base_url
                 .clone()
                 .unwrap_or_else(|| vertex_base_url(&vertex.region)),
-            Self::TokenAccount(_) => ANTHROPIC_API_URL.to_string(),
+            Self::TokenAccount(_) | Self::AnthropicToken(_) => ANTHROPIC_API_URL.to_string(),
         }
     }
 
@@ -149,6 +155,7 @@ impl LlmBackend {
             Self::AnthropicGateway { .. } => "anthropic gateway",
             Self::Vertex(_) => "vertex",
             Self::TokenAccount(_) => "token account",
+            Self::AnthropicToken(_) => "anthropic token",
         }
     }
 }

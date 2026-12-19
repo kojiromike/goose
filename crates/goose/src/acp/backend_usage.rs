@@ -241,15 +241,17 @@ fn readings() -> std::sync::MutexGuard<'static, HashMap<&'static str, (Instant, 
 }
 
 async fn probe(kind: LlmBackendKind, settings: &LlmBackendSettings) -> Result<Usage> {
-    let token_ref = settings
-        .token_account
-        .as_ref()
-        .map(|account| account.token_ref.clone());
-    let token = tokio::task::spawn_blocking(move || match kind {
-        LlmBackendKind::TokenAccount => {
-            super::spawn_secrets::resolve(token_ref.as_deref().unwrap_or_default())
+    let token_ref = match kind {
+        LlmBackendKind::TokenAccount => settings.token_account.as_ref(),
+        _ => settings.anthropic_token(),
+    }
+    .map(|account| account.token_ref.clone());
+    let token = tokio::task::spawn_blocking(move || match token_ref {
+        Some(token_ref) => super::spawn_secrets::resolve(&token_ref),
+        None if kind == LlmBackendKind::TokenAccount => {
+            bail!("The token account has no token reference")
         }
-        _ => login_token(),
+        None => login_token(),
     })
     .await??;
 

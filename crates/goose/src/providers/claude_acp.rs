@@ -19,6 +19,10 @@ pub(crate) const CLAUDE_ACP_PROVIDER_NAME: &str = "claude-acp";
 const CLAUDE_ACP_DOC_URL: &str = "https://github.com/agentclientprotocol/claude-agent-acp";
 const GOOSE_SESSION_ID_ENV: &str = "GOOSE_SESSION_ID";
 const CLAUDE_SESSION_NAME_ENV: &str = "CLAUDE_CODE_SESSION_NAME";
+/// Names the backend the agent was started on, for tools that inspect a live
+/// child. Two accounts can both arrive by setup-token, so the token's presence
+/// alone does not say which.
+const GOOSE_LLM_BACKEND_ENV: &str = "GOOSE_LLM_BACKEND";
 pub(crate) const CLAUDE_ACP_BINARY: &str = "claude-agent-acp";
 
 pub struct ClaudeAcpProvider;
@@ -112,6 +116,12 @@ fn provider_config(
         env.extend(crate::acp::spawn_secrets::resolve_env(
             backend.spawn_secret_env(),
         )?);
+    }
+    if let Some(kind) = active {
+        env.push((
+            GOOSE_LLM_BACKEND_ENV.to_string(),
+            crate::acp::llm_backend::backend_id(kind).to_string(),
+        ));
     }
     // The adapter serves one goose session, and Claude Code inherits its
     // environment. Naming the peer after the chat lets other sessions find it

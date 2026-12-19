@@ -85,7 +85,9 @@ pub fn set_provider_request(backend: &LlmBackend) -> SetProvider {
         backend.base_url(),
     );
     SetProvider(match backend {
-        LlmBackend::AnthropicGateway { .. } | LlmBackend::TokenAccount(_) => request,
+        LlmBackend::AnthropicGateway { .. }
+        | LlmBackend::TokenAccount(_)
+        | LlmBackend::AnthropicToken(_) => request,
         LlmBackend::Vertex(vertex) => request.meta(vertex_meta(vertex)),
     })
 }
@@ -98,7 +100,9 @@ pub fn disable_request() -> DisableProvider {
 
 fn protocol(backend: &LlmBackend) -> LlmProtocol {
     match backend {
-        LlmBackend::AnthropicGateway { .. } | LlmBackend::TokenAccount(_) => LlmProtocol::Anthropic,
+        LlmBackend::AnthropicGateway { .. }
+        | LlmBackend::TokenAccount(_)
+        | LlmBackend::AnthropicToken(_) => LlmProtocol::Anthropic,
         LlmBackend::Vertex(_) => LlmProtocol::Vertex,
     }
 }
@@ -135,8 +139,13 @@ pub struct LlmBackendSettings {
     pub anthropic_base_url: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub vertex: Option<VertexRouting>,
-    /// A Claude subscription reached by its setup-token, to fall back on when the keychain login nears
-    /// its usage limit. Offered only once this is set.
+    /// The Anthropic account's setup-token. When set, the Anthropic backend
+    /// starts the agent with this token instead of relying on a keychain
+    /// login, which expires and can be signed in as any account.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub anthropic: Option<TokenAccount>,
+    /// A Claude subscription reached by its setup-token, to fall back on when the Anthropic account
+    /// nears its usage limit. Offered only once this is set.
     #[serde(
         default,
         alias = "second_account",
@@ -174,14 +183,23 @@ impl LlmBackendSettings {
     /// already has", which is the absence of routing: pointing the agent's
     /// anthropic protocol at the first-party API makes it blank its own
     /// credentials and send a placeholder token, which the API rejects with
-    /// 401. Only an explicit gateway URL is worth routing to.
+    /// 401. Only an explicit gateway URL is worth routing to, and a configured
+    /// setup-token is started with rather than routed to.
     pub fn backend(&self, kind: LlmBackendKind) -> Result<Option<LlmBackend>> {
         match kind {
-            LlmBackendKind::Anthropic => Ok(self
-                .anthropic_base_url
-                .clone()
-                .filter(|base_url| !base_url.trim().is_empty())
-                .map(|base_url| LlmBackend::AnthropicGateway { base_url })),
+            LlmBackendKind::Anthropic => {
+                if let Some(base_url) = self
+                    .anthropic_base_url
+                    .clone()
+                    .filter(|base_url| !base_url.trim().is_empty())
+                {
+                    return Ok(Some(LlmBackend::AnthropicGateway { base_url }));
+                }
+                Ok(self
+                    .anthropic_token()
+                    .cloned()
+                    .map(LlmBackend::AnthropicToken))
+            }
             LlmBackendKind::Vertex => match self.vertex.clone() {
                 Some(vertex)
                     if !vertex.project_id.trim().is_empty() && !vertex.region.trim().is_empty() =>
@@ -199,6 +217,13 @@ impl LlmBackendSettings {
                 }
             },
         }
+    }
+
+    /// The Anthropic account's setup-token, when one is configured.
+    pub fn anthropic_token(&self) -> Option<&TokenAccount> {
+        self.anthropic
+            .as_ref()
+            .filter(|account| !account.token_ref.trim().is_empty())
     }
 
     /// Whether a model has to be chosen before this backend can be used.
@@ -303,6 +328,7 @@ mod tests {
                 region: "us-east5".to_string(),
                 base_url: None,
             }),
+            anthropic: None,
             token_account: None,
             pick_by_usage: false,
             models: HashMap::new(),
@@ -436,6 +462,30 @@ mod tests {
         let backend = settings.resolve().unwrap().expect("token account");
         assert!(!backend.is_routable());
         assert!(!settings.requires_model(LlmBackendKind::TokenAccount));
+    }
+
+    /// With its own setup-token configured, the Anthropic account no longer
+    /// depends on a keychain login: the agent starts with that token, and the
+    /// backend still reports itself as Anthropic.
+    #[test]
+    fn an_anthropic_token_starts_the_agent_with_its_token() {
+        let settings: LlmBackendSettings = serde_json::from_value(serde_json::json!({
+            "active": "anthropic",
+            "anthropic": {"tokenRef": "op://vault/anthropic/token"},
+            "token_account": {"tokenRef": "op://vault/item/token"},
+        }))
+        .unwrap();
+
+        let backend = settings.resolve().unwrap().expect("anthropic token");
+        assert_eq!(backend.kind(), LlmBackendKind::Anthropic);
+        assert!(!backend.is_routable());
+        assert_eq!(
+            backend.spawn_secret_env(),
+            vec![(
+                "CLAUDE_CODE_OAUTH_TOKEN".to_string(),
+                "op://vault/anthropic/token".to_string()
+            )]
+        );
     }
 
     #[test]
