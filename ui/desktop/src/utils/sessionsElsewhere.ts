@@ -16,19 +16,31 @@ export function sessionsHeldElsewhere(
     .map((session) => session.id);
 }
 
+interface LiveTurnSignals {
+  runningTurn: boolean;
+  lastActivityAt?: number | null;
+}
+
 /**
- * Sessions whose turn was running at the last live-session poll and is not
- * now. The list's copy of each, such as its closing `STATUS:` line, predates
- * the reply that ended the turn. A window refreshes the whole list when a turn
- * it streams ends, but it streams only the chats it has opened, so this
- * catches the rest.
+ * Sessions whose closing reply may have changed since the last live-session
+ * poll: a turn that was running and is not now, or output with no turn
+ * running, such as the reply an agent writes when a background task it
+ * started finishes after its turn ended. The list's copy of each, such as its
+ * closing `STATUS:` line, predates that reply. A window refreshes the whole
+ * list when a turn it streams ends, but it streams only the chats it has
+ * opened, and unprompted output ends no turn, so this catches the rest.
  */
-export function sessionsWhoseTurnEnded(
-  previous: ReadonlyMap<string, { runningTurn: boolean }>,
-  current: ReadonlyMap<string, { runningTurn: boolean }>
+export function sessionsWithNewReply(
+  previous: ReadonlyMap<string, LiveTurnSignals>,
+  current: ReadonlyMap<string, LiveTurnSignals>
 ): string[] {
   return [...previous]
-    .filter(([id, live]) => live.runningTurn && !current.get(id)?.runningTurn)
+    .filter(([id, before]) => {
+      const now = current.get(id);
+      if (before.runningTurn) return !now?.runningTurn;
+      if (!now || now.runningTurn) return false;
+      return (now.lastActivityAt ?? 0) > (before.lastActivityAt ?? 0);
+    })
     .map(([id]) => id);
 }
 

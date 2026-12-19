@@ -13,7 +13,7 @@ import { acpListLiveSessions, type LiveSession, type RaisedHand } from '../acp/l
 import {
   replaceSessions,
   sessionsHeldElsewhere,
-  sessionsWhoseTurnEnded,
+  sessionsWithNewReply,
 } from '../utils/sessionsElsewhere';
 import { compareNewestCreatedFirst, groupSessionsByProject } from '../utils/projectSessions';
 import type { ViewOptions } from '../utils/navigationUtils';
@@ -157,17 +157,18 @@ export function useNavigationSessions() {
   // instance, so what the list said about it (running, unread) goes stale.
   // Refresh just those chats alongside the live-session poll; listing every
   // session is too slow to poll.
-  // Also refresh the chats whose turn ended since the last poll, so their
-  // closing STATUS line (and the snooze it suggests) is the new one.
+  // Also refresh the chats with a new reply since the last poll, whether a
+  // turn ended or an agent answered a finished background task on its own,
+  // so their closing STATUS line (and the snooze it suggests) is the new one.
   const previousLiveRef = useRef<Map<string, LiveSession>>(new Map());
   const refreshSessionsHeldElsewhere = useCallback(async (live: Map<string, LiveSession>) => {
-    const ended = sessionsWhoseTurnEnded(previousLiveRef.current, live);
+    const replied = sessionsWithNewReply(previousLiveRef.current, live);
     previousLiveRef.current = live;
     const listed = new Set(recentSessionsRef.current.map((session) => session.id));
     const ids = [
       ...new Set([
         ...sessionsHeldElsewhere(recentSessionsRef.current, live),
-        ...ended.filter((id) => listed.has(id)),
+        ...replied.filter((id) => listed.has(id)),
       ]),
     ];
     if (ids.length === 0) return;
