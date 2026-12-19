@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SessionListItem } from '../acp/sessions';
-import {
-  replaceSessions,
-  sessionsHeldElsewhere,
-  sessionsWhoseTurnEnded,
-} from './sessionsElsewhere';
+import { replaceSessions, sessionsHeldElsewhere, sessionsWithNewReply } from './sessionsElsewhere';
 
 function session(id: string, extra: Partial<SessionListItem> = {}): SessionListItem {
   return {
@@ -43,7 +39,7 @@ describe('replaceSessions', () => {
   });
 });
 
-describe('sessionsWhoseTurnEnded', () => {
+describe('sessionsWithNewReply', () => {
   it('picks sessions that were running and now are not, or are gone', () => {
     const previous = new Map([
       ['ended', { runningTurn: true }],
@@ -57,6 +53,22 @@ describe('sessionsWhoseTurnEnded', () => {
       ['idle', { runningTurn: false }],
       ['started', { runningTurn: true }],
     ]);
-    expect(sessionsWhoseTurnEnded(previous, current)).toEqual(['ended', 'gone']);
+    expect(sessionsWithNewReply(previous, current)).toEqual(['ended', 'gone']);
+  });
+
+  it('picks idle sessions with output since the last poll', () => {
+    const previous = new Map([
+      ['answered', { runningTurn: false, lastActivityAt: 100 }],
+      ['quiet', { runningTurn: false, lastActivityAt: 100 }],
+      ['firstOutput', { runningTurn: false, lastActivityAt: null }],
+      ['nowRunning', { runningTurn: false, lastActivityAt: 100 }],
+    ]);
+    const current = new Map([
+      ['answered', { runningTurn: false, lastActivityAt: 200 }],
+      ['quiet', { runningTurn: false, lastActivityAt: 100 }],
+      ['firstOutput', { runningTurn: false, lastActivityAt: 50 }],
+      ['nowRunning', { runningTurn: true, lastActivityAt: 200 }],
+    ]);
+    expect(sessionsWithNewReply(previous, current)).toEqual(['answered', 'firstOutput']);
   });
 });
