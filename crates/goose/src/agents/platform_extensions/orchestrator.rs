@@ -260,13 +260,20 @@ impl OrchestratorClient {
         let is_busy = self
             .session_driver(session_id_for_llm)
             .is_some_and(|driver| driver.is_running(&session_id));
+        let status = if is_busy {
+            "🔄 busy"
+        } else if session.archived_at.is_some() {
+            "📦 archived (hidden from the user's session list)"
+        } else {
+            "idle"
+        };
 
         let mut output = vec![format!(
             "# Session: {} ({})\n\nType: {} | Status: {} | Working dir: {}\nMessages: {} | Updated: {}\n",
             session.name,
             session.id,
             session.session_type,
-            if is_busy { "🔄 busy" } else { "idle" },
+            status,
             session.working_dir.display(),
             session.message_count,
             session.updated_at.format("%Y-%m-%d %H:%M"),
@@ -611,6 +618,8 @@ impl OrchestratorClient {
 
         self.authorize_send_message(parent_session_id, &session_id)
             .await?;
+        self.refuse_archived(&session_id, "send it a message")
+            .await?;
 
         let driver = self.require_session_driver(parent_session_id)?;
         let background = args
@@ -639,13 +648,28 @@ impl OrchestratorClient {
             return Ok(caller_session_id.to_string());
         };
         if session_id != caller_session_id {
-            self.context
-                .session_manager
-                .get_session(&session_id, false)
-                .await
-                .map_err(|error| format!("Failed to get session '{session_id}': {error}"))?;
+            self.target_session(&session_id).await?;
         }
         Ok(session_id)
+    }
+
+    async fn target_session(&self, session_id: &str) -> Result<Session, String> {
+        self.context
+            .session_manager
+            .get_session(session_id, false)
+            .await
+            .map_err(|error| format!("Failed to get session '{session_id}': {error}"))
+    }
+
+    /// The user's session list hides archived sessions, so whatever an agent does
+    /// to one goes unseen; a prompt would also unarchive it behind the user's back.
+    async fn refuse_archived(&self, session_id: &str, action: &str) -> Result<(), String> {
+        if self.target_session(session_id).await?.archived_at.is_some() {
+            return Err(format!(
+                "Session {session_id} is archived, so it is hidden from the user's session list. Ask the user to unarchive it before you {action}."
+            ));
+        }
+        Ok(())
     }
 
     async fn handle_raise_hand(
@@ -655,6 +679,7 @@ impl OrchestratorClient {
     ) -> Result<CallToolResult, String> {
         let args = arguments.unwrap_or_default();
         let session_id = self.hand_target(caller_session_id, &args).await?;
+        self.refuse_archived(&session_id, "raise its hand").await?;
         raised_hands::raise(&session_id, optional_string(&args, "reason"));
         Ok(CallToolResult::success(vec![ContentBlock::text(format!(
             "Raised the hand of session {session_id}. The user sees a blinking hand on it until they open it."
@@ -730,7 +755,7 @@ impl PlatformExtension for OrchestratorClient {
         let mut tools = vec![
             Tool::new(
                 "list_sessions".to_string(),
-                "List agent sessions with their status (loaded, busy, idle). Returns the most recent 10 by default. Optionally filter by session type."
+                "List agent sessions with their status (loaded, busy, idle). Archived sessions are left out, as in the user's session list. Returns the most recent 10 by default. Optionally filter by session type."
                     .to_string(),
                 schema::<ListSessionsParams>(),
             ),
@@ -754,7 +779,7 @@ impl PlatformExtension for OrchestratorClient {
         tools.extend([
             Tool::new(
                 "send_message".to_string(),
-                "Send a message to an existing agent session and get the response. Returns an error if the agent is currently busy."
+                "Send a message to an existing agent session and get the response. Returns an error if the agent is currently busy or its session is archived."
                     .to_string(),
                 schema::<SendMessageParams>(),
             ),
@@ -766,7 +791,7 @@ impl PlatformExtension for OrchestratorClient {
             ),
             Tool::new(
                 "raise_hand".to_string(),
-                "Ask the user to look at a session: its marker in the user's session list becomes a blinking hand until the user opens it. Use it when the user, or another session, asks you to get the user's attention, or when the user must act in this session in particular. Raises your own session's hand unless you pass session_id."
+                "Ask the user to look at a session: its marker in the user's session list becomes a blinking hand until the user opens it. Use it when the user, or another session, asks you to get the user's attention, or when the user must act in this session in particular. Raises your own session's hand unless you pass session_id. Fails for an archived session, which the user's session list hides."
                     .to_string(),
                 schema::<RaiseHandParams>(),
             ),
@@ -1453,5 +1478,80 @@ mod tests {
                 assert!(tools.iter().any(|tool| tool.name == name));
             }
         }
+    }
+
+    async fn archive(session_manager: &SessionManager, session_id: &str) {
+        session_manager
+            .update(session_id)
+            .archived_at(Some(chrono::Utc::now()))
+            .apply()
+            .await
+            .unwrap();
+    }
+
+    fn result_text(result: &CallToolResult) -> String {
+        serde_json::to_string(&result.content).unwrap()
+    }
+
+    #[tokio::test]
+    async fn view_session_reports_an_archived_session_that_list_sessions_hides() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let session_manager = Arc::new(SessionManager::new(temp_dir.path().to_path_buf()));
+        let caller = create_session(&session_manager, temp_dir.path(), SessionType::User).await;
+        let target = create_session(&session_manager, temp_dir.path(), SessionType::User).await;
+        archive(&session_manager, &target.id).await;
+        let client = client_for(Arc::clone(&session_manager), None);
+
+        let viewed = call(
+            &client,
+            &caller.id,
+            "view_session",
+            serde_json::json!({ "session_id": target.id }),
+        )
+        .await;
+        assert_ne!(viewed.is_error, Some(true));
+        assert!(result_text(&viewed).contains("Status: 📦 archived"));
+
+        let listed =
+            result_text(&call(&client, &caller.id, "list_sessions", serde_json::json!({})).await);
+        assert!(listed.contains(&caller.id));
+        assert!(!listed.contains(&target.id));
+    }
+
+    #[tokio::test]
+    async fn raise_hand_and_send_message_refuse_an_archived_session() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let session_manager = Arc::new(SessionManager::new(temp_dir.path().to_path_buf()));
+        let caller = create_session(&session_manager, temp_dir.path(), SessionType::User).await;
+        let target = create_session(&session_manager, temp_dir.path(), SessionType::User).await;
+        archive(&session_manager, &target.id).await;
+        let client = client_for(Arc::clone(&session_manager), None);
+
+        let raised = call(
+            &client,
+            &caller.id,
+            "raise_hand",
+            serde_json::json!({ "session_id": target.id }),
+        )
+        .await;
+        assert_eq!(raised.is_error, Some(true));
+        assert!(result_text(&raised).contains("is archived"));
+        assert_eq!(hand_of(&target.id), None);
+
+        let sent = call(
+            &client,
+            &caller.id,
+            "send_message",
+            serde_json::Value::Object(send_message_arguments(&target.id)),
+        )
+        .await;
+        assert_eq!(sent.is_error, Some(true));
+        assert!(result_text(&sent).contains("is archived"));
+        assert!(session_manager
+            .get_session(&target.id, false)
+            .await
+            .unwrap()
+            .archived_at
+            .is_some());
     }
 }
