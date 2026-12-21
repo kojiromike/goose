@@ -117,6 +117,11 @@ fn provider_config(
             backend.spawn_secret_env(),
         )?);
     }
+    if let Some(proxy) = settings.proxy_for(backend.as_ref()) {
+        let key = crate::acp::spawn_secrets::resolve(&proxy.key_ref)?;
+        let tag = active.map(crate::acp::llm_backend::backend_id);
+        env.extend(proxy.spawn_env(&key, tag));
+    }
     if let Some(kind) = active {
         env.push((
             GOOSE_LLM_BACKEND_ENV.to_string(),
