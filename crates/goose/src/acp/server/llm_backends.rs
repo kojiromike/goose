@@ -642,6 +642,7 @@ mod tests {
             pick_by_usage: false,
             models: Default::default(),
             accounts: Default::default(),
+            proxy: None,
         }
     }
 

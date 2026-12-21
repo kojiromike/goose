@@ -168,9 +168,84 @@ pub struct LlmBackendSettings {
     /// setup-token cannot read its own profile, so it is entered by hand.
     #[serde(default, skip_serializing_if = "HashMap::is_empty")]
     pub accounts: HashMap<String, String>,
+    /// A local proxy every Anthropic-bound child is started behind, so all
+    /// Claude Code traffic shares one request log whichever model serves it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub proxy: Option<ClaudeProxy>,
+}
+
+/// Claude Code reads its API endpoint from this variable.
+pub const ANTHROPIC_BASE_URL_ENV: &str = "ANTHROPIC_BASE_URL";
+/// Claude Code adds these newline-separated `Name: value` headers to every
+/// API request.
+pub const ANTHROPIC_CUSTOM_HEADERS_ENV: &str = "ANTHROPIC_CUSTOM_HEADERS";
+
+/// An Anthropic-format proxy, such as LiteLLM, that a claude-acp child is
+/// started pointed at.
+///
+/// This is not a gateway installed with `providers/set`: that makes the agent
+/// blank its own credentials, which would lose the Claude subscription. A
+/// child started behind the proxy keeps the login or setup-token it would
+/// have used anyway, the proxy forwards that token, and the same account
+/// still bills. The key named here only admits the child to the proxy.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ClaudeProxy {
+    pub base_url: String,
+    /// Reference to the proxy's own key, such as an `op://` URI. It is read
+    /// when a child starts, like a setup-token.
+    pub key_ref: String,
+    /// Header that carries the proxy key. It must not be `Authorization`,
+    /// which carries the Claude account's token through to Anthropic.
+    #[serde(default = "default_proxy_key_header")]
+    pub key_header: String,
+    /// Header that tags each request with the child's backend id, so the
+    /// proxy's spend log can tell the accounts apart.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tag_header: Option<String>,
+}
+
+fn default_proxy_key_header() -> String {
+    "x-litellm-api-key".to_string()
+}
+
+impl ClaudeProxy {
+    fn is_configured(&self) -> bool {
+        !self.base_url.trim().is_empty() && !self.key_ref.trim().is_empty()
+    }
+
+    /// Environment that starts a child behind the proxy. `key` is the
+    /// resolved proxy key; `tag` is the child's backend id, when it has one.
+    pub fn spawn_env(&self, key: &str, tag: Option<&str>) -> Vec<(String, String)> {
+        let mut headers = vec![format!("{}: Bearer {key}", self.key_header.trim())];
+        if let (Some(tag_header), Some(tag)) = (self.tag_header.as_deref(), tag) {
+            headers.push(format!("{}: {tag}", tag_header.trim()));
+        }
+        vec![
+            (
+                ANTHROPIC_BASE_URL_ENV.to_string(),
+                self.base_url.trim().to_string(),
+            ),
+            (ANTHROPIC_CUSTOM_HEADERS_ENV.to_string(), headers.join("\n")),
+        ]
+    }
 }
 
 impl LlmBackendSettings {
+    /// The proxy a child on `backend` is started behind. Only children that
+    /// reach Anthropic with a Claude login or setup-token get it: a Vertex
+    /// child talks to Google and would send the proxy key there in a header,
+    /// and a gateway installed over the wire replaces the base URL anyway.
+    pub fn proxy_for(&self, backend: Option<&LlmBackend>) -> Option<&ClaudeProxy> {
+        let proxy = self.proxy.as_ref().filter(|proxy| proxy.is_configured())?;
+        match backend {
+            None | Some(LlmBackend::AnthropicToken(_)) | Some(LlmBackend::TokenAccount(_)) => {
+                Some(proxy)
+            }
+            Some(LlmBackend::Vertex(_)) | Some(LlmBackend::AnthropicGateway { .. }) => None,
+        }
+    }
+
     pub fn resolve(&self) -> Result<Option<LlmBackend>> {
         match self.active {
             Some(kind) => self.backend(kind),
@@ -333,6 +408,7 @@ mod tests {
             pick_by_usage: false,
             models: HashMap::new(),
             accounts: HashMap::new(),
+            proxy: None,
         }
     }
 
@@ -591,5 +667,85 @@ mod tests {
         let (_directory, config) = test_config();
 
         assert_eq!(configured_backend(&config, "claude-acp").unwrap(), None);
+    }
+
+    fn proxy() -> ClaudeProxy {
+        ClaudeProxy {
+            base_url: "http://127.0.0.1:4000".to_string(),
+            key_ref: "op://vault/proxy/credential".to_string(),
+            key_header: default_proxy_key_header(),
+            tag_header: Some("x-litellm-tags".to_string()),
+        }
+    }
+
+    fn token() -> TokenAccount {
+        TokenAccount {
+            token_ref: "op://vault/token/credential".to_string(),
+        }
+    }
+
+    #[test]
+    fn the_proxy_fronts_every_claude_login_but_not_vertex_or_a_gateway() {
+        let settings = LlmBackendSettings {
+            proxy: Some(proxy()),
+            ..vertex_settings()
+        };
+        let vertex = settings.backend(LlmBackendKind::Vertex).unwrap();
+
+        assert!(settings.proxy_for(None).is_some());
+        assert!(settings
+            .proxy_for(Some(&LlmBackend::AnthropicToken(token())))
+            .is_some());
+        assert!(settings
+            .proxy_for(Some(&LlmBackend::TokenAccount(token())))
+            .is_some());
+        assert!(settings.proxy_for(vertex.as_ref()).is_none());
+        assert!(settings
+            .proxy_for(Some(&LlmBackend::AnthropicGateway {
+                base_url: "https://gateway.internal".to_string()
+            }))
+            .is_none());
+    }
+
+    #[test]
+    fn an_incomplete_proxy_is_ignored() {
+        let settings = LlmBackendSettings {
+            proxy: Some(ClaudeProxy {
+                key_ref: " ".to_string(),
+                ..proxy()
+            }),
+            ..LlmBackendSettings::default()
+        };
+
+        assert!(settings.proxy_for(None).is_none());
+    }
+
+    #[test]
+    fn the_proxy_key_and_tag_ride_in_custom_headers_not_authorization() {
+        assert_eq!(
+            proxy().spawn_env("sk-proxy", Some("token_account")),
+            vec![
+                (
+                    ANTHROPIC_BASE_URL_ENV.to_string(),
+                    "http://127.0.0.1:4000".to_string()
+                ),
+                (
+                    ANTHROPIC_CUSTOM_HEADERS_ENV.to_string(),
+                    "x-litellm-api-key: Bearer sk-proxy\nx-litellm-tags: token_account".to_string()
+                ),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_proxy_reads_from_config_with_its_default_key_header() {
+        let settings: LlmBackendSettings = serde_json::from_value(serde_json::json!({
+            "proxy": {"baseUrl": "http://127.0.0.1:4000", "keyRef": "op://v/i/f"}
+        }))
+        .unwrap();
+
+        let proxy = settings.proxy.unwrap();
+        assert_eq!(proxy.key_header, "x-litellm-api-key");
+        assert_eq!(proxy.tag_header, None);
     }
 }
