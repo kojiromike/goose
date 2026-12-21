@@ -34,7 +34,7 @@ use tokio::process::{Child, Command};
 use tokio::sync::{mpsc, oneshot, watch, Mutex as TokioMutex};
 use tokio_util::compat::{TokioAsyncReadCompatExt as _, TokioAsyncWriteCompatExt as _};
 
-use crate::acp::activity::{now_ms, AcpActivity};
+use crate::acp::activity::{now_ms, AcpActivity, COMPACTION_TITLE};
 use crate::acp::handoff::{build_handoff_context_memo, memo_token_budget, prompt_token_cost};
 use crate::acp::llm_backend::{
     disable_request, set_provider_request, LlmBackend, LlmBackendKind, LlmBackendState,
@@ -248,6 +248,7 @@ enum AcpUpdate {
         content: Option<Vec<ToolCallContent>>,
         is_error: bool,
         parent_tool_call_id: Option<String>,
+        compaction: bool,
     },
     PermissionRequest {
         request: Box<RequestPermissionRequest>,
@@ -355,6 +356,10 @@ struct AccumulatedToolCall {
     /// Remembered from the call's announcement so its result stays attributed
     /// even if a later update omits the meta.
     parent_tool_call_id: Option<String>,
+    /// Whether the call is the agent compacting its conversation. The title
+    /// that says so is only on the announcement, so it is remembered here for
+    /// the result.
+    compaction: bool,
 }
 
 impl AccumulatedToolCall {
@@ -611,11 +616,12 @@ impl OutOfBandMessagePublisher {
                 content,
                 is_error,
                 parent_tool_call_id,
+                compaction,
             } => {
                 if parent_tool_call_id.is_none() {
                     self.end_run();
                 }
-                acp_tool_response_message(id, raw_output, content, is_error)
+                acp_tool_response_message(id, raw_output, content, is_error, compaction)
             }
             _ => return,
         };
@@ -2010,6 +2016,7 @@ impl Provider for AcpProvider {
                         content,
                         is_error,
                         parent_tool_call_id,
+                        compaction,
                     } => {
                         if parent_tool_call_id.is_none() {
                             text_run = None;
@@ -2023,7 +2030,13 @@ impl Provider for AcpProvider {
                             yield (Some(message), None);
                         } else {
                             let message =
-                                acp_tool_response_message(id, raw_output, content, is_error);
+                                acp_tool_response_message(
+                                    id,
+                                    raw_output,
+                                    content,
+                                    is_error,
+                                    compaction,
+                                );
                             yield (Some(message), None);
                         }
                     }
@@ -2557,6 +2570,7 @@ impl AcpClientLoop {
                                         }
                                         entry.content.extend(tool_call.content.clone());
                                         entry.parent_tool_call_id = parent_tool_call_id.clone();
+                                        entry.compaction |= tool_call.title == COMPACTION_TITLE;
                                         if !announce_now {
                                             entry.pending_start = start.take();
                                         }
@@ -2594,6 +2608,7 @@ impl AcpClientLoop {
                                                 ToolCallStatus::Failed
                                             ),
                                             parent_tool_call_id: accumulated.parent_tool_call_id,
+                                            compaction: accumulated.compaction,
                                         },
                                     )
                                     .await;
@@ -2638,6 +2653,8 @@ impl AcpClientLoop {
                                         entry.parent_tool_call_id =
                                             subagent_parent_tool_call_id(update.meta.as_ref());
                                     }
+                                    entry.compaction |=
+                                        update.fields.title.as_deref() == Some(COMPACTION_TITLE);
                                     if let Some(start) = entry.pending_start.as_mut() {
                                         start.refine(&update.fields);
                                         // Release once the call is described, and
@@ -2671,6 +2688,7 @@ impl AcpClientLoop {
                                 if let (Some(accumulated), Some(status)) =
                                     (accumulated, terminal_status)
                                 {
+                                    let compaction = accumulated.compaction;
                                     let (raw_output, content, parent_tool_call_id) =
                                         accumulated.into_result_parts();
                                     deliver_or_publish(
@@ -2682,6 +2700,7 @@ impl AcpClientLoop {
                                             content,
                                             is_error: matches!(status, ToolCallStatus::Failed),
                                             parent_tool_call_id,
+                                            compaction,
                                         },
                                     )
                                     .await;
@@ -3854,7 +3873,22 @@ fn acp_tool_request_message(
     if let Some(parent) = parent_tool_call_id {
         tool_meta[TOOL_META_ACP_PARENT_TOOL_CALL_KEY] = serde_json::Value::String(parent);
     }
-    Message::assistant().with_tool_request_with_metadata(id, Ok(params), None, Some(tool_meta))
+    let compaction = params.name == COMPACTION_TITLE;
+    let message =
+        Message::assistant().with_tool_request_with_metadata(id, Ok(params), None, Some(tool_meta));
+    with_agent_compaction(message, compaction)
+}
+
+/// Mark a message that records the agent compacting its own conversation, so
+/// session lists do not count it as activity: an idle agent compacts on its
+/// own, and that must not wake a snoozed chat.
+fn with_agent_compaction(message: Message, compaction: bool) -> Message {
+    if compaction {
+        let metadata = message.metadata.clone().with_agent_compaction();
+        message.with_metadata(metadata)
+    } else {
+        message
+    }
 }
 
 /// Build the tool-response message pairing with [`acp_tool_request_message`].
@@ -3863,6 +3897,7 @@ fn acp_tool_response_message(
     raw_output: Option<serde_json::Value>,
     content: Option<Vec<ToolCallContent>>,
     is_error: bool,
+    compaction: bool,
 ) -> Message {
     let result_content = acp_tool_call_content_to_rmcp(content, raw_output);
     let result = if is_error {
@@ -3870,7 +3905,10 @@ fn acp_tool_response_message(
     } else {
         CallToolResult::success(result_content)
     };
-    Message::user().with_tool_response(id, Ok(result))
+    with_agent_compaction(
+        Message::user().with_tool_response(id, Ok(result)),
+        compaction,
+    )
 }
 
 fn acp_text_update_message(text: TextContent, id: String, created: i64) -> Message {
@@ -4798,6 +4836,7 @@ mod tests {
                 content: None,
                 is_error: false,
                 parent_tool_call_id: subagent,
+                compaction: false,
             },
             AcpUpdate::Text(TextContent::new("ters: a lot"), None),
             AcpUpdate::ToolCallStart {
@@ -4934,6 +4973,53 @@ mod tests {
         assert!(start.is_described());
     }
 
+    /// An idle agent compacts its conversation on its own. The record of that
+    /// must not read as activity, or it wakes a snoozed chat.
+    #[test]
+    fn out_of_band_compaction_is_marked_as_agent_compaction() {
+        let publisher = OutOfBandMessagePublisher::default();
+        let published = collect_published(&publisher);
+
+        publisher.publish(AcpUpdate::ToolCallStart {
+            id: "compact-1".to_string(),
+            name: COMPACTION_TITLE.to_string(),
+            kind: ToolKind::Think,
+            raw_input: None,
+            parent_tool_call_id: None,
+        });
+        publisher.publish(AcpUpdate::ToolCallComplete {
+            id: "compact-1".to_string(),
+            raw_output: None,
+            content: None,
+            is_error: false,
+            parent_tool_call_id: None,
+            compaction: true,
+        });
+        publisher.publish(AcpUpdate::ToolCallStart {
+            id: "call-1".to_string(),
+            name: "Bash".to_string(),
+            kind: ToolKind::Execute,
+            raw_input: None,
+            parent_tool_call_id: None,
+        });
+        publisher.publish(AcpUpdate::ToolCallComplete {
+            id: "call-1".to_string(),
+            raw_output: None,
+            content: None,
+            is_error: false,
+            parent_tool_call_id: None,
+            compaction: false,
+        });
+
+        let marked: Vec<bool> = published
+            .lock()
+            .unwrap()
+            .iter()
+            .map(Message::is_agent_compaction)
+            .collect();
+        assert_eq!(marked, [true, true, false, false]);
+    }
+
     #[test]
     fn out_of_band_publisher_emits_the_agents_own_tool_calls() {
         let publisher = OutOfBandMessagePublisher::default();
@@ -4952,6 +5038,7 @@ mod tests {
             content: None,
             is_error: false,
             parent_tool_call_id: None,
+            compaction: false,
         });
 
         let published = published.lock().unwrap();

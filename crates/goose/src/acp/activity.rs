@@ -58,7 +58,7 @@ const MAX_TRACKED_CALL_INPUTS: usize = 64;
 
 /// The title claude-agent-acp gives the tool call that stands in for a
 /// compaction, for a client that does not take ACP's compaction updates.
-const COMPACTION_TITLE: &str = "Compact conversation";
+pub(crate) const COMPACTION_TITLE: &str = "Compact conversation";
 
 /// Open compactions tracked; bounds the set if their ends are missed.
 const MAX_TRACKED_COMPACTIONS: usize = 8;

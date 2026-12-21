@@ -878,6 +878,11 @@ pub struct MessageMetadata {
     /// the messages it removed.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub compaction_summary: bool,
+    /// Whether this message records the agent compacting its own conversation
+    /// (an ACP agent's compaction tool call or its result). Housekeeping, not
+    /// news: session lists leave it out of a session's last activity.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub agent_compaction: bool,
     /// Whether the reply this message prompts is meant for the agent alone, so
     /// inference stores it hidden from the user instead of streaming it.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -908,6 +913,7 @@ impl Default for MessageMetadata {
             steer: false,
             turn_context: false,
             compaction_summary: false,
+            agent_compaction: false,
             hide_response: false,
             usage: None,
             operation_logs: Vec::new(),
@@ -1006,6 +1012,11 @@ impl MessageMetadata {
 
     pub fn with_compaction_summary(mut self) -> Self {
         self.compaction_summary = true;
+        self
+    }
+
+    pub fn with_agent_compaction(mut self) -> Self {
+        self.agent_compaction = true;
         self
     }
 }
@@ -1461,6 +1472,10 @@ impl Message {
 
     pub fn is_compaction_summary(&self) -> bool {
         self.metadata.compaction_summary
+    }
+
+    pub fn is_agent_compaction(&self) -> bool {
+        self.metadata.agent_compaction
     }
 }
 

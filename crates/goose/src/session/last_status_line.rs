@@ -32,7 +32,9 @@ pub(super) async fn last_status_lines(
     }
 
     // Every row of the session's newest message, newest first. A streamed
-    // reply shares one message_id across all of its rows.
+    // reply shares one message_id across all of its rows. The agent compacting
+    // its conversation while idle does not count, so the line it closed its
+    // last turn with survives.
     let branch = r#"
         SELECT session_id, role, content_json FROM (
             SELECT id, session_id, role, content_json
@@ -41,6 +43,7 @@ pub(super) async fn last_status_lines(
               AND message_id = (
                   SELECT message_id FROM messages
                   WHERE session_id = ?
+                    AND instr(COALESCE(metadata_json, ''), '"agentCompaction":true') = 0
                   ORDER BY created_timestamp DESC, id DESC
                   LIMIT 1
               )
@@ -103,7 +106,7 @@ fn status_line(text: &str) -> Option<String> {
 mod tests {
     use super::*;
     use crate::config::GooseMode;
-    use crate::conversation::message::Message;
+    use crate::conversation::message::{Message, MessageMetadata};
     use crate::session::session_manager::{SessionManager, SessionType};
     use std::path::PathBuf;
     use tempfile::TempDir;
@@ -200,5 +203,44 @@ mod tests {
         );
         assert!(!lines.contains_key(&answered));
         assert!(!lines.contains_key(&plain));
+    }
+
+    #[tokio::test]
+    async fn test_last_status_lines_look_past_an_idle_compaction() {
+        let temp_dir = TempDir::new().unwrap();
+        let sm = SessionManager::new(temp_dir.path().to_path_buf());
+        let compaction = MessageMetadata::default().with_agent_compaction();
+        let id = session_with(
+            &sm,
+            &[
+                at(
+                    Message::assistant().with_text("STATUS: waiting-external: check back at 11:45"),
+                    1,
+                    "a1",
+                ),
+                at(
+                    Message::assistant()
+                        .with_text("Compact conversation")
+                        .with_metadata(compaction.clone()),
+                    2,
+                    "c1",
+                ),
+                at(
+                    Message::user().with_text("").with_metadata(compaction),
+                    2,
+                    "c2",
+                ),
+            ],
+        )
+        .await;
+
+        let lines = sm
+            .last_status_lines(std::slice::from_ref(&id))
+            .await
+            .unwrap();
+        assert_eq!(
+            lines.get(&id).map(String::as_str),
+            Some("STATUS: waiting-external: check back at 11:45")
+        );
     }
 }

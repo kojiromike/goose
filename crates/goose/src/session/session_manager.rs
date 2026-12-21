@@ -1012,6 +1012,16 @@ fn normalized_message_timestamp_sql(column: &str) -> String {
     )
 }
 
+/// A message's normalized timestamp, or NULL for one that is not activity: the
+/// record of the agent compacting its own conversation, which an idle agent
+/// does on its own. `MAX` over it is a session's last activity.
+fn activity_message_timestamp_sql(timestamp_column: &str, metadata_column: &str) -> String {
+    format!(
+        "CASE WHEN instr(COALESCE({metadata_column}, ''), '\"agentCompaction\":true') = 0 THEN {} END",
+        normalized_message_timestamp_sql(timestamp_column)
+    )
+}
+
 fn user_visible_message_sql(column: &str) -> String {
     format!("COALESCE(json_extract({column}, '$.userVisible'), 1) != 0")
 }
@@ -2121,6 +2131,7 @@ impl SessionStorage {
             session.last_message_at = conv
                 .messages()
                 .iter()
+                .filter(|message| !message.is_agent_compaction())
                 .filter_map(|message| message_timestamp_to_datetime(message.created))
                 .max();
             session.conversation = Some(conv);
@@ -2128,7 +2139,7 @@ impl SessionStorage {
             let sql = format!(
                 "SELECT COUNT(*) FILTER (WHERE {}), MAX({}) FROM messages WHERE session_id = ?",
                 user_visible_message_sql("metadata_json"),
-                normalized_message_timestamp_sql("created_timestamp")
+                activity_message_timestamp_sql("created_timestamp", "metadata_json")
             );
             let (count, last_message_timestamp): (i64, Option<i64>) =
                 sqlx::query_as(AssertSqlSafe(sql))
@@ -2639,7 +2650,7 @@ impl SessionStorage {
             ORDER BY page.sort_timestamp DESC, s.id DESC
             "#,
             message_count_sql,
-            normalized_message_timestamp,
+            activity_message_timestamp_sql("m.created_timestamp", "m.metadata_json"),
             sort_timestamp_sql,
             message_join,
             where_clause,
@@ -3388,7 +3399,9 @@ fn sanitize_imported_conversation(mut conversation: Conversation) -> Conversatio
 mod tests {
     use super::*;
     use crate::agents::{RetryConfig, SuccessCheck};
-    use crate::conversation::message::{InferenceMetadata, Message, MessageContent};
+    use crate::conversation::message::{
+        InferenceMetadata, Message, MessageContent, MessageMetadata,
+    };
     use crate::providers::base::MessageStream;
     use oi_kit_providers::conversation::token_usage::{CostSource, ProviderUsage};
     use oi_kit_providers::errors::ProviderError;
@@ -4051,6 +4064,57 @@ mod tests {
         let with_messages = sm.get_session(&session.id, true).await.unwrap();
         assert_eq!(with_messages.message_count, 2);
         assert_eq!(with_messages.last_message_at, Some(expected));
+    }
+
+    #[tokio::test]
+    async fn test_last_message_at_ignores_agent_compaction() {
+        let temp_dir = TempDir::new().unwrap();
+        let sm = SessionManager::new(temp_dir.path().to_path_buf());
+        let session = sm
+            .create_session(
+                PathBuf::from("/tmp/test"),
+                "Idle compaction".to_string(),
+                SessionType::User,
+                GooseMode::default(),
+            )
+            .await
+            .unwrap();
+
+        sm.add_message(
+            &session.id,
+            &Message::assistant().with_id("reply").with_text("done"),
+        )
+        .await
+        .unwrap();
+        set_message_timestamp(&sm, &session.id, "reply", "2026-01-01T00:00:00Z").await;
+        let compaction = MessageMetadata::default().with_agent_compaction();
+        for (id, message) in [
+            (
+                "compact-call",
+                Message::assistant().with_text("Compact conversation"),
+            ),
+            ("compact-result", Message::user().with_text("")),
+        ] {
+            sm.add_message(
+                &session.id,
+                &message.with_id(id).with_metadata(compaction.clone()),
+            )
+            .await
+            .unwrap();
+            set_message_timestamp(&sm, &session.id, id, "2026-01-01T01:00:00Z").await;
+        }
+
+        let expected = Some(
+            chrono::DateTime::parse_from_rfc3339("2026-01-01T00:00:00Z")
+                .unwrap()
+                .with_timezone(&Utc),
+        );
+        let without_messages = sm.get_session(&session.id, false).await.unwrap();
+        assert_eq!(without_messages.last_message_at, expected);
+        let with_messages = sm.get_session(&session.id, true).await.unwrap();
+        assert_eq!(with_messages.last_message_at, expected);
+        let listed = sm.list_sessions_with_limit(1).await.unwrap();
+        assert_eq!(listed[0].last_message_at, expected);
     }
 
     #[tokio::test]
