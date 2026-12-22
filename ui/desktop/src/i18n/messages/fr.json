@@ -5356,5 +5356,29 @@
   },
   "sessionSwitcher.trial": {
     "defaultMessage": "Essai : {trial}"
+  },
+  "navigationPanel.selectedCount": {
+    "defaultMessage": "Discussions sélectionnées : {count}"
+  },
+  "navigationPanel.archiveSelected": {
+    "defaultMessage": "Archiver"
+  },
+  "navigationPanel.clearSelection": {
+    "defaultMessage": "Effacer la sélection"
+  },
+  "navigationPanel.selectRaisedHands": {
+    "defaultMessage": "Sélectionner les discussions à main levée ({count})"
+  },
+  "navigationPanel.selectHint": {
+    "defaultMessage": "⌘-clic pour en sélectionner d’autres, Maj-clic pour une plage, Échap pour effacer"
+  },
+  "navigationPanel.bulkArchived": {
+    "defaultMessage": "Discussions archivées : {count}"
+  },
+  "navigationPanel.bulkArchiveSkipped": {
+    "defaultMessage": "Discussions encore actives, toujours sélectionnées : {count}"
+  },
+  "navigationPanel.bulkArchiveFailed": {
+    "defaultMessage": "Discussions non archivées, toujours sélectionnées : {count} ({error})"
   }
 }

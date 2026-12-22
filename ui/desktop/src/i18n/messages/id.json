@@ -5356,5 +5356,29 @@
   },
   "sessionSwitcher.trial": {
     "defaultMessage": "Uji coba: {trial}"
+  },
+  "navigationPanel.selectedCount": {
+    "defaultMessage": "Obrolan dipilih: {count}"
+  },
+  "navigationPanel.archiveSelected": {
+    "defaultMessage": "Arsipkan"
+  },
+  "navigationPanel.clearSelection": {
+    "defaultMessage": "Hapus pilihan"
+  },
+  "navigationPanel.selectRaisedHands": {
+    "defaultMessage": "Pilih obrolan dengan tangan terangkat ({count})"
+  },
+  "navigationPanel.selectHint": {
+    "defaultMessage": "⌘-klik untuk memilih lagi, Shift-klik untuk rentang, Esc untuk menghapus"
+  },
+  "navigationPanel.bulkArchived": {
+    "defaultMessage": "Obrolan diarsipkan: {count}"
+  },
+  "navigationPanel.bulkArchiveSkipped": {
+    "defaultMessage": "Obrolan yang masih berjalan tetap dipilih: {count}"
+  },
+  "navigationPanel.bulkArchiveFailed": {
+    "defaultMessage": "Obrolan yang gagal diarsipkan tetap dipilih: {count} ({error})"
   }
 }

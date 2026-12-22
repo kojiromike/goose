@@ -11,10 +11,12 @@ import {
   Bell,
   BellOff,
   Copy,
+  Hand,
   MoreHorizontal,
   Pencil,
   Power,
   Sparkles,
+  X,
   Trash2,
 } from 'lucide-react';
 import { motion } from 'framer-motion';
@@ -44,6 +46,15 @@ import { useKeyboardShortcuts } from '../../hooks/useKeyboardShortcuts';
 import { formatShortcutCompact } from '../settings/keyboard/KeyboardShortcutsSection';
 import type { KeyboardShortcuts } from '../../utils/settings';
 import { useFrozenWhile } from '../../hooks/useFrozenWhile';
+import {
+  EMPTY_SELECTION,
+  addToSelection,
+  archiveEach,
+  extendSelection,
+  pruneSelection,
+  toggleSelected,
+  type SessionSelection,
+} from '../../utils/sessionSelection';
 import { matchesAccelerator } from '../../utils/acceleratorMatch';
 import {
   adjacentSessionId,
@@ -315,6 +326,41 @@ const i18n = defineMessages({
     id: 'navigationPanel.projectNewChatWindow',
     defaultMessage: 'New chat in this project (new window)',
   },
+  selectedCount: {
+    id: 'navigationPanel.selectedCount',
+    defaultMessage: '{count, plural, one {# chat selected} other {# chats selected}}',
+  },
+  archiveSelected: {
+    id: 'navigationPanel.archiveSelected',
+    defaultMessage: 'Archive',
+  },
+  clearSelection: {
+    id: 'navigationPanel.clearSelection',
+    defaultMessage: 'Clear selection',
+  },
+  selectRaisedHands: {
+    id: 'navigationPanel.selectRaisedHands',
+    defaultMessage:
+      '{count, plural, one {Select the chat with a raised hand} other {Select the # chats with raised hands}}',
+  },
+  selectHint: {
+    id: 'navigationPanel.selectHint',
+    defaultMessage: '⌘-click to select more, Shift-click for a range, Esc to clear',
+  },
+  bulkArchived: {
+    id: 'navigationPanel.bulkArchived',
+    defaultMessage: '{count, plural, one {Archived # chat} other {Archived # chats}}',
+  },
+  bulkArchiveSkipped: {
+    id: 'navigationPanel.bulkArchiveSkipped',
+    defaultMessage:
+      '{count, plural, one {# chat is still working and stays selected} other {# chats are still working and stay selected}}',
+  },
+  bulkArchiveFailed: {
+    id: 'navigationPanel.bulkArchiveFailed',
+    defaultMessage:
+      '{count, plural, one {# chat failed to archive and stays selected: {error}} other {# chats failed to archive and stay selected: {error}}}',
+  },
   returnToActiveLiveVoice: {
     id: 'liveVoice.returnToActive',
     defaultMessage: 'Return to active Live voice',
@@ -393,9 +439,11 @@ interface SessionRowProps {
   snooze: SessionSnooze | undefined;
   /** Present while an agent's request that the user look here is unanswered. */
   raisedHand: RaisedHandSignal | undefined;
+  /** In the sidebar's multi-selection, for bulk archive. */
+  selected: boolean;
   onSnooze: (wake?: SnoozeWake) => void;
   onUnsnooze: () => void;
-  onClick: () => void;
+  onClick: (event: React.MouseEvent) => void;
   onRenamed: () => void;
   onRequestDelete: (session: SessionListItem) => void;
   onEnded: () => void;
@@ -467,6 +515,7 @@ const SessionRow: React.FC<SessionRowProps> = ({
   live,
   snooze,
   raisedHand,
+  selected,
   onSnooze,
   onUnsnooze,
   onClick,
@@ -570,7 +619,8 @@ const SessionRow: React.FC<SessionRowProps> = ({
     >
       <TooltipTrigger asChild>
         <div
-          onClick={() => !isEditing && onClick()}
+          onClick={(event) => !isEditing && onClick(event)}
+          data-selected={selected || undefined}
           onContextMenu={(e) => {
             e.preventDefault();
             setMenuOpen(true);
@@ -578,7 +628,8 @@ const SessionRow: React.FC<SessionRowProps> = ({
           className={cn(
             'group flex items-center gap-2 px-3 py-1.5 rounded-full cursor-pointer text-sm',
             'hover:bg-background-tertiary/60 transition-colors',
-            active && 'bg-background-tertiary'
+            active && 'bg-background-tertiary',
+            selected && 'bg-blue-500/15 ring-1 ring-inset ring-blue-500/50 hover:bg-blue-500/20'
           )}
         >
           <InlineEditText
@@ -1277,6 +1328,82 @@ export const Navigation: React.FC<{
     ]
   );
 
+  const [selection, setSelection] = useState<SessionSelection>(EMPTY_SELECTION);
+  const [isBulkArchiving, setIsBulkArchiving] = useState(false);
+
+  // Unseen hands, on chats not already archived. A hand can sit on a chat
+  // outside the sidebar's recent window, so this reads the server's list, not
+  // the rows.
+  const raisedHandIds = useMemo(() => {
+    const archived = new Set(
+      recentSessions.filter((session) => session.archivedAt).map((session) => session.id)
+    );
+    return [...raisedHands.keys()].filter(
+      (sessionId) => !archived.has(sessionId) && pendingRaisedHand(sessionId) !== undefined
+    );
+  }, [raisedHands, recentSessions, pendingRaisedHand]);
+
+  useEffect(() => {
+    setSelection((prev) =>
+      prev.ids.size === 0
+        ? prev
+        : pruneSelection(
+            prev,
+            new Set([...recentSessions.map(({ id }) => id), ...raisedHands.keys()])
+          )
+    );
+  }, [recentSessions, raisedHands]);
+
+  const handleRowClick = useCallback(
+    (sessionId: string, event: React.MouseEvent) => {
+      const isMac = window.electron.platform === 'darwin';
+      if (isMac ? event.metaKey : event.ctrlKey) {
+        setSelection((prev) => toggleSelected(prev, sessionId));
+        return;
+      }
+      if (event.shiftKey) {
+        setSelection((prev) => extendSelection(prev, sessionId, sidebarOrder));
+        return;
+      }
+      setSelection(EMPTY_SELECTION);
+      openSession(sessionId);
+    },
+    [sidebarOrder, openSession]
+  );
+
+  // Chats still mid-turn are left alone (the server would refuse them anyway),
+  // and they and any failures stay selected so the user can see which ones.
+  const archiveSelected = useCallback(async () => {
+    const ids = [...selection.ids];
+    const busy = ids.filter((id) => isSessionBusy(id) || liveSessions.get(id)?.runningTurn);
+    const idle = ids.filter((id) => !busy.includes(id));
+    setIsBulkArchiving(true);
+    const { archived, failed } = await archiveEach(idle, async (sessionId) => {
+      await acpArchiveSession(sessionId);
+      dispatchSessionLifecycleEvent(AppEvents.SESSION_ARCHIVED, { sessionId, archived: true });
+    });
+    setIsBulkArchiving(false);
+    setSelection({
+      ids: new Set([...busy, ...failed.map(({ sessionId }) => sessionId)]),
+      anchor: undefined,
+    });
+    if (archived.length > 0) {
+      toast.success(intl.formatMessage(i18n.bulkArchived, { count: archived.length }));
+    }
+    if (busy.length > 0) {
+      toast.info(intl.formatMessage(i18n.bulkArchiveSkipped, { count: busy.length }));
+    }
+    if (failed.length > 0) {
+      toast.error(
+        intl.formatMessage(i18n.bulkArchiveFailed, {
+          count: failed.length,
+          error: errorMessage(failed[0].error, 'Unknown error'),
+        })
+      );
+    }
+    void refreshLiveSessions();
+  }, [selection, liveSessions, intl, refreshLiveSessions]);
+
   const shortcuts = useKeyboardShortcuts();
   useEffect(() => {
     const isMac = window.electron.platform === 'darwin';
@@ -1422,9 +1549,10 @@ export const Navigation: React.FC<{
       live={liveSessions.get(session.id)}
       snooze={activeSnooze(session)}
       raisedHand={pendingRaisedHand(session.id)}
+      selected={selection.ids.has(session.id)}
       onSnooze={(wake) => snooze(session.id, wake)}
       onUnsnooze={() => unsnooze(session.id)}
-      onClick={() => openSession(session.id)}
+      onClick={(event) => handleRowClick(session.id, event)}
       onRenamed={fetchSessions}
       onRequestDelete={handleRequestDelete}
       onEnded={refreshLiveSessions}
@@ -1442,6 +1570,12 @@ export const Navigation: React.FC<{
       exit={{ opacity: 0 }}
       transition={{ duration: 0.15 }}
       className="bg-background-primary outline-none flex flex-col h-full"
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && selection.ids.size > 0) {
+          event.stopPropagation();
+          setSelection(EMPTY_SELECTION);
+        }
+      }}
     >
       <div className="h-[48px] no-drag" />
 
@@ -1457,17 +1591,61 @@ export const Navigation: React.FC<{
       </div>
 
       <div className="flex-1 min-h-0 flex flex-col mt-3">
-        <button
-          onClick={() => setIsChatsExpanded((v) => !v)}
-          className="flex items-center gap-1 px-4 py-1 text-xs font-semibold uppercase tracking-wider text-text-secondary hover:text-text-primary transition-colors self-start"
-        >
-          {isChatsExpanded ? (
-            <ChevronDown className="w-3 h-3" />
-          ) : (
-            <ChevronRight className="w-3 h-3" />
+        <div className="flex items-center pr-3">
+          <button
+            onClick={() => setIsChatsExpanded((v) => !v)}
+            className="flex items-center gap-1 px-4 py-1 text-xs font-semibold uppercase tracking-wider text-text-secondary hover:text-text-primary transition-colors"
+          >
+            {isChatsExpanded ? (
+              <ChevronDown className="w-3 h-3" />
+            ) : (
+              <ChevronRight className="w-3 h-3" />
+            )}
+            <span>{intl.formatMessage(i18n.chats)}</span>
+          </button>
+          {raisedHandIds.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setSelection((prev) => addToSelection(prev, raisedHandIds))}
+              title={intl.formatMessage(i18n.selectRaisedHands, { count: raisedHandIds.length })}
+              aria-label={intl.formatMessage(i18n.selectRaisedHands, {
+                count: raisedHandIds.length,
+              })}
+              className="ml-auto flex items-center gap-1 rounded px-1.5 py-0.5 text-xs text-amber-500 hover:bg-background-tertiary transition-colors"
+            >
+              <Hand className="w-3.5 h-3.5" />
+              <span>{raisedHandIds.length}</span>
+            </button>
           )}
-          <span>{intl.formatMessage(i18n.chats)}</span>
-        </button>
+        </div>
+        {selection.ids.size > 0 && (
+          <div
+            className="mx-2 mt-1 flex items-center gap-2 rounded-lg bg-background-tertiary px-3 py-1.5 text-xs"
+            title={intl.formatMessage(i18n.selectHint)}
+          >
+            <span className="flex-1 truncate text-text-secondary">
+              {intl.formatMessage(i18n.selectedCount, { count: selection.ids.size })}
+            </span>
+            <button
+              type="button"
+              disabled={isBulkArchiving}
+              onClick={() => void archiveSelected()}
+              className="flex items-center gap-1 rounded px-1.5 py-0.5 text-text-primary hover:bg-background-secondary disabled:opacity-50 transition-colors"
+            >
+              <Archive className="w-3.5 h-3.5" />
+              {intl.formatMessage(i18n.archiveSelected)}
+            </button>
+            <button
+              type="button"
+              onClick={() => setSelection(EMPTY_SELECTION)}
+              aria-label={intl.formatMessage(i18n.clearSelection)}
+              title={intl.formatMessage(i18n.clearSelection)}
+              className="rounded p-0.5 text-text-secondary hover:text-text-primary hover:bg-background-secondary transition-colors"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
         {isChatsExpanded && (
           <div className="flex-1 min-h-0 overflow-y-auto px-2 pb-2 mt-1">
             {visibleSessions.length === 0 ? (

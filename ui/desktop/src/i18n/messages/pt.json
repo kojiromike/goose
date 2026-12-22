@@ -5356,5 +5356,29 @@
   },
   "sessionSwitcher.trial": {
     "defaultMessage": "Teste: {trial}"
+  },
+  "navigationPanel.selectedCount": {
+    "defaultMessage": "Conversas selecionadas: {count}"
+  },
+  "navigationPanel.archiveSelected": {
+    "defaultMessage": "Arquivar"
+  },
+  "navigationPanel.clearSelection": {
+    "defaultMessage": "Limpar seleção"
+  },
+  "navigationPanel.selectRaisedHands": {
+    "defaultMessage": "Selecionar conversas com a mão levantada ({count})"
+  },
+  "navigationPanel.selectHint": {
+    "defaultMessage": "⌘-clique para selecionar mais, Shift-clique para um intervalo, Esc para limpar"
+  },
+  "navigationPanel.bulkArchived": {
+    "defaultMessage": "Conversas arquivadas: {count}"
+  },
+  "navigationPanel.bulkArchiveSkipped": {
+    "defaultMessage": "Conversas ainda em andamento continuam selecionadas: {count}"
+  },
+  "navigationPanel.bulkArchiveFailed": {
+    "defaultMessage": "Conversas não arquivadas continuam selecionadas: {count} ({error})"
   }
 }

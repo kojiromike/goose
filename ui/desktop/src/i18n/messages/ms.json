@@ -5356,5 +5356,29 @@
   },
   "sessionSwitcher.trial": {
     "defaultMessage": "Percubaan: {trial}"
+  },
+  "navigationPanel.selectedCount": {
+    "defaultMessage": "Sembang dipilih: {count}"
+  },
+  "navigationPanel.archiveSelected": {
+    "defaultMessage": "Arkibkan"
+  },
+  "navigationPanel.clearSelection": {
+    "defaultMessage": "Kosongkan pilihan"
+  },
+  "navigationPanel.selectRaisedHands": {
+    "defaultMessage": "Pilih sembang dengan tangan diangkat ({count})"
+  },
+  "navigationPanel.selectHint": {
+    "defaultMessage": "⌘-klik untuk pilih lagi, Shift-klik untuk julat, Esc untuk kosongkan"
+  },
+  "navigationPanel.bulkArchived": {
+    "defaultMessage": "Sembang diarkibkan: {count}"
+  },
+  "navigationPanel.bulkArchiveSkipped": {
+    "defaultMessage": "Sembang yang masih berjalan kekal dipilih: {count}"
+  },
+  "navigationPanel.bulkArchiveFailed": {
+    "defaultMessage": "Sembang yang gagal diarkibkan kekal dipilih: {count} ({error})"
   }
 }

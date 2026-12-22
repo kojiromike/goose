@@ -5356,5 +5356,29 @@
   },
   "sessionSwitcher.trial": {
     "defaultMessage": "Испытание: {trial}"
+  },
+  "navigationPanel.selectedCount": {
+    "defaultMessage": "Выбрано чатов: {count}"
+  },
+  "navigationPanel.archiveSelected": {
+    "defaultMessage": "Архивировать"
+  },
+  "navigationPanel.clearSelection": {
+    "defaultMessage": "Снять выделение"
+  },
+  "navigationPanel.selectRaisedHands": {
+    "defaultMessage": "Выбрать чаты с поднятой рукой ({count})"
+  },
+  "navigationPanel.selectHint": {
+    "defaultMessage": "⌘-клик — выбрать ещё, Shift-клик — диапазон, Esc — снять выделение"
+  },
+  "navigationPanel.bulkArchived": {
+    "defaultMessage": "Архивировано чатов: {count}"
+  },
+  "navigationPanel.bulkArchiveSkipped": {
+    "defaultMessage": "Ещё работают и остаются выбранными: {count}"
+  },
+  "navigationPanel.bulkArchiveFailed": {
+    "defaultMessage": "Не удалось архивировать, остаются выбранными: {count} ({error})"
   }
 }

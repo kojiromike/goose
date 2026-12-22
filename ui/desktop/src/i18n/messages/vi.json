@@ -5356,5 +5356,29 @@
   },
   "sessionSwitcher.trial": {
     "defaultMessage": "Thử nghiệm: {trial}"
+  },
+  "navigationPanel.selectedCount": {
+    "defaultMessage": "Cuộc trò chuyện đã chọn: {count}"
+  },
+  "navigationPanel.archiveSelected": {
+    "defaultMessage": "Lưu trữ"
+  },
+  "navigationPanel.clearSelection": {
+    "defaultMessage": "Bỏ chọn"
+  },
+  "navigationPanel.selectRaisedHands": {
+    "defaultMessage": "Chọn các cuộc trò chuyện đang giơ tay ({count})"
+  },
+  "navigationPanel.selectHint": {
+    "defaultMessage": "⌘-nhấp để chọn thêm, Shift-nhấp để chọn dải, Esc để bỏ chọn"
+  },
+  "navigationPanel.bulkArchived": {
+    "defaultMessage": "Đã lưu trữ cuộc trò chuyện: {count}"
+  },
+  "navigationPanel.bulkArchiveSkipped": {
+    "defaultMessage": "Cuộc trò chuyện vẫn đang chạy, vẫn được chọn: {count}"
+  },
+  "navigationPanel.bulkArchiveFailed": {
+    "defaultMessage": "Không lưu trữ được, vẫn được chọn: {count} ({error})"
   }
 }

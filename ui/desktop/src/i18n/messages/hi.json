@@ -5356,5 +5356,29 @@
   },
   "sessionSwitcher.trial": {
     "defaultMessage": "परीक्षण: {trial}"
+  },
+  "navigationPanel.selectedCount": {
+    "defaultMessage": "चुनी गई चैट: {count}"
+  },
+  "navigationPanel.archiveSelected": {
+    "defaultMessage": "संग्रहित करें"
+  },
+  "navigationPanel.clearSelection": {
+    "defaultMessage": "चयन हटाएँ"
+  },
+  "navigationPanel.selectRaisedHands": {
+    "defaultMessage": "उठे हाथ वाली चैट चुनें ({count})"
+  },
+  "navigationPanel.selectHint": {
+    "defaultMessage": "और चुनने के लिए ⌘-क्लिक, सीमा के लिए Shift-क्लिक, हटाने के लिए Esc"
+  },
+  "navigationPanel.bulkArchived": {
+    "defaultMessage": "संग्रहित चैट: {count}"
+  },
+  "navigationPanel.bulkArchiveSkipped": {
+    "defaultMessage": "अभी भी चल रही चैट चुनी रहेंगी: {count}"
+  },
+  "navigationPanel.bulkArchiveFailed": {
+    "defaultMessage": "संग्रहित न हो सकी चैट चुनी रहेंगी: {count} ({error})"
   }
 }

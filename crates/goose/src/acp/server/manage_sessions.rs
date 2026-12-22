@@ -1,4 +1,5 @@
 use super::*;
+use crate::session::raised_hands;
 
 impl AcpConnection {
     pub(super) async fn on_update_working_dir(
@@ -103,6 +104,7 @@ impl AcpConnection {
             .await
             .internal_err()?;
         self.services.release_session(&session_id).await;
+        raised_hands::lower(&session_id);
         Ok(DeleteSessionResponse::new())
     }
 
@@ -384,6 +386,8 @@ impl AcpConnection {
             .await
             .internal_err()?;
         self.services.release_session(&req.session_id).await;
+        // A hand left up would blink again the moment the chat is unarchived.
+        raised_hands::lower(&req.session_id);
         Ok(EmptyResponse {})
     }
 

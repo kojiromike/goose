@@ -5356,5 +5356,29 @@
   },
   "sessionSwitcher.trial": {
     "defaultMessage": "Prova: {trial}"
+  },
+  "navigationPanel.selectedCount": {
+    "defaultMessage": "Chat selezionate: {count}"
+  },
+  "navigationPanel.archiveSelected": {
+    "defaultMessage": "Archivia"
+  },
+  "navigationPanel.clearSelection": {
+    "defaultMessage": "Cancella selezione"
+  },
+  "navigationPanel.selectRaisedHands": {
+    "defaultMessage": "Seleziona le chat con la mano alzata ({count})"
+  },
+  "navigationPanel.selectHint": {
+    "defaultMessage": "⌘-clic per selezionarne altre, Maiusc-clic per un intervallo, Esc per cancellare"
+  },
+  "navigationPanel.bulkArchived": {
+    "defaultMessage": "Chat archiviate: {count}"
+  },
+  "navigationPanel.bulkArchiveSkipped": {
+    "defaultMessage": "Chat ancora attive, restano selezionate: {count}"
+  },
+  "navigationPanel.bulkArchiveFailed": {
+    "defaultMessage": "Chat non archiviate, restano selezionate: {count} ({error})"
   }
 }

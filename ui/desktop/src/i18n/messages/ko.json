@@ -5356,5 +5356,29 @@
   },
   "sessionSwitcher.trial": {
     "defaultMessage": "실험: {trial}"
+  },
+  "navigationPanel.selectedCount": {
+    "defaultMessage": "선택한 채팅: {count}"
+  },
+  "navigationPanel.archiveSelected": {
+    "defaultMessage": "보관"
+  },
+  "navigationPanel.clearSelection": {
+    "defaultMessage": "선택 해제"
+  },
+  "navigationPanel.selectRaisedHands": {
+    "defaultMessage": "손을 든 채팅 선택 ({count})"
+  },
+  "navigationPanel.selectHint": {
+    "defaultMessage": "⌘-클릭으로 추가 선택, Shift-클릭으로 범위 선택, Esc로 해제"
+  },
+  "navigationPanel.bulkArchived": {
+    "defaultMessage": "보관한 채팅: {count}"
+  },
+  "navigationPanel.bulkArchiveSkipped": {
+    "defaultMessage": "아직 실행 중이라 선택된 채팅: {count}"
+  },
+  "navigationPanel.bulkArchiveFailed": {
+    "defaultMessage": "보관하지 못해 선택된 채팅: {count} ({error})"
   }
 }

@@ -5356,5 +5356,29 @@
   },
   "sessionSwitcher.trial": {
     "defaultMessage": "試驗：{trial}"
+  },
+  "navigationPanel.selectedCount": {
+    "defaultMessage": "已選取 {count} 個對話"
+  },
+  "navigationPanel.archiveSelected": {
+    "defaultMessage": "封存"
+  },
+  "navigationPanel.clearSelection": {
+    "defaultMessage": "清除選取"
+  },
+  "navigationPanel.selectRaisedHands": {
+    "defaultMessage": "選取舉手的對話（{count}）"
+  },
+  "navigationPanel.selectHint": {
+    "defaultMessage": "⌘ 點按可多選，Shift 點按可選取範圍，Esc 清除"
+  },
+  "navigationPanel.bulkArchived": {
+    "defaultMessage": "已封存 {count} 個對話"
+  },
+  "navigationPanel.bulkArchiveSkipped": {
+    "defaultMessage": "{count} 個對話仍在執行，保持選取"
+  },
+  "navigationPanel.bulkArchiveFailed": {
+    "defaultMessage": "{count} 個對話封存失敗，保持選取：{error}"
   }
 }

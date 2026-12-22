@@ -5356,5 +5356,29 @@
   },
   "sessionSwitcher.trial": {
     "defaultMessage": "试验：{trial}"
+  },
+  "navigationPanel.selectedCount": {
+    "defaultMessage": "已选择 {count} 个对话"
+  },
+  "navigationPanel.archiveSelected": {
+    "defaultMessage": "归档"
+  },
+  "navigationPanel.clearSelection": {
+    "defaultMessage": "清除选择"
+  },
+  "navigationPanel.selectRaisedHands": {
+    "defaultMessage": "选择举手的对话（{count}）"
+  },
+  "navigationPanel.selectHint": {
+    "defaultMessage": "⌘ 点按可多选，Shift 点按可选择范围，Esc 清除"
+  },
+  "navigationPanel.bulkArchived": {
+    "defaultMessage": "已归档 {count} 个对话"
+  },
+  "navigationPanel.bulkArchiveSkipped": {
+    "defaultMessage": "{count} 个对话仍在运行，保持选中"
+  },
+  "navigationPanel.bulkArchiveFailed": {
+    "defaultMessage": "{count} 个对话归档失败，保持选中：{error}"
   }
 }

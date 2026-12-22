@@ -2654,14 +2654,29 @@
   "navigationPanel.archiveFailed": {
     "defaultMessage": "Failed to archive session: {error}"
   },
+  "navigationPanel.archiveSelected": {
+    "defaultMessage": "Archive"
+  },
   "navigationPanel.archiveSuccess": {
     "defaultMessage": "Archived “{name}”"
   },
   "navigationPanel.archivedMarker": {
     "defaultMessage": "Archived, but its agent is still running"
   },
+  "navigationPanel.bulkArchiveFailed": {
+    "defaultMessage": "{count,plural,one{# chat failed to archive and stays selected: {error}} other{# chats failed to archive and stay selected: {error}}}"
+  },
+  "navigationPanel.bulkArchiveSkipped": {
+    "defaultMessage": "{count,plural,one{# chat is still working and stays selected} other{# chats are still working and stay selected}}"
+  },
+  "navigationPanel.bulkArchived": {
+    "defaultMessage": "{count,plural,one{Archived # chat} other{Archived # chats}}"
+  },
   "navigationPanel.chats": {
     "defaultMessage": "Chats"
+  },
+  "navigationPanel.clearSelection": {
+    "defaultMessage": "Clear selection"
   },
   "navigationPanel.copySessionId": {
     "defaultMessage": "Copy session ID"
@@ -2749,6 +2764,15 @@
   },
   "navigationPanel.retitleFailed": {
     "defaultMessage": "Failed to retitle session: {error}"
+  },
+  "navigationPanel.selectHint": {
+    "defaultMessage": "⌘-click to select more, Shift-click for a range, Esc to clear"
+  },
+  "navigationPanel.selectRaisedHands": {
+    "defaultMessage": "{count,plural,one{Select the chat with a raised hand} other{Select the # chats with raised hands}}"
+  },
+  "navigationPanel.selectedCount": {
+    "defaultMessage": "{count,plural,one{# chat selected} other{# chats selected}}"
   },
   "navigationPanel.sessionActions": {
     "defaultMessage": "Session actions"

@@ -5356,5 +5356,29 @@
   },
   "sessionSwitcher.trial": {
     "defaultMessage": "Proef: {trial}"
+  },
+  "navigationPanel.selectedCount": {
+    "defaultMessage": "Geselecteerde chats: {count}"
+  },
+  "navigationPanel.archiveSelected": {
+    "defaultMessage": "Archiveren"
+  },
+  "navigationPanel.clearSelection": {
+    "defaultMessage": "Selectie wissen"
+  },
+  "navigationPanel.selectRaisedHands": {
+    "defaultMessage": "Chats met opgestoken hand selecteren ({count})"
+  },
+  "navigationPanel.selectHint": {
+    "defaultMessage": "⌘-klik om meer te selecteren, Shift-klik voor een bereik, Esc om te wissen"
+  },
+  "navigationPanel.bulkArchived": {
+    "defaultMessage": "Gearchiveerde chats: {count}"
+  },
+  "navigationPanel.bulkArchiveSkipped": {
+    "defaultMessage": "Nog actieve chats blijven geselecteerd: {count}"
+  },
+  "navigationPanel.bulkArchiveFailed": {
+    "defaultMessage": "Niet gearchiveerde chats blijven geselecteerd: {count} ({error})"
   }
 }

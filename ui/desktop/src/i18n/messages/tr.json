@@ -5356,5 +5356,29 @@
   },
   "sessionSwitcher.trial": {
     "defaultMessage": "Deneme: {trial}"
+  },
+  "navigationPanel.selectedCount": {
+    "defaultMessage": "Seçili sohbetler: {count}"
+  },
+  "navigationPanel.archiveSelected": {
+    "defaultMessage": "Arşivle"
+  },
+  "navigationPanel.clearSelection": {
+    "defaultMessage": "Seçimi temizle"
+  },
+  "navigationPanel.selectRaisedHands": {
+    "defaultMessage": "Eli kalkmış sohbetleri seç ({count})"
+  },
+  "navigationPanel.selectHint": {
+    "defaultMessage": "Daha fazlası için ⌘-tık, aralık için Shift-tık, temizlemek için Esc"
+  },
+  "navigationPanel.bulkArchived": {
+    "defaultMessage": "Arşivlenen sohbetler: {count}"
+  },
+  "navigationPanel.bulkArchiveSkipped": {
+    "defaultMessage": "Hâlâ çalışan sohbetler seçili kalıyor: {count}"
+  },
+  "navigationPanel.bulkArchiveFailed": {
+    "defaultMessage": "Arşivlenemeyen sohbetler seçili kalıyor: {count} ({error})"
   }
 }
