@@ -13,7 +13,9 @@ use crate::providers::base::Provider;
 use crate::recipe::validate_recipe::strip_unreferenced_parameters;
 use crate::recipe::Recipe;
 use crate::session::export_markdown::export_session_to_markdown;
-use crate::session::extension_data::{EnabledExtensionsState, ExtensionData, ExtensionState};
+use crate::session::extension_data::{
+    EnabledExtensionsState, ExtensionData, ExtensionState, TrialState,
+};
 use crate::session::session_naming::{
     generate_session_name, generate_session_name_with_naming_provider, user_prompt_count,
     NamingProvider, RetitleMode, MSG_COUNT_FOR_SESSION_NAME_GENERATION, SESSION_RETITLE_INTERVAL,
@@ -737,7 +739,7 @@ impl SessionManager {
             return Ok(None);
         }
 
-        if session.session_type == SessionType::Scheduled {
+        if session.session_type == SessionType::Scheduled || TrialState::of(&session).is_some() {
             return Ok(None);
         }
 
@@ -4858,6 +4860,41 @@ mod tests {
         let reloaded = sm.get_session(&session.id, false).await.unwrap();
         assert_eq!(reloaded.name, original_name);
         assert!(!reloaded.user_set_name);
+    }
+
+    #[tokio::test]
+    async fn test_maybe_update_name_preserves_trial_session() {
+        let temp_dir = TempDir::new().unwrap();
+        let sm = SessionManager::new(temp_dir.path().to_path_buf());
+        let session = sm
+            .create_session(
+                temp_dir.path().to_path_buf(),
+                "Orchestrated Agent".to_string(),
+                SessionType::User,
+                GooseMode::default(),
+            )
+            .await
+            .unwrap();
+        let mut extension_data = session.extension_data.clone();
+        TrialState {
+            name: "savant-vs-opus".to_string(),
+        }
+        .to_extension_data(&mut extension_data)
+        .unwrap();
+        sm.update(&session.id)
+            .extension_data(extension_data)
+            .apply()
+            .await
+            .unwrap();
+        add_user_message(&sm, &session.id).await;
+
+        let update = sm
+            .maybe_update_name_with(&session.id, naming_test_provider(), None)
+            .await
+            .unwrap();
+        assert!(update.is_none());
+        let reloaded = sm.get_session(&session.id, false).await.unwrap();
+        assert_eq!(reloaded.name, "Orchestrated Agent");
     }
 
     async fn create_search_session(

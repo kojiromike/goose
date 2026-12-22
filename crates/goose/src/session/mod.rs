@@ -23,7 +23,7 @@ pub use export_markdown::{
 };
 pub use extension_data::{
     AcpResumeState, EnabledExtensionsState, ExtensionData, ExtensionState, GoalState,
-    LlmBackendChoice, StagedPromptState, TodoState,
+    LlmBackendChoice, StagedPromptState, TodoState, TrialState,
 };
 pub use session_manager::{
     Session, SessionInsights, SessionManager, SessionNameUpdate, SessionType, SessionUpdateBuilder,

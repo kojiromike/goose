@@ -5347,5 +5347,14 @@
   },
   "vertexBackendModal.title": {
     "defaultMessage": "Vertex AI"
+  },
+  "navigationPanel.trials": {
+    "defaultMessage": "試驗 ({count})"
+  },
+  "navigationPanel.trialsHint": {
+    "defaultMessage": "屬於某項實驗（例如模型比較）的工作階段"
+  },
+  "sessionSwitcher.trial": {
+    "defaultMessage": "試驗：{trial}"
   }
 }

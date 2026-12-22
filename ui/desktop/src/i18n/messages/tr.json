@@ -5347,5 +5347,14 @@
   },
   "vertexBackendModal.title": {
     "defaultMessage": "Vertex AI"
+  },
+  "navigationPanel.trials": {
+    "defaultMessage": "Denemeler ({count})"
+  },
+  "navigationPanel.trialsHint": {
+    "defaultMessage": "Model karşılaştırması gibi bir deneye ait oturumlar"
+  },
+  "sessionSwitcher.trial": {
+    "defaultMessage": "Deneme: {trial}"
   }
 }

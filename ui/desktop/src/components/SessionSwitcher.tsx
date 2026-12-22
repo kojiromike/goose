@@ -30,6 +30,10 @@ const i18n = defineMessages({
     id: 'sessionSwitcher.untitledSession',
     defaultMessage: 'Untitled session',
   },
+  trial: {
+    id: 'sessionSwitcher.trial',
+    defaultMessage: 'Trial: {trial}',
+  },
   hint: {
     id: 'sessionSwitcher.hint',
     defaultMessage:
@@ -280,15 +284,23 @@ export const SessionSwitcher: React.FC<SessionSwitcherProps> = ({
                   <span
                     className={cn(
                       'truncate',
-                      session.agentElsewhere ? 'text-text-tertiary' : 'text-text-primary'
+                      session.agentElsewhere || session.trial
+                        ? 'text-text-tertiary'
+                        : 'text-text-primary'
                     )}
                   >
                     {session.name || intl.formatMessage(i18n.untitledSession)}
                   </span>
-                  {session.workingDir && (
+                  {session.trial ? (
                     <span className="flex-shrink-0 text-xs text-text-tertiary">
-                      {getProjectLabel(session.workingDir)}
+                      {intl.formatMessage(i18n.trial, { trial: session.trial })}
                     </span>
+                  ) : (
+                    session.workingDir && (
+                      <span className="flex-shrink-0 text-xs text-text-tertiary">
+                        {getProjectLabel(session.workingDir)}
+                      </span>
+                    )
                   )}
                   <span className="ml-auto flex flex-shrink-0 items-center gap-2">
                     {session.agentElsewhere && (

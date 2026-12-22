@@ -95,6 +95,7 @@ import {
 } from '../../utils/sessionSnooze';
 import { cn } from '../../utils';
 import type { ProjectGroup } from '../../utils/projectSessions';
+import { loadTrialsExpanded, saveTrialsExpanded, type TrialGroup } from '../../utils/trialSessions';
 import { defineMessages, useIntl } from '../../i18n';
 import {
   deriveSessionActivity,
@@ -120,6 +121,14 @@ const i18n = defineMessages({
   chats: {
     id: 'navigationPanel.chats',
     defaultMessage: 'Chats',
+  },
+  trials: {
+    id: 'navigationPanel.trials',
+    defaultMessage: 'Trials ({count})',
+  },
+  trialsHint: {
+    id: 'navigationPanel.trialsHint',
+    defaultMessage: 'Sessions that belong to an experiment, such as a model comparison',
   },
   noChats: {
     id: 'navigationPanel.noChats',
@@ -787,6 +796,29 @@ const ProjectHeader: React.FC<ProjectHeaderProps> = ({
   );
 };
 
+interface TrialHeaderProps {
+  group: TrialGroup;
+  collapsed: boolean;
+  onToggleCollapsed: () => void;
+}
+
+const TrialHeader: React.FC<TrialHeaderProps> = ({ group, collapsed, onToggleCollapsed }) => (
+  <button
+    onClick={onToggleCollapsed}
+    aria-expanded={!collapsed}
+    className="flex items-center gap-1 w-full min-w-0 px-3 pt-2 pb-0.5 text-[10px] uppercase tracking-wider text-text-tertiary hover:text-text-secondary transition-colors"
+    title={group.name}
+  >
+    {collapsed ? (
+      <ChevronRight className="w-3 h-3 flex-shrink-0" />
+    ) : (
+      <ChevronDown className="w-3 h-3 flex-shrink-0" />
+    )}
+    <span className="truncate">{group.name}</span>
+    <span className="flex-shrink-0">({group.sessions.length})</span>
+  </button>
+);
+
 export const Navigation: React.FC<{
   activeLiveVoiceSessionId: string | null;
 }> = ({ activeLiveVoiceSessionId }) => {
@@ -809,7 +841,9 @@ export const Navigation: React.FC<{
   const {
     recentSessions,
     visibleSessions: liveVisibleSessions,
+    visibleOwnSessions: liveVisibleOwnSessions,
     visibleSessionsByProject: liveVisibleSessionsByProject,
+    visibleTrialGroups: liveVisibleTrialGroups,
     liveSessions,
     raisedHands,
     isLoadingSessions,
@@ -835,11 +869,19 @@ export const Navigation: React.FC<{
   const liveLayout = useMemo(
     () => ({
       visibleSessions: liveVisibleSessions,
+      visibleOwnSessions: liveVisibleOwnSessions,
       visibleSessionsByProject: liveVisibleSessionsByProject,
+      visibleTrialGroups: liveVisibleTrialGroups,
     }),
-    [liveVisibleSessions, liveVisibleSessionsByProject]
+    [
+      liveVisibleSessions,
+      liveVisibleOwnSessions,
+      liveVisibleSessionsByProject,
+      liveVisibleTrialGroups,
+    ]
   );
-  const { visibleSessions, visibleSessionsByProject } = useFrozenWhile(liveLayout, layoutHolds > 0);
+  const { visibleSessions, visibleOwnSessions, visibleSessionsByProject, visibleTrialGroups } =
+    useFrozenWhile(liveLayout, layoutHolds > 0);
 
   const [sessionStatuses, setSessionStatuses] = useState<Map<string, SessionStatus>>(new Map());
   const [lastViewed, setLastViewed] = useState<LastViewedMap>(loadLastViewedMap);
@@ -1085,6 +1127,8 @@ export const Navigation: React.FC<{
 
   const [isChatsExpanded, setIsChatsExpanded] = useState(true);
   const [collapsedProjects, setCollapsedProjects] = useState<Set<string>>(new Set());
+  const [isTrialsExpanded, setIsTrialsExpanded] = useState(loadTrialsExpanded);
+  const [collapsedTrials, setCollapsedTrials] = useState<Set<string>>(new Set());
 
   const open = useCallback(
     (sessionId: string) => {
@@ -1159,18 +1203,30 @@ export const Navigation: React.FC<{
   ]);
 
   // Next and previous chat follow the sidebar as drawn, skipping collapsed
-  // projects, so the keys move through what the user can see.
-  const sidebarOrder = useMemo(
-    () =>
+  // projects and trials, so the keys move through what the user can see.
+  const sidebarOrder = useMemo(() => {
+    const own =
       visibleSessionsByProject.length > 1
         ? visibleSessionsByProject
             .filter((group) => !collapsedProjects.has(group.path))
             .flatMap((group) => group.sessions)
-            .filter((session) => !session.agentElsewhere)
-            .map((session) => session.id)
-        : visibleSessions.filter((session) => !session.agentElsewhere).map((session) => session.id),
-    [visibleSessions, visibleSessionsByProject, collapsedProjects]
-  );
+        : visibleOwnSessions;
+    const trials = isTrialsExpanded
+      ? visibleTrialGroups
+          .filter((group) => !collapsedTrials.has(group.name))
+          .flatMap((group) => group.sessions)
+      : [];
+    return [...own, ...trials]
+      .filter((session) => !session.agentElsewhere)
+      .map((session) => session.id);
+  }, [
+    visibleOwnSessions,
+    visibleSessionsByProject,
+    collapsedProjects,
+    visibleTrialGroups,
+    isTrialsExpanded,
+    collapsedTrials,
+  ]);
 
   // Act on a chat from the keyboard. Archiving tears down the loaded agent the
   // same way ending does, so it needs no separate end first.
@@ -1290,6 +1346,25 @@ export const Navigation: React.FC<{
     });
   }, []);
 
+  const toggleTrialCollapsed = useCallback((name: string) => {
+    setCollapsedTrials((prev) => {
+      const next = new Set(prev);
+      if (next.has(name)) {
+        next.delete(name);
+      } else {
+        next.add(name);
+      }
+      return next;
+    });
+  }, []);
+
+  const toggleTrialsExpanded = useCallback(() => {
+    setIsTrialsExpanded((expanded) => {
+      saveTrialsExpanded(!expanded);
+      return !expanded;
+    });
+  }, []);
+
   const [sessionPendingDelete, setSessionPendingDelete] = useState<SessionListItem | null>(null);
 
   const handleRequestDelete = useCallback((session: SessionListItem) => {
@@ -1336,6 +1411,27 @@ export const Navigation: React.FC<{
   );
 
   if (!isNavExpanded) return switcher;
+
+  const renderSessionRow = (session: SessionListItem) => (
+    <SessionRow
+      key={session.id}
+      session={session}
+      active={session.id === activeSessionId}
+      isLiveVoiceActive={session.id === activeLiveVoiceSessionId}
+      status={getSessionStatus(session)}
+      live={liveSessions.get(session.id)}
+      snooze={activeSnooze(session)}
+      raisedHand={pendingRaisedHand(session.id)}
+      onSnooze={(wake) => snooze(session.id, wake)}
+      onUnsnooze={() => unsnooze(session.id)}
+      onClick={() => openSession(session.id)}
+      onRenamed={fetchSessions}
+      onRequestDelete={handleRequestDelete}
+      onEnded={refreshLiveSessions}
+      holdLayout={holdLayout}
+      shortcuts={session.id === activeSessionId ? shortcuts : undefined}
+    />
+  );
 
   return (
     <motion.div
@@ -1391,51 +1487,56 @@ export const Navigation: React.FC<{
                       onNewChatWindow={() => window.electron.createChatWindow({ dir: group.path })}
                       holdLayout={holdLayout}
                     />
-                    {!isCollapsed &&
-                      group.sessions.map((session) => (
-                        <SessionRow
-                          key={session.id}
-                          session={session}
-                          active={session.id === activeSessionId}
-                          isLiveVoiceActive={session.id === activeLiveVoiceSessionId}
-                          status={getSessionStatus(session)}
-                          live={liveSessions.get(session.id)}
-                          snooze={activeSnooze(session)}
-                          raisedHand={pendingRaisedHand(session.id)}
-                          onSnooze={(wake) => snooze(session.id, wake)}
-                          onUnsnooze={() => unsnooze(session.id)}
-                          onClick={() => openSession(session.id)}
-                          onRenamed={fetchSessions}
-                          onRequestDelete={handleRequestDelete}
-                          onEnded={refreshLiveSessions}
-                          holdLayout={holdLayout}
-                          shortcuts={session.id === activeSessionId ? shortcuts : undefined}
-                        />
-                      ))}
+                    {!isCollapsed && group.sessions.map(renderSessionRow)}
                   </React.Fragment>
                 );
               })
             ) : (
-              visibleSessions.map((session) => (
-                <SessionRow
-                  key={session.id}
-                  session={session}
-                  active={session.id === activeSessionId}
-                  isLiveVoiceActive={session.id === activeLiveVoiceSessionId}
-                  status={getSessionStatus(session)}
-                  live={liveSessions.get(session.id)}
-                  snooze={activeSnooze(session)}
-                  raisedHand={pendingRaisedHand(session.id)}
-                  onSnooze={(wake) => snooze(session.id, wake)}
-                  onUnsnooze={() => unsnooze(session.id)}
-                  onClick={() => openSession(session.id)}
-                  onRenamed={fetchSessions}
-                  onRequestDelete={handleRequestDelete}
-                  onEnded={refreshLiveSessions}
-                  holdLayout={holdLayout}
-                  shortcuts={session.id === activeSessionId ? shortcuts : undefined}
-                />
-              ))
+              visibleOwnSessions.map(renderSessionRow)
+            )}
+            {visibleTrialGroups.length > 0 && (
+              <div className="mt-3 border-t border-border-secondary pt-1">
+                <button
+                  onClick={toggleTrialsExpanded}
+                  aria-expanded={isTrialsExpanded}
+                  title={intl.formatMessage(i18n.trialsHint)}
+                  className="flex items-center gap-1 px-2 py-1 text-xs font-semibold uppercase tracking-wider text-text-tertiary hover:text-text-secondary transition-colors"
+                >
+                  {isTrialsExpanded ? (
+                    <ChevronDown className="w-3 h-3" />
+                  ) : (
+                    <ChevronRight className="w-3 h-3" />
+                  )}
+                  <span>
+                    {intl.formatMessage(i18n.trials, {
+                      count: visibleTrialGroups.reduce(
+                        (total, group) => total + group.sessions.length,
+                        0
+                      ),
+                    })}
+                  </span>
+                </button>
+                {/* The chat the user has open stays in view, even with trials collapsed. */}
+                {!isTrialsExpanded &&
+                  visibleTrialGroups
+                    .flatMap((group) => group.sessions)
+                    .filter((session) => session.id === activeSessionId)
+                    .map(renderSessionRow)}
+                {isTrialsExpanded &&
+                  visibleTrialGroups.map((group) => {
+                    const isCollapsed = collapsedTrials.has(group.name);
+                    return (
+                      <React.Fragment key={group.name}>
+                        <TrialHeader
+                          group={group}
+                          collapsed={isCollapsed}
+                          onToggleCollapsed={() => toggleTrialCollapsed(group.name)}
+                        />
+                        {!isCollapsed && group.sessions.map(renderSessionRow)}
+                      </React.Fragment>
+                    );
+                  })}
+              </div>
             )}
           </div>
         )}

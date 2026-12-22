@@ -4,7 +4,7 @@ use crate::config::{Config, GooseMode};
 use crate::providers::inventory::{ProviderInventoryEntry, ProviderInventoryService};
 use crate::session::session_manager::SessionUsageTotals;
 use crate::session::Session;
-use crate::session::{ExtensionState, StagedPromptState};
+use crate::session::{ExtensionState, StagedPromptState, TrialState};
 use crate::slash_commands::types::{SlashCommandEntry, SlashCommandSource};
 use agent_client_protocol::schema::v1::{
     AvailableCommand, AvailableCommandInput, AvailableCommandsUpdate, SessionConfigOption,
@@ -55,6 +55,9 @@ struct SessionMeta<'a> {
     active_run: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     staged_prompt: Option<String>,
+    /// The trial the session belongs to; clients file it away from the user's own chats.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    trial: Option<String>,
     /// The `STATUS:` line the agent closed its latest reply with, if any.
     #[serde(skip_serializing_if = "Option::is_none")]
     last_status_line: Option<&'a str>,
@@ -84,6 +87,7 @@ impl<'a> From<&'a Session> for SessionMeta<'a> {
             active_run: false,
             staged_prompt: StagedPromptState::from_extension_data(&session.extension_data)
                 .map(|staged| staged.text),
+            trial: TrialState::of(session),
             last_status_line: None,
             agent_elsewhere: None,
         }

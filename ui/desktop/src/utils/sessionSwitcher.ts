@@ -13,6 +13,10 @@ const WORKING_TIER = 4;
 const WATCHING_TIER = 5;
 const SNOOZED_TIER = 6;
 const ELSEWHERE_TIER = 7;
+// Trial sessions rank below everything else, keeping their own order among
+// themselves, so the switcher's first row lands on one only when nothing of the
+// user's own work is left.
+const TRIAL_TIER_OFFSET = ELSEWHERE_TIER + 1;
 
 /**
  * How urgently a session wants the user, lowest first: one whose agent raised
@@ -26,7 +30,12 @@ const ELSEWHERE_TIER = 7;
  * working ones. One the user snoozed is waiting on something else. One whose
  * agent runs in another goose instance cannot be opened here at all.
  */
-function attentionTier({ session, activity, snooze }: SwitcherEntry): number {
+function attentionTier(entry: SwitcherEntry): number {
+  const tier = ownAttentionTier(entry);
+  return entry.session.trial ? TRIAL_TIER_OFFSET + tier : tier;
+}
+
+function ownAttentionTier({ session, activity, snooze }: SwitcherEntry): number {
   if (session.agentElsewhere) return ELSEWHERE_TIER;
   if (activity.reason === 'handRaised') return 0;
   if (activity.reason === 'approval') return 0;
@@ -48,8 +57,9 @@ function activityAt(session: SessionListItem): number {
  * go next: the session that most needs the user. Working sessions come after
  * every session that needs the user, the ones the user was in most recently
  * first, then sessions waiting on a background task, then snoozed sessions,
- * and sessions live in another goose instance come last. `recentlyOpened` lists session
- * ids most recent first.
+ * then sessions live in another goose instance. Sessions that belong to a trial
+ * come after all of those, ranked the same way among themselves. `recentlyOpened`
+ * lists session ids most recent first.
  */
 export function rankSwitcherEntries(
   entries: readonly SwitcherEntry[],
@@ -62,7 +72,7 @@ export function rankSwitcherEntries(
     .map((entry) => ({ entry, tier: attentionTier(entry) }))
     .sort((a, b) => {
       if (a.tier !== b.tier) return a.tier - b.tier;
-      if (a.tier === WORKING_TIER) {
+      if (a.tier === WORKING_TIER || a.tier === TRIAL_TIER_OFFSET + WORKING_TIER) {
         const aOpened = openedRank.get(a.entry.session.id) ?? Infinity;
         const bOpened = openedRank.get(b.entry.session.id) ?? Infinity;
         if (aOpened !== bOpened) return aOpened - bOpened;

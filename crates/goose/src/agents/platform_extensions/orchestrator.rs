@@ -14,7 +14,7 @@ use crate::providers::get_from_registry;
 use crate::session::extension_data::EnabledExtensionsState;
 use crate::session::raised_hands;
 use crate::session::session_manager::{Session, SessionType};
-use crate::session::{ExtensionState, LlmBackendChoice, StagedPromptState};
+use crate::session::{ExtensionState, LlmBackendChoice, StagedPromptState, TrialState};
 use anyhow::Result;
 use async_trait::async_trait;
 use oi_kit_agent::mcp::client::Error;
@@ -75,6 +75,20 @@ struct StartAgentParams {
     /// caller's own backend choice, else the saved default. Without a model, the
     /// session runs the model last used on that backend.
     backend: Option<String>,
+    /// Put the session in a trial: an experiment run as many sessions, such as a
+    /// model comparison. The user's session list files trial sessions under a
+    /// heading of their own, away from the user's work, its switcher ranks them
+    /// last, and goose never retitles them. Defaults to the caller's own trial.
+    trial: Option<String>,
+}
+
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
+struct SetTrialParams {
+    /// The session to file under a trial
+    session_id: String,
+    /// The trial's name. Omit it, or pass an empty string, to take the session
+    /// out of its trial.
+    trial: Option<String>,
 }
 
 #[derive(Debug, Serialize, Deserialize, JsonSchema)]
@@ -388,11 +402,10 @@ impl OrchestratorClient {
 
         let args = arguments.ok_or("Missing arguments")?;
         let working_dir = extract_string(&args, "working_dir")?;
-        let name = args
-            .get("name")
-            .and_then(|v| v.as_str())
-            .unwrap_or("Orchestrated Agent")
-            .to_string();
+        let requested_name = optional_string(&args, "name");
+        let name = requested_name
+            .clone()
+            .unwrap_or_else(|| "Orchestrated Agent".to_string());
 
         let raw_path = PathBuf::from(&working_dir);
         let path = if raw_path.is_absolute() {
@@ -440,6 +453,7 @@ impl OrchestratorClient {
         let (provider_name, model_config) = self
             .child_provider_and_model(session_id, provider, model.or(backend_model))
             .await?;
+        let trial = optional_string(&args, "trial").or_else(|| TrialState::of(&caller));
         let mode = GooseMode::default();
 
         let session = self
@@ -470,18 +484,30 @@ impl OrchestratorClient {
                 .to_extension_data(&mut extension_data)
                 .map_err(|e| format!("Failed to record the backend: {}", e))?;
         }
+        if let Some(name) = &trial {
+            TrialState { name: name.clone() }
+                .to_extension_data(&mut extension_data)
+                .map_err(|e| format!("Failed to record the trial: {}", e))?;
+        }
         let staged = prompt.as_ref().filter(|_| stage);
         if let Some(text) = staged {
             StagedPromptState { text: text.clone() }
                 .to_extension_data(&mut extension_data)
                 .map_err(|e| format!("Failed to stage prompt: {}", e))?;
         }
-        self.context
+        let mut update = self
+            .context
             .session_manager
             .update(&session.id)
             .provider_name(&provider_name)
             .model_config(model_config.clone())
-            .extension_data(extension_data)
+            .extension_data(extension_data);
+        // A name the caller chose is the session's name, as if the user had typed
+        // it, so goose does not retitle it later.
+        if let Some(requested) = requested_name {
+            update = update.user_provided_name(requested);
+        }
+        update
             .apply()
             .await
             .map_err(|e| format!("Failed to configure session: {}", e))?;
@@ -508,6 +534,46 @@ impl OrchestratorClient {
             "Started agent session '{}' with ID: {} on {}. It appears in the user's session list.\n\nUse send_message with this session_id to interact with it.",
             name, session.id, runs_on
         ))]))
+    }
+
+    async fn handle_set_trial(
+        &self,
+        caller_session_id: &str,
+        arguments: Option<JsonObject>,
+    ) -> Result<CallToolResult, String> {
+        self.authorize_start_agent(caller_session_id).await?;
+        let args = arguments.ok_or("Missing arguments")?;
+        let session_id = extract_string(&args, "session_id")?;
+        let trial = optional_string(&args, "trial");
+
+        let session = self.target_session(&session_id).await?;
+        let mut extension_data = session.extension_data.clone();
+        match &trial {
+            Some(name) => TrialState { name: name.clone() }
+                .to_extension_data(&mut extension_data)
+                .map_err(|e| format!("Failed to record the trial: {}", e))?,
+            None => {
+                TrialState::remove_from(&mut extension_data);
+            }
+        }
+        self.context
+            .session_manager
+            .update(&session_id)
+            .extension_data(extension_data)
+            .apply()
+            .await
+            .map_err(|e| format!("Failed to update session '{}': {}", session_id, e))?;
+        if let Some(driver) = self.session_driver(caller_session_id) {
+            driver.announce_session(&session_id).await;
+        }
+
+        let text = match trial {
+            Some(name) => format!(
+                "Filed session {session_id} under trial '{name}'. goose will not retitle it."
+            ),
+            None => format!("Took session {session_id} out of its trial."),
+        };
+        Ok(CallToolResult::success(vec![ContentBlock::text(text)]))
     }
 
     async fn child_provider_and_model(
@@ -774,6 +840,12 @@ impl PlatformExtension for OrchestratorClient {
                     .to_string(),
                 schema::<StartAgentParams>(),
             ));
+            tools.push(Tool::new(
+                "set_trial".to_string(),
+                "File an existing session under a trial (an experiment run as many sessions, such as a model comparison), or take it out of one. The user's session list keeps trial sessions under a heading of their own, away from the user's work, its switcher ranks them last, and goose stops retitling them. To start a session in a trial, pass trial to start_agent instead."
+                    .to_string(),
+                schema::<SetTrialParams>(),
+            ));
         }
 
         tools.extend([
@@ -817,6 +889,7 @@ impl PlatformExtension for OrchestratorClient {
             "list_sessions" => self.handle_list_sessions(&ctx.session_id, arguments).await,
             "view_session" => self.handle_view_session(&ctx.session_id, arguments).await,
             "start_agent" => self.handle_start_agent(&ctx.session_id, arguments).await,
+            "set_trial" => self.handle_set_trial(&ctx.session_id, arguments).await,
             "send_message" => {
                 self.handle_send_message(&ctx.session_id, &cancel_token, arguments)
                     .await
@@ -1408,6 +1481,65 @@ mod tests {
         raised_hands::all()
             .into_iter()
             .find(|hand| hand.session_id == session_id)
+    }
+
+    #[tokio::test]
+    async fn set_trial_files_a_session_and_takes_it_out_again() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let session_manager = Arc::new(SessionManager::new(temp_dir.path().to_path_buf()));
+        let caller = create_session(&session_manager, temp_dir.path(), SessionType::User).await;
+        let child = create_session(&session_manager, temp_dir.path(), SessionType::User).await;
+        let client = client_for(Arc::clone(&session_manager), None);
+        let trial_of = |session_manager: Arc<SessionManager>, id: String| async move {
+            TrialState::of(&session_manager.get_session(&id, false).await.unwrap())
+        };
+
+        let filed = call(
+            &client,
+            &caller.id,
+            "set_trial",
+            serde_json::json!({ "session_id": child.id, "trial": " savant-vs-opus " }),
+        )
+        .await;
+        assert_ne!(filed.is_error, Some(true));
+        assert_eq!(
+            trial_of(Arc::clone(&session_manager), child.id.clone())
+                .await
+                .as_deref(),
+            Some("savant-vs-opus")
+        );
+
+        call(
+            &client,
+            &caller.id,
+            "set_trial",
+            serde_json::json!({ "session_id": child.id }),
+        )
+        .await;
+        assert_eq!(
+            trial_of(Arc::clone(&session_manager), child.id.clone()).await,
+            None
+        );
+    }
+
+    #[tokio::test]
+    async fn delegated_tasks_cannot_set_a_trial() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let session_manager = Arc::new(SessionManager::new(temp_dir.path().to_path_buf()));
+        let target = create_session(&session_manager, temp_dir.path(), SessionType::User).await;
+        let subagent = create_subagent_session(&session_manager, temp_dir.path(), &target.id).await;
+        let client = client_for(Arc::clone(&session_manager), None);
+
+        let result = call(
+            &client,
+            &subagent.id,
+            "set_trial",
+            serde_json::json!({ "session_id": target.id, "trial": "t" }),
+        )
+        .await;
+        assert_eq!(result.is_error, Some(true));
+        let tools = client.list_tools(&subagent.id).await.unwrap();
+        assert!(tools.iter().all(|tool| tool.name != "set_trial"));
     }
 
     #[tokio::test]

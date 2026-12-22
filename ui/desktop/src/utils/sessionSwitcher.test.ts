@@ -95,6 +95,27 @@ describe('rankSwitcherEntries', () => {
     ]);
   });
 
+  it('ranks trial sessions below every other session, ordered among themselves', () => {
+    const elsewhere = { agentElsewhere: { pid: 42, launchedAt: 1 } };
+    const trial = { trial: 'savant-vs-opus' };
+    const entries = [
+      entry('trialIdle', 0, {}, trial),
+      entry('trialHand', 1, { state: 'waiting', reason: 'handRaised' }, trial),
+      entry('trialWorking', 2, { state: 'working', reason: 'turn' }, trial),
+      entry('elsewhere', 30, {}, elsewhere),
+      entry('working', 20, { state: 'working', reason: 'turn' }),
+      entry('idle', 10),
+    ];
+    expect(ids(rankSwitcherEntries(entries, undefined, []))).toEqual([
+      'idle',
+      'working',
+      'elsewhere',
+      'trialHand',
+      'trialIdle',
+      'trialWorking',
+    ]);
+  });
+
   it('ranks snoozed sessions below working ones, unless they need approval', () => {
     const entries = [
       {
