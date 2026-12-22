@@ -16,6 +16,7 @@ import {
   sessionsWithNewReply,
 } from '../utils/sessionsElsewhere';
 import { compareNewestCreatedFirst, groupSessionsByProject } from '../utils/projectSessions';
+import { groupSessionsByTrial, partitionTrialSessions } from '../utils/trialSessions';
 import type { ViewOptions } from '../utils/navigationUtils';
 
 const MAX_RECENT_SESSIONS = 25;
@@ -139,10 +140,19 @@ export function useNavigationSessions() {
     [windowedSessions, pinnedLiveSessions, liveSessions]
   );
 
-  const visibleSessionsByProject = useMemo(
-    () => groupSessionsByProject(visibleSessions),
+  // Trial sessions get a heading of their own, so projects group only the
+  // user's own chats.
+  const { ownSessions: visibleOwnSessions, trialSessions } = useMemo(
+    () => partitionTrialSessions(visibleSessions),
     [visibleSessions]
   );
+
+  const visibleSessionsByProject = useMemo(
+    () => groupSessionsByProject(visibleOwnSessions),
+    [visibleOwnSessions]
+  );
+
+  const visibleTrialGroups = useMemo(() => groupSessionsByTrial(trialSessions), [trialSessions]);
 
   useEffect(() => {
     if (currentSessionId) {
@@ -449,7 +459,9 @@ export function useNavigationSessions() {
   return {
     recentSessions,
     visibleSessions,
+    visibleOwnSessions,
     visibleSessionsByProject,
+    visibleTrialGroups,
     liveSessions,
     raisedHands,
     isLoadingSessions,

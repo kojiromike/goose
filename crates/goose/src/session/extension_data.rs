@@ -203,6 +203,32 @@ impl StagedPromptState {
     }
 }
 
+/// The trial (an experiment run as many sessions, such as a model comparison) a
+/// session belongs to. Clients keep trial sessions out of the way of the user's own
+/// work, and goose never retitles them, so the name their coordinator gave them stays.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TrialState {
+    pub name: String,
+}
+
+impl ExtensionState for TrialState {
+    const EXTENSION_NAME: &'static str = "trial";
+    const VERSION: &'static str = "v0";
+}
+
+impl TrialState {
+    pub fn of(session: &Session) -> Option<String> {
+        Self::from_extension_data(&session.extension_data).map(|trial| trial.name)
+    }
+
+    pub fn remove_from(extension_data: &mut ExtensionData) -> bool {
+        extension_data
+            .extension_states
+            .remove(&format!("{}.{}", Self::EXTENSION_NAME, Self::VERSION))
+            .is_some()
+    }
+}
+
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct GoalState {
     pub goal: Option<String>,

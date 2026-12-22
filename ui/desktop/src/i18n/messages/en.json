@@ -2768,6 +2768,12 @@
   "navigationPanel.stillBusy": {
     "defaultMessage": "“{name}” is still working; stop it first"
   },
+  "navigationPanel.trials": {
+    "defaultMessage": "Trials ({count})"
+  },
+  "navigationPanel.trialsHint": {
+    "defaultMessage": "Sessions that belong to an experiment, such as a model comparison"
+  },
   "navigationPanel.unarchive": {
     "defaultMessage": "Unarchive"
   },
@@ -4279,6 +4285,9 @@
   },
   "sessionSwitcher.title": {
     "defaultMessage": "Switch chat"
+  },
+  "sessionSwitcher.trial": {
+    "defaultMessage": "Trial: {trial}"
   },
   "sessionSwitcher.untitledSession": {
     "defaultMessage": "Untitled session"

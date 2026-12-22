@@ -5344,5 +5344,14 @@
   },
   "vertexBackendModal.title": {
     "defaultMessage": "Vertex AI"
+  },
+  "navigationPanel.trials": {
+    "defaultMessage": "Thử nghiệm ({count})"
+  },
+  "navigationPanel.trialsHint": {
+    "defaultMessage": "Các phiên thuộc một thử nghiệm, chẳng hạn so sánh mô hình"
+  },
+  "sessionSwitcher.trial": {
+    "defaultMessage": "Thử nghiệm: {trial}"
   }
 }

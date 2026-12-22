@@ -5344,5 +5344,14 @@
   },
   "vertexBackendModal.title": {
     "defaultMessage": "Vertex AI"
+  },
+  "navigationPanel.trials": {
+    "defaultMessage": "试验 ({count})"
+  },
+  "navigationPanel.trialsHint": {
+    "defaultMessage": "属于某项实验（例如模型比较）的会话"
+  },
+  "sessionSwitcher.trial": {
+    "defaultMessage": "试验：{trial}"
   }
 }

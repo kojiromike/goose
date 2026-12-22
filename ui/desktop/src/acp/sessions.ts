@@ -31,6 +31,7 @@ interface GooseSessionInfoMeta {
   lastMessageSnippet?: string;
   activeRun?: boolean;
   stagedPrompt?: string;
+  trial?: string;
   lastStatusLine?: string;
   agentElsewhere?: AgentOwner;
 }
@@ -70,6 +71,11 @@ export interface SessionListItem {
   activeRun?: boolean;
   /** The `STATUS:` line the agent closed its latest reply with, if any. */
   lastStatusLine?: string;
+  /**
+   * The trial (an experiment run as many sessions) the session belongs to. Trial
+   * sessions are kept out of the way of the user's own chats.
+   */
+  trial?: string;
   /**
    * Set while another goose instance runs this session's agent. Opening the
    * session here would start a second agent on the same conversation, so the
@@ -169,6 +175,7 @@ function sessionInfoToListItem(s: SessionInfo): SessionListItem {
     sessionType: meta.sessionType,
     activeRun: meta.activeRun,
     lastStatusLine: meta.lastStatusLine,
+    trial: meta.trial,
     agentElsewhere: meta.agentElsewhere,
   };
 }

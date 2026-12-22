@@ -5344,5 +5344,14 @@
   },
   "vertexBackendModal.title": {
     "defaultMessage": "Vertex AI"
+  },
+  "navigationPanel.trials": {
+    "defaultMessage": "Essais ({count})"
+  },
+  "navigationPanel.trialsHint": {
+    "defaultMessage": "Sessions faisant partie d’une expérience, comme une comparaison de modèles"
+  },
+  "sessionSwitcher.trial": {
+    "defaultMessage": "Essai : {trial}"
   }
 }
