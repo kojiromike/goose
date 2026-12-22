@@ -95,6 +95,12 @@ describe('snooze storage', () => {
     expect(loadSnoozedMap()).toEqual({ a: { at: at(5), launch: at(0) } });
   });
 
+  it('remembers that a session was stuck when it was snoozed', () => {
+    snoozeSession('failed', { stuck: true }, at(1));
+    snoozeSession('fine', { stuck: false }, at(1));
+    expect(loadSnoozedMap()).toEqual({ failed: { at: at(1), stuck: true }, fine: { at: at(1) } });
+  });
+
   it('falls back to waiting for activity when the launch time is unknown', () => {
     expect(snoozeSession('a', { untilRestart: true }, at(5), null)).toEqual({ a: { at: at(5) } });
   });

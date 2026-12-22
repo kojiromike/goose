@@ -2756,6 +2756,9 @@
   "navigationPanel.snooze": {
     "defaultMessage": "Отложить"
   },
+  "navigationPanel.snoozedUntilActivity": {
+    "defaultMessage": "«{name}» отложен до новой активности"
+  },
   "navigationPanel.snoozedUntilCheckBack": {
     "defaultMessage": "«{name}» отложен до {time}"
   },

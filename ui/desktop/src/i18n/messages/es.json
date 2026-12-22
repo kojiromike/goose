@@ -2756,6 +2756,9 @@
   "navigationPanel.snooze": {
     "defaultMessage": "Posponer"
   },
+  "navigationPanel.snoozedUntilActivity": {
+    "defaultMessage": "“{name}” pospuesta hasta que haya actividad"
+  },
   "navigationPanel.snoozedUntilCheckBack": {
     "defaultMessage": "“{name}” pospuesta hasta las {time}"
   },

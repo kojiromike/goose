@@ -2756,6 +2756,9 @@
   "navigationPanel.snooze": {
     "defaultMessage": "Tunda"
   },
+  "navigationPanel.snoozedUntilActivity": {
+    "defaultMessage": "“{name}” ditunda hingga ada aktiviti baharu"
+  },
   "navigationPanel.snoozedUntilCheckBack": {
     "defaultMessage": "“{name}” ditunda hingga {time}"
   },

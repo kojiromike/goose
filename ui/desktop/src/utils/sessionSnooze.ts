@@ -30,12 +30,23 @@ export interface SessionSnooze {
    * waits for Goose to restart: it wakes in any later launch.
    */
   launch?: number;
+  /**
+   * Set when the session was already stuck at the time, so the user has seen
+   * the trouble and set it aside. A session that gets stuck after it was
+   * snoozed is news to them.
+   */
+  stuck?: true;
 }
 
 /** What wakes a snooze besides new activity. */
 export interface SnoozeWake {
   until?: number;
   untilRestart?: boolean;
+}
+
+export interface SnoozeOptions extends SnoozeWake {
+  /** Whether the session is stuck as the user snoozes it. */
+  stuck?: boolean;
 }
 
 export type SnoozedMap = Record<string, SessionSnooze>;
@@ -160,11 +171,12 @@ function parseSnooze(value: unknown): SessionSnooze | undefined {
   // The first version stored only the snooze time.
   if (typeof value === 'number') return Number.isFinite(value) ? { at: value } : undefined;
   if (typeof value !== 'object' || value === null) return undefined;
-  const { at, until, launch } = value as Record<string, unknown>;
+  const { at, until, launch, stuck } = value as Record<string, unknown>;
   if (typeof at !== 'number' || !Number.isFinite(at)) return undefined;
   const snooze: SessionSnooze = { at };
   if (typeof until === 'number' && Number.isFinite(until)) snooze.until = until;
   if (typeof launch === 'number' && Number.isFinite(launch)) snooze.launch = launch;
+  if (stuck === true) snooze.stuck = true;
   return snooze;
 }
 
@@ -201,7 +213,7 @@ function saveSnoozedMap(map: SnoozedMap): void {
  */
 export function snoozeSession(
   sessionId: string,
-  { until, untilRestart }: SnoozeWake = {},
+  { until, untilRestart, stuck }: SnoozeOptions = {},
   at = Date.now(),
   launch = launchedAt()
 ): SnoozedMap {
@@ -209,6 +221,7 @@ export function snoozeSession(
   const snooze: SessionSnooze = { at };
   if (until !== undefined) snooze.until = until;
   if (untilRestart && launch !== null) snooze.launch = launch;
+  if (stuck) snooze.stuck = true;
   map[sessionId] = snooze;
   saveSnoozedMap(map);
   return map;

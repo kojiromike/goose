@@ -2756,6 +2756,9 @@
   "navigationPanel.snooze": {
     "defaultMessage": "Posticipa"
   },
+  "navigationPanel.snoozedUntilActivity": {
+    "defaultMessage": "“{name}” posticipata fino a nuova attività"
+  },
   "navigationPanel.snoozedUntilCheckBack": {
     "defaultMessage": "“{name}” posticipata fino alle {time}"
   },

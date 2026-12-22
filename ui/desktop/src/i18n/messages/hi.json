@@ -2756,6 +2756,9 @@
   "navigationPanel.snooze": {
     "defaultMessage": "स्नूज़ करें"
   },
+  "navigationPanel.snoozedUntilActivity": {
+    "defaultMessage": "“{name}” को नई गतिविधि होने तक स्नूज़ किया गया"
+  },
   "navigationPanel.snoozedUntilCheckBack": {
     "defaultMessage": "“{name}” को {time} तक स्नूज़ किया गया"
   },

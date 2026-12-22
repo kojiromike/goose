@@ -2756,6 +2756,9 @@
   "navigationPanel.snooze": {
     "defaultMessage": "Mettre en veille"
   },
+  "navigationPanel.snoozedUntilActivity": {
+    "defaultMessage": "“{name}” en veille jusqu’à une nouvelle activité"
+  },
   "navigationPanel.snoozedUntilCheckBack": {
     "defaultMessage": "“{name}” en veille jusqu’à {time}"
   },

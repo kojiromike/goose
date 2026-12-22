@@ -2756,6 +2756,9 @@
   "navigationPanel.snooze": {
     "defaultMessage": "Uitstellen"
   },
+  "navigationPanel.snoozedUntilActivity": {
+    "defaultMessage": "“{name}” uitgesteld tot er nieuwe activiteit is"
+  },
   "navigationPanel.snoozedUntilCheckBack": {
     "defaultMessage": "“{name}” uitgesteld tot {time}"
   },

@@ -2756,6 +2756,9 @@
   "navigationPanel.snooze": {
     "defaultMessage": "Tạm ẩn"
   },
+  "navigationPanel.snoozedUntilActivity": {
+    "defaultMessage": "Đã tạm ẩn “{name}” cho đến khi có hoạt động mới"
+  },
   "navigationPanel.snoozedUntilCheckBack": {
     "defaultMessage": "Đã tạm ẩn “{name}” đến {time}"
   },

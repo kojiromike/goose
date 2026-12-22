@@ -2756,6 +2756,9 @@
   "navigationPanel.snooze": {
     "defaultMessage": "Ertele"
   },
+  "navigationPanel.snoozedUntilActivity": {
+    "defaultMessage": "“{name}” yeni etkinliğe kadar ertelendi"
+  },
   "navigationPanel.snoozedUntilCheckBack": {
     "defaultMessage": "“{name}” {time} saatine kadar ertelendi"
   },

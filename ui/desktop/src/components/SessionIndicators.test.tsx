@@ -97,6 +97,17 @@ describe('SessionIndicators', () => {
     expect(screen.getByLabelText('Wants you to look here')).toBeInTheDocument();
   });
 
+  it('quiets a session that was already stuck when it was snoozed', () => {
+    const failed = { state: 'stuck', reason: 'failed', error: 'API Error: 400' } as const;
+    const { unmount } = renderIndicators(failed, { snooze: { at: 0, stuck: true } });
+    expect(screen.getByLabelText('Snoozed until there is new activity')).toBeInTheDocument();
+    unmount();
+
+    renderIndicators(failed, { snooze: { at: 0 } });
+    expect(screen.queryByLabelText('Snoozed until there is new activity')).toBeNull();
+    expect(screen.getByLabelText(/API Error: 400/)).toBeInTheDocument();
+  });
+
   it('asks for approval', () => {
     renderIndicators({ state: 'waiting', reason: 'approval' });
 

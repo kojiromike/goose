@@ -83,18 +83,18 @@ const i18n = defineMessages({
 });
 
 /**
- * Snoozing quiets a session that is only waiting for the user. A stuck or
- * blocked one keeps its marker so the user still sees what is wrong.
+ * Snoozing quiets a session that is only waiting for the user, or that was
+ * already stuck when the user snoozed it. One that needs approval, or got stuck
+ * while snoozed, keeps its marker so the user still sees what is wrong.
  */
 function showsSnoozed(
   activity: SessionActivity,
   snooze: SessionSnooze | undefined
 ): snooze is SessionSnooze {
+  if (snooze === undefined) return false;
+  if (activity.state === 'stuck') return snooze.stuck === true;
   return (
-    snooze !== undefined &&
-    (activity.reason === 'turnEnded' ||
-      activity.reason === 'watching' ||
-      activity.reason === 'none')
+    activity.reason === 'turnEnded' || activity.reason === 'watching' || activity.reason === 'none'
   );
 }
 

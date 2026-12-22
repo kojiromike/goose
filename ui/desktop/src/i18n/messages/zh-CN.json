@@ -2756,6 +2756,9 @@
   "navigationPanel.snooze": {
     "defaultMessage": "暂停提醒"
   },
+  "navigationPanel.snoozedUntilActivity": {
+    "defaultMessage": "已将“{name}”暂停提醒至有新动态"
+  },
   "navigationPanel.snoozedUntilCheckBack": {
     "defaultMessage": "已将“{name}”暂停提醒至 {time}"
   },

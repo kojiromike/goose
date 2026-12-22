@@ -278,6 +278,10 @@ const i18n = defineMessages({
     id: 'navigationPanel.snoozedUntilRestart',
     defaultMessage: 'Snoozed “{name}” until Goose restarts',
   },
+  snoozedUntilActivity: {
+    id: 'navigationPanel.snoozedUntilActivity',
+    defaultMessage: 'Snoozed “{name}” until new activity',
+  },
   snoozedUntilWaitEnds: {
     id: 'navigationPanel.snoozedUntilWaitEnds',
     defaultMessage: 'Snoozed “{name}” until its wait ends',
@@ -918,9 +922,25 @@ export const Navigation: React.FC<{
     [snoozes]
   );
 
-  const snooze = useCallback((sessionId: string, wake?: SnoozeWake) => {
-    setSnoozes(snoozeSession(sessionId, wake));
-  }, []);
+  /** What the session is doing now, for deciding how to snooze it. */
+  const currentActivity = useCallback(
+    (sessionId: string) =>
+      deriveSessionActivity({
+        live: liveSessions.get(sessionId),
+        localStreamState: sessionStatuses.get(sessionId)?.streamState,
+        hasUnread: false,
+        now: Date.now(),
+      }),
+    [liveSessions, sessionStatuses]
+  );
+
+  const snooze = useCallback(
+    (sessionId: string, wake?: SnoozeWake) => {
+      const stuck = currentActivity(sessionId).state === 'stuck';
+      setSnoozes(snoozeSession(sessionId, { ...wake, stuck }));
+    },
+    [currentActivity]
+  );
 
   const unsnooze = useCallback((sessionId: string) => {
     setSnoozes(unsnoozeSession(sessionId));
@@ -930,7 +950,9 @@ export const Navigation: React.FC<{
   // The sidebar row already offers it as the first snooze choice; this is the
   // one-key version, so it reads the same list the row menu does. A session
   // parked on a background wait rarely names a time, because the agent speaks
-  // again when the wait ends; that new message is what wakes a plain snooze.
+  // again when the wait ends; that new message is what wakes a plain snooze. A
+  // stuck session cannot name one at all, since a failed turn has no closing
+  // line, so it gets a plain snooze too.
   const snoozeToCheckBack = useCallback(
     (sessionId: string | undefined): boolean => {
       const session = recentSessions.find(({ id }) => id === sessionId);
@@ -939,15 +961,15 @@ export const Navigation: React.FC<{
       const now = Date.now();
       const suggested = suggestedSnooze(intl, now, session);
       if (suggested === undefined) {
-        const activity = deriveSessionActivity({
-          live: liveSessions.get(session.id),
-          localStreamState: sessionStatuses.get(session.id)?.streamState,
-          hasUnread: false,
-          now,
-        });
+        const activity = currentActivity(session.id);
         if (activity.reason === 'watching') {
           snooze(session.id);
           toast.success(intl.formatMessage(i18n.snoozedUntilWaitEnds, { name }));
+          return true;
+        }
+        if (activity.state === 'stuck') {
+          snooze(session.id);
+          toast.success(intl.formatMessage(i18n.snoozedUntilActivity, { name }));
           return true;
         }
         toast.info(intl.formatMessage(i18n.noCheckBack, { name }));
@@ -964,7 +986,7 @@ export const Navigation: React.FC<{
       );
       return true;
     },
-    [recentSessions, intl, snooze, liveSessions, sessionStatuses]
+    [recentSessions, intl, snooze, currentActivity]
   );
 
   const toggleSnooze = useCallback(

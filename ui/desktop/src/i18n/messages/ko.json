@@ -2756,6 +2756,9 @@
   "navigationPanel.snooze": {
     "defaultMessage": "다시 알림"
   },
+  "navigationPanel.snoozedUntilActivity": {
+    "defaultMessage": "“{name}”을(를) 새 활동이 있을 때까지 미룸"
+  },
   "navigationPanel.snoozedUntilCheckBack": {
     "defaultMessage": "“{name}”을(를) {time}까지 미룸"
   },
