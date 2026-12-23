@@ -549,8 +549,8 @@ struct OutOfBandMessagePublisher {
 /// coalesce a run's chunks into one bubble.
 #[derive(Default)]
 struct OutOfBandRun {
-    text: Option<(String, i64)>,
-    thought: Option<(String, i64)>,
+    text: Option<TextRun>,
+    thought: Option<TextRun>,
 }
 
 impl OutOfBandMessagePublisher {
@@ -577,23 +577,13 @@ impl OutOfBandMessagePublisher {
         };
         let message = match update {
             AcpUpdate::Text(text, message_id) => {
-                let (id, created) = self
-                    .run
-                    .lock()
-                    .unwrap()
-                    .text
-                    .get_or_insert_with(fresh_text_run)
-                    .clone();
+                let (id, created) =
+                    continue_text_run(&mut self.run.lock().unwrap().text, message_id.as_deref());
                 acp_text_update_message(text, id, created).with_provider_message_id(message_id)
             }
             AcpUpdate::Thought(text, message_id) => {
-                let (id, created) = self
-                    .run
-                    .lock()
-                    .unwrap()
-                    .thought
-                    .get_or_insert_with(fresh_text_run)
-                    .clone();
+                let (id, created) =
+                    continue_text_run(&mut self.run.lock().unwrap().thought, message_id.as_deref());
                 acp_thought_update_message(text, id, created, message_id)
             }
             // A tool call interrupts any text run, exactly as it does in a
@@ -1556,11 +1546,36 @@ impl AcpProvider {
     }
 }
 
-fn fresh_text_run() -> (String, i64) {
-    (
-        uuid::Uuid::new_v4().to_string(),
-        chrono::Utc::now().timestamp(),
-    )
+struct TextRun {
+    id: String,
+    created: i64,
+    provider_message_id: Option<String>,
+}
+
+/// The id and timestamp for the next chunk of `run`, starting a new run when the
+/// agent has moved on to another message. A subagent's tool calls do not end a
+/// run, so when the agent replies twice with only subagent work in between, its
+/// own message id is the only sign that the second reply is not more of the first.
+fn continue_text_run(
+    run: &mut Option<TextRun>,
+    provider_message_id: Option<&str>,
+) -> (String, i64) {
+    let same_message = |run: &TextRun| match (&run.provider_message_id, provider_message_id) {
+        (Some(current), Some(incoming)) => current == incoming,
+        _ => true,
+    };
+    if !run.as_ref().is_some_and(same_message) {
+        *run = None;
+    }
+    let run = run.get_or_insert_with(|| TextRun {
+        id: uuid::Uuid::new_v4().to_string(),
+        created: chrono::Utc::now().timestamp(),
+        provider_message_id: None,
+    });
+    if run.provider_message_id.is_none() {
+        run.provider_message_id = provider_message_id.map(str::to_string);
+    }
+    (run.id.clone(), run.created)
 }
 
 #[async_trait::async_trait]
@@ -1966,26 +1981,22 @@ impl Provider for AcpProvider {
             let mut updates_seen = 0usize;
             let mut rejected_tool_calls: HashSet<String> = HashSet::new();
             // Stable id+timestamp per contiguous run so Desktop coalesces chunks into one bubble.
-            let mut text_run: Option<(String, i64)> = None;
-            let mut thought_run: Option<(String, i64)> = None;
+            let mut text_run: Option<TextRun> = None;
+            let mut thought_run: Option<TextRun> = None;
             let mut yielded_content = false;
 
             while let Some(update) = rx.recv().await {
                 updates_seen += 1;
                 match update {
                     AcpUpdate::Text(text, message_id) => {
-                        let (id, ts) = text_run
-                            .get_or_insert_with(fresh_text_run)
-                            .clone();
+                        let (id, ts) = continue_text_run(&mut text_run, message_id.as_deref());
                         let message = acp_text_update_message(text, id, ts)
                             .with_provider_message_id(message_id);
                         yielded_content = true;
                         yield (Some(message), None);
                     }
                     AcpUpdate::Thought(text, message_id) => {
-                        let (id, ts) = thought_run
-                            .get_or_insert_with(fresh_text_run)
-                            .clone();
+                        let (id, ts) = continue_text_run(&mut thought_run, message_id.as_deref());
                         let message = acp_thought_update_message(text, id, ts, message_id);
                         yielded_content = true;
                         yield (Some(message), None);
@@ -2095,17 +2106,13 @@ impl Provider for AcpProvider {
                             loop {
                                 match tokio::time::timeout_at(deadline, rx.recv()).await {
                                     Ok(Some(AcpUpdate::Text(text, message_id))) => {
-                                        let (id, ts) = text_run
-                                            .get_or_insert_with(fresh_text_run)
-                                            .clone();
+                                        let (id, ts) = continue_text_run(&mut text_run, message_id.as_deref());
                                         let message = acp_text_update_message(text, id, ts)
                                             .with_provider_message_id(message_id);
                                         yield (Some(message), None);
                                     }
                                     Ok(Some(AcpUpdate::Thought(text, message_id))) => {
-                                        let (id, ts) = thought_run
-                                            .get_or_insert_with(fresh_text_run)
-                                            .clone();
+                                        let (id, ts) = continue_text_run(&mut thought_run, message_id.as_deref());
                                         let message =
                                             acp_thought_update_message(text, id, ts, message_id);
                                         yield (Some(message), None);
@@ -7976,6 +7983,75 @@ mod tests {
             ids,
             vec![Some("msg_a".to_string()), Some("msg_a".to_string())]
         );
+    }
+
+    fn two_replies_around_a_subagent_call() -> Vec<AcpUpdate> {
+        let text =
+            |text: &str, id: &str| AcpUpdate::Text(TextContent::new(text), Some(id.to_string()));
+        vec![
+            text("waiting ", "msg_a"),
+            text("on you", "msg_a"),
+            AcpUpdate::ToolCallStart {
+                id: "sub-call".to_string(),
+                name: "git push".to_string(),
+                kind: ToolKind::Execute,
+                raw_input: None,
+                parent_tool_call_id: Some("toolu_agent".to_string()),
+            },
+            text(" still", "msg_a"),
+            text("the PR is open", "msg_b"),
+        ]
+    }
+
+    fn assert_second_reply_is_its_own_message(messages: &[Message]) {
+        let ids: Vec<&Option<String>> = messages
+            .iter()
+            .filter(|m| !m.as_concat_text().is_empty())
+            .map(|m| &m.id)
+            .collect();
+        assert_eq!(ids.len(), 4);
+        assert_eq!(ids[0], ids[1]);
+        assert_eq!(ids[1], ids[2], "a subagent call must not split a reply");
+        assert_ne!(ids[2], ids[3], "a second reply must not join the first");
+    }
+
+    #[tokio::test]
+    async fn a_second_reply_after_subagent_work_starts_its_own_message() {
+        use futures::StreamExt;
+
+        let (tx, mut rx) = mpsc::channel(1);
+        let (provider, model) = test_provider_with_tx(Some(tx));
+        let messages = vec![Message::user().with_text("hello")];
+        let mut stream = provider.stream(&model, "", &messages, &[]).await.unwrap();
+        let response_tx = match rx.recv().await.expect("expected ACP prompt request") {
+            ClientRequest::Prompt { response_tx, .. } => response_tx,
+            _ => panic!("expected ACP prompt request"),
+        };
+        for update in two_replies_around_a_subagent_call() {
+            response_tx.send(update).await.unwrap();
+        }
+        response_tx
+            .send(AcpUpdate::Complete(StopReason::EndTurn, None))
+            .await
+            .unwrap();
+
+        let mut yielded = Vec::new();
+        while let Some(item) = stream.next().await {
+            if let (Some(message), _) = item.unwrap() {
+                yielded.push(message);
+            }
+        }
+        assert_second_reply_is_its_own_message(&yielded);
+    }
+
+    #[test]
+    fn a_second_out_of_band_reply_after_subagent_work_starts_its_own_message() {
+        let publisher = OutOfBandMessagePublisher::default();
+        let published = collect_published(&publisher);
+        for update in two_replies_around_a_subagent_call() {
+            publisher.publish(update);
+        }
+        assert_second_reply_is_its_own_message(&published.lock().unwrap());
     }
 
     #[tokio::test]
